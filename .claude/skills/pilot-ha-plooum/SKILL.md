@@ -50,6 +50,7 @@ Le rôle, la boucle, la relecture et le passage de relais sont dans le skill glo
 | `ha-dev-testing` | toute tâche qui teste dans le HA de dev |
 | `floorplan-card` | toute modification de la carte floorplan |
 | `sky-card` | toute modification de la carte ciel |
+| `card-i18n` | toute VF de carte, ou tout texte affiché ajouté à une carte |
 
 Idées de skills : `vivarium-card`, `docs-readme`, `new-card`.
 
