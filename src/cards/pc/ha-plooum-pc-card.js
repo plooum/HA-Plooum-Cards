@@ -80,7 +80,28 @@ const FR = {
   'The PC agent state is unavailable.': "L'état de l'agent PC est indisponible.",
   'Waiting for the computer. No action until it answers.': "En attente de l'ordinateur. Aucune action tant qu'il ne répond pas.",
   'Close': 'Fermer',
+  'shut down': 'éteindre',
+  'restart': 'redémarrer',
+  'turn on': 'allumer',
+  'Shut down {name}?': 'Éteindre {name} ?',
+  'Restart {name}?': 'Redémarrer {name} ?',
+  'Turn on {name}?': 'Allumer {name} ?',
+  'Enter the PIN to shut down {name}': 'Code pour éteindre {name}',
+  'Enter the PIN to restart {name}': 'Code pour redémarrer {name}',
+  'Enter the PIN to turn on {name}': 'Code pour allumer {name}',
+  'Tap again to confirm': 'Touchez de nouveau pour confirmer',
+  'Wrong PIN': 'Code incorrect',
+  'Cancel': 'Annuler',
+  'Delete': 'Effacer',
   // editor
+  'Confirmation': 'Confirmation',
+  'None': 'Aucune',
+  'Tap again': 'Toucher de nouveau',
+  'PIN code': 'Code PIN',
+  'Ask before an action': 'Demander avant une action',
+  'Actions to confirm (default: restart and shut down)': 'Actions à confirmer (par défaut : redémarrer et éteindre)',
+  'Message ({name} and {action} are replaced)': 'Message ({name} et {action} sont remplacés)',
+  'PIN (digits)': 'Code PIN (chiffres)',
   'Turn on (Wake on LAN)': 'Allumer (Wake on LAN)',
   'Restart and shut down': 'Redémarrer et éteindre',
   'Temperatures': 'Températures',
@@ -119,6 +140,16 @@ function t(text, vars = {}) {
   const out = (LANG === 'fr' && FR[text]) || text;
   return out.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
 }
+
+// Action -> verb and default messages (English keys, translated at display).
+const ACTION_VERBS = { shutdown: 'shut down', reboot: 'restart', wake: 'turn on' };
+const TAP_TEXTS = { shutdown: 'Shut down {name}?', reboot: 'Restart {name}?', wake: 'Turn on {name}?' };
+const PIN_TEXTS = {
+  shutdown: 'Enter the PIN to shut down {name}',
+  reboot: 'Enter the PIN to restart {name}',
+  wake: 'Enter the PIN to turn on {name}',
+};
+const DEFAULT_CONFIRM_ACTIONS = ['shutdown', 'reboot'];
 
 const SHUTDOWN_RE = /(^|_)(shutdown|shut_down|power_off|turn_off|eteindre|arreter)($|_)/;
 const REBOOT_RE = /(^|_)(reboot|restart|redemarrer)($|_)/;
@@ -159,7 +190,21 @@ class HaPlooumPcCard extends LitElement {
     this._local = null;
     this._error = '';
     this._discoveredFor = undefined;
-    this._onKey = (e) => { if (e.key === 'Escape') this._close(); };
+    this._tap = null; // action waiting for a second tap
+    this._pinEntry = null; // { action, value, wrong, shake } while the PIN pad is shown
+    this._confirmMs = 4000;
+    this._onKey = (e) => {
+      if (this._pinEntry) {
+        if (/^\d$/.test(e.key)) this._pinKey(e.key);
+        else if (e.key === 'Backspace') this._pinKey('back');
+        else if (e.key === 'Enter') this._pinKey('ok');
+        else if (e.key === 'Escape') this._pinKey('cancel');
+        else return;
+        e.preventDefault();
+        return;
+      }
+      if (e.key === 'Escape') this._close();
+    };
   }
 
   connectedCallback() {
@@ -398,7 +443,74 @@ class HaPlooumPcCard extends LitElement {
 
   // --- Actions ---
 
-  async _run(action) {
+  /** Every action goes through here: run it, or ask first (tap again / PIN) when the config says so. */
+  _run(action) {
+    this._confirm(action);
+  }
+
+  _confirm(action) {
+    const mode = this.config.confirmation;
+    const actions = Array.isArray(this.config.confirmation_actions)
+      ? this.config.confirmation_actions : DEFAULT_CONFIRM_ACTIONS;
+    if ((mode !== 'tap' && mode !== 'pin') || !actions.includes(action)) return this._execute(action);
+    if (mode === 'pin' && String(this.config.pin ?? '') !== '') {
+      this._cancelTap();
+      this._pinEntry = { action, value: '', wrong: false, shake: false };
+      return this._renderDialog();
+    }
+    if (this._tap === action) return this._execute(action);
+    this._cancelTap();
+    this._tap = action;
+    this._tapTimer = setTimeout(() => {
+      this._tap = null;
+      this._renderDialog();
+    }, this._confirmMs);
+    return this._renderDialog();
+  }
+
+  _cancelTap() {
+    clearTimeout(this._tapTimer);
+    this._tap = null;
+  }
+
+  /** A key of the PIN pad: a digit, 'back', 'ok' or 'cancel'. */
+  _pinKey(key) {
+    const p = this._pinEntry;
+    if (!p) return;
+    const pin = String(this.config.pin);
+    if (key === 'cancel') {
+      this._pinEntry = null;
+    } else if (key === 'back') {
+      p.value = p.value.slice(0, -1);
+      p.wrong = false;
+    } else if (key === 'ok') {
+      if (p.value === pin) {
+        this._pinEntry = null;
+        this._execute(p.action);
+        return;
+      }
+      p.value = '';
+      p.wrong = true;
+      p.shake = true;
+      setTimeout(() => { p.shake = false; this._renderDialog(); }, 400);
+    } else if (p.value.length < 12) {
+      p.value += key;
+      p.wrong = false;
+    }
+    this._renderDialog();
+  }
+
+  /** Drop a pending confirmation that no longer applies (the PC changed state under it). */
+  _syncConfirm() {
+    const pending = this._pinEntry ? this._pinEntry.action : this._tap;
+    if (pending && this._status !== (pending === 'wake' ? 'off' : 'on')) {
+      this._cancelTap();
+      this._pinEntry = null;
+    }
+  }
+
+  async _execute(action) {
+    this._cancelTap();
     this._error = '';
     try {
       if (action === 'wake') {
@@ -445,6 +557,8 @@ class HaPlooumPcCard extends LitElement {
   _close() {
     if (!this._dialogHost) return;
     window.removeEventListener('keydown', this._onKey);
+    this._cancelTap();
+    this._pinEntry = null;
     this._dialogHost.remove();
     this._dialogHost = null;
     this._open = false;
@@ -456,6 +570,7 @@ class HaPlooumPcCard extends LitElement {
   }
 
   _renderDialog() {
+    this._syncConfirm();
     if (this._dialogHost) litRender(this._dialogTemplate(), this._dialogHost.shadowRoot, { host: this });
   }
 
@@ -474,12 +589,45 @@ class HaPlooumPcCard extends LitElement {
     return parts.join(' · ');
   }
 
+  _confirmMessage(action, pin) {
+    const custom = this.config.confirmation_text;
+    if (custom) return t(custom, { name: this._name, action: t(ACTION_VERBS[action]) });
+    return t(pin ? PIN_TEXTS[action] : TAP_TEXTS[action], { name: this._name });
+  }
+
   _action(action, icon, label, detail, cls = '') {
+    const waiting = this._tap === action;
     return html`
-      <button class="action ${cls}" data-action=${action} @click=${() => this._run(action)}>
+      <button class="action ${cls} ${waiting ? 'confirming' : ''}" data-action=${action} @click=${() => this._run(action)}>
         <ha-icon icon=${icon}></ha-icon>
-        <span class="text"><span>${label}</span><span class="detail">${detail}</span></span>
+        <span class="text">
+          <span class="label">${waiting ? this._confirmMessage(action, false) : label}</span>
+          <span class="detail">${waiting ? t('Tap again to confirm') : detail}</span>
+        </span>
+        ${waiting ? html`<span class="countdown" style="animation-duration: ${this._confirmMs}ms"></span>` : nothing}
       </button>
+    `;
+  }
+
+  // PIN pad shown in place of the actions: masked digits, 0-9, delete, OK and Cancel.
+  _pinTemplate() {
+    const p = this._pinEntry;
+    const key = (k, label) => html`<button class="key" data-key=${k} @click=${() => this._pinKey(k)}>${label}</button>`;
+    return html`
+      <div class="pin">
+        <div class="pin-message">${this._confirmMessage(p.action, true)}</div>
+        <div class="pin-dots ${p.shake ? 'shake' : ''}" aria-label=${p.value.length}>
+          ${Array.from(p.value, () => html`<span class="dot filled">●</span>`)}
+        </div>
+        <div class="pin-error">${p.wrong ? t('Wrong PIN') : ''}</div>
+        <div class="pad">
+          ${['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((k) => key(k, k))}
+          <button class="key" data-key="back" aria-label=${t('Delete')} @click=${() => this._pinKey('back')}><ha-icon icon="mdi:backspace-outline"></ha-icon></button>
+          ${key('0', '0')}
+          <button class="key ok" data-key="ok" @click=${() => this._pinKey('ok')}>OK</button>
+        </div>
+        <button class="pin-cancel" data-key="cancel" @click=${() => this._pinKey('cancel')}>${t('Cancel')}</button>
+      </div>
     `;
   }
 
@@ -536,7 +684,7 @@ class HaPlooumPcCard extends LitElement {
           <button class="close" aria-label=${t('Close')} @click=${() => this._close()}><ha-icon icon="mdi:close"></ha-icon></button>
         </div>
         ${this._tempsTemplate()}
-        <div class="body">${body}</div>
+        <div class="body">${this._pinEntry ? this._pinTemplate() : body}</div>
         ${this._error ? html`<div class="error">${this._error}</div>` : nothing}
       </div>
     `;
@@ -856,6 +1004,89 @@ const DIALOG_STYLES = css`
     color: var(--success-color, #43a047);
     border-color: var(--success-color, #43a047);
   }
+  .action {
+    position: relative;
+    overflow: hidden;
+  }
+  .action.confirming {
+    background: var(--secondary-background-color, rgba(0, 0, 0, 0.05));
+  }
+  .countdown {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 3px;
+    width: 100%;
+    background: currentColor;
+    transform-origin: left;
+    animation: countdown linear forwards;
+  }
+  @keyframes countdown {
+    from { transform: scaleX(1); }
+    to { transform: scaleX(0); }
+  }
+  .pin {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .pin-message {
+    font-size: 15px;
+    text-align: center;
+  }
+  .pin-dots {
+    display: flex;
+    gap: 10px;
+    font-size: 20px;
+    line-height: 1;
+    min-height: 22px;
+  }
+  .pin-dots.shake {
+    animation: shake 0.4s;
+  }
+  @keyframes shake {
+    20%, 60% { transform: translateX(-8px); }
+    40%, 80% { transform: translateX(8px); }
+  }
+  .pin-error {
+    min-height: 18px;
+    font-size: 13px;
+    color: var(--error-color, #db4437);
+  }
+  .pad {
+    display: grid;
+    grid-template-columns: repeat(3, 64px);
+    gap: 8px;
+  }
+  .key,
+  .pin-cancel {
+    height: 48px;
+    border: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
+    border-radius: 14px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .key:hover,
+  .pin-cancel:hover {
+    background: var(--secondary-background-color, rgba(0, 0, 0, 0.05));
+  }
+  .key.ok {
+    color: var(--success-color, #43a047);
+    border-color: var(--success-color, #43a047);
+    font-size: 15px;
+    font-weight: 500;
+  }
+  .pin-cancel {
+    width: 100%;
+    font-size: 15px;
+  }
   .text {
     display: flex;
     flex-direction: column;
@@ -911,6 +1142,38 @@ const schema = () => [
     ],
   },
   {
+    type: 'expandable', name: '', title: t('Confirmation'), icon: 'mdi:shield-check-outline', schema: [
+      {
+        name: 'confirmation',
+        selector: {
+          select: {
+            mode: 'dropdown',
+            options: [
+              { value: 'none', label: t('None') },
+              { value: 'tap', label: t('Tap again') },
+              { value: 'pin', label: t('PIN code') },
+            ],
+          },
+        },
+      },
+      {
+        name: 'confirmation_actions',
+        selector: {
+          select: {
+            multiple: true,
+            options: [
+              { value: 'shutdown', label: t('Shut down') },
+              { value: 'reboot', label: t('Restart') },
+              { value: 'wake', label: t('Turn on') },
+            ],
+          },
+        },
+      },
+      { name: 'confirmation_text', selector: { text: {} } },
+      { name: 'pin', selector: { text: {} } },
+    ],
+  },
+  {
     type: 'expandable', name: '', title: t('Temperatures'), icon: 'mdi:thermometer', schema: [
       { name: 'temps', selector: { entity: { domain: 'sensor', device_class: 'temperature', multiple: true } } },
       { name: 'max_temps', selector: { number: { min: 0, max: 6, step: 1, mode: 'box' } } },
@@ -947,6 +1210,10 @@ const LABELS = {
   reboot_entity: 'Restart button (default: found on the device)',
   shutdown_entity: 'Shut down button (default: found on the device)',
   timeout: 'Give up waiting after',
+  confirmation: 'Ask before an action',
+  confirmation_actions: 'Actions to confirm (default: restart and shut down)',
+  confirmation_text: 'Message ({name} and {action} are replaced)',
+  pin: 'PIN (digits)',
   temps: 'Temperature sensors (default: found on the device)',
   max_temps: 'Badges on the button ({value}, 0 = none)',
   hot_temp: 'CPU / GPU hot from ({value} °C)',

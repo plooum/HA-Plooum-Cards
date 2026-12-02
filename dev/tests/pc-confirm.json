@@ -1,0 +1,51 @@
+{
+  "path": "/plooum-test/pc",
+  "viewport": [900, 800],
+  "tests": [
+    {
+      "name": "pc-confirm: tap asks first, the second tap runs the action",
+      "steps": [
+        { "js": "S.cards = await T.card.rendered('ha-plooum-pc-card', 6); S.c = S.cards.find((c) => c.config.entity === 'binary_sensor.bureau_en_ligne'); await waitFor(() => S.c._status === 'on' && S.c._buttons.reboot, 15000, 'bureau on, buttons found'); S.c0 = S.c.config; S.c.setConfig({ ...S.c0, confirmation: 'tap' }); S.c.shadowRoot.querySelector('ha-card').click(); await S.c.updateComplete; S.c.dialogRoot.querySelector('[data-action=reboot]').click(); await S.c.updateComplete;" },
+        { "assert": "S.c._status === 'on' && S.c.dialogRoot.querySelector('[data-action=reboot] .label').textContent.trim() === 'Restart bureau?' && S.c.dialogRoot.querySelector('[data-action=reboot] .countdown')", "msg": "first tap: nothing runs, the button shows the message and a countdown", "show": "S.c.dialogRoot.textContent.replace(/\\s+/g, ' ')" },
+        { "assert": "S.c.dialogRoot.querySelector('[data-action=reboot] .detail').textContent === 'Tap again to confirm'", "msg": "the detail asks to tap again" },
+        { "js": "S.c.dialogRoot.querySelector('[data-action=reboot]').click();" },
+        { "assert": "await waitFor(() => S.c._status === 'restarting', 5000, 'restarting')", "msg": "second tap restarts" }
+      ],
+      "finally": [
+        { "js": "if (S.c) { S.c._close(); if (S.c0) S.c.setConfig(S.c0); } await T.card.call('wake_on_lan', 'send_magic_packet', { mac: '02:00:00:00:00:01', broadcast_address: '127.0.0.1' });" },
+        { "assert": "await T.card.waitState('binary_sensor.bureau_en_ligne', (s) => s.state === 'on', 10000)", "msg": "bureau on" }
+      ]
+    },
+    {
+      "name": "pc-confirm: PIN, wrong code then the right one",
+      "steps": [
+        { "js": "S.cards = await T.card.rendered('ha-plooum-pc-card', 6); S.c = S.cards.find((c) => c.config.entity === 'binary_sensor.bureau_en_ligne'); await waitFor(() => S.c._status === 'on' && S.c._buttons.reboot, 15000, 'bureau on, buttons found'); S.c0 = S.c.config; S.c.setConfig({ ...S.c0, confirmation: 'pin', pin: '1234' }); S.fr = { ...T.hass(), locale: { ...T.hass().locale, language: 'fr' } }; S.c.hass = S.fr; await S.c.updateComplete; S.c.shadowRoot.querySelector('ha-card').click(); await S.c.updateComplete; S.k = (k) => S.c.dialogRoot.querySelector(`[data-key='${k}']`).click(); S.c.dialogRoot.querySelector('[data-action=reboot]').click(); await S.c.updateComplete;" },
+        { "assert": "S.c.dialogRoot.querySelector('.pin .pin-message').textContent === 'Code pour redémarrer bureau' && !S.c.dialogRoot.querySelector('[data-action]')", "msg": "the PIN pad replaces the actions, in French", "show": "S.c.dialogRoot.textContent.replace(/\\s+/g, ' ')" },
+        { "js": "for (const k of ['9', '9', '9', '9', 'ok']) S.k(k); await S.c.updateComplete;" },
+        { "assert": "S.c.dialogRoot.querySelector('.pin-error').textContent === 'Code incorrect' && S.c._pinEntry.value === '' && S.c._status === 'on'", "msg": "wrong code: field emptied, message, state unchanged", "show": "S.c.dialogRoot.textContent.replace(/\\s+/g, ' ')" },
+        { "js": "for (const k of ['1', '2', '3', '4']) S.k(k); await S.c.updateComplete;" },
+        { "assert": "S.c.dialogRoot.querySelectorAll('.dot.filled').length === 4 && S.c.dialogRoot.querySelector('.pin-dots').textContent.replace(/\\s/g, '') === '●●●●'", "msg": "digits are masked" },
+        { "js": "S.k('ok');" },
+        { "assert": "await waitFor(() => S.c._status === 'restarting', 5000, 'restarting')", "msg": "right code restarts" }
+      ],
+      "finally": [
+        { "js": "if (S.c) { S.c._close(); S.c.hass = T.hass(); if (S.c0) S.c.setConfig(S.c0); } await T.card.call('wake_on_lan', 'send_magic_packet', { mac: '02:00:00:00:00:01', broadcast_address: '127.0.0.1' });" },
+        { "assert": "await T.card.waitState('binary_sensor.bureau_en_ligne', (s) => s.state === 'on', 10000)", "msg": "bureau on" }
+      ]
+    },
+    {
+      "name": "pc-confirm: tap expires, the button goes back to normal",
+      "steps": [
+        { "js": "S.cards = await T.card.rendered('ha-plooum-pc-card', 6); S.c = S.cards.find((c) => c.config.entity === 'binary_sensor.bureau_en_ligne'); await waitFor(() => S.c._status === 'on' && S.c._buttons.reboot, 15000, 'bureau on, buttons found'); S.c0 = S.c.config; S.c.setConfig({ ...S.c0, confirmation: 'tap' }); S.c._confirmMs = 300; S.c.shadowRoot.querySelector('ha-card').click(); await S.c.updateComplete; S.c.dialogRoot.querySelector('[data-action=reboot]').click(); await S.c.updateComplete;" },
+        { "assert": "S.c.dialogRoot.querySelector('[data-action=reboot]').classList.contains('confirming')", "msg": "waiting for the confirmation" },
+        { "assert": "await waitFor(() => !S.c.dialogRoot.querySelector('[data-action=reboot]').classList.contains('confirming'), 3000, 'back to normal') && S.c.dialogRoot.querySelector('[data-action=reboot] .label').textContent.trim() === 'Restart'", "msg": "the button is back to normal" },
+        { "js": "S.c.dialogRoot.querySelector('[data-action=reboot]').click(); await S.c.updateComplete;" },
+        { "assert": "S.c._status === 'on' && S.c._tap === 'reboot'", "msg": "a tap after the delay asks again, it does not run" }
+      ],
+      "finally": [
+        { "js": "if (S.c) { S.c._close(); if (S.c0) S.c.setConfig(S.c0); S.c._confirmMs = 4000; }" },
+        { "assert": "T.hass().states['binary_sensor.bureau_en_ligne'].state === 'on'", "msg": "bureau still on" }
+      ]
+    }
+  ]
+}
