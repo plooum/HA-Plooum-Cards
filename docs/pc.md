@@ -43,6 +43,26 @@ After an action, the card shows the transient state (starting, restarting, shutt
 
 The card tells a CPU, a GPU and a disk apart by the sensor's unique id (`_temp_cpu`, `_temp_gpu`, `_temp_<disk>`, as the agent announces them), else by its entity id (`_temperature_cpu`, `_temperature_gpu`, `_temperature_disque_<disk>`).
 
+## Confirmation
+
+By default an action runs at the first tap. With `confirmation` the card asks first:
+
+- `tap`: the first tap turns the button into the message ("Restart bureau?") with a 4-second countdown; a second tap within that time runs the action, otherwise the button goes back to normal. Tapping another action, or closing the dialog, cancels.
+- `pin`: the dialog shows a PIN pad (digits shown as dots; the keyboard works too: digits, Backspace, Enter, Escape). A wrong code empties the field and shows "Wrong PIN". Without `pin`, it behaves like `tap`.
+
+```yaml
+type: custom:ha-plooum-pc-card
+entity: binary_sensor.bureau_en_ligne
+confirmation: pin
+pin: "1234"
+confirmation_actions: [shutdown, reboot]
+confirmation_text: "Really {action} {name}?"
+```
+
+`confirmation_text` replaces the default message: `{name}` is the PC's name and `{action}` the action's verb in lowercase, in Home Assistant's language ("shut down", "restart", "turn on").
+
+> **The PIN is a safeguard against mistakes, not security.** It is checked in the browser, anyone who can see the dashboard can read it in its configuration, and the underlying service stays callable without the card. Write it in quotes so YAML keeps leading zeros.
+
 ## Language
 
 The card and its visual editor speak French when your Home Assistant profile's language is French, English otherwise. Device, entity and disk names, and error messages from Home Assistant, are shown as they are.
@@ -63,6 +83,10 @@ The card and its visual editor speak French when your Home Assistant profile's l
 | `reboot_entity` | string | found on the device | The agent's restart button |
 | `shutdown_entity` | string | found on the device | The agent's shutdown button |
 | `timeout` | number | `120` | Seconds after which the card stops waiting for the computer after an action |
+| `confirmation` | string | `none` | Ask before an action: `none`, `tap` (tap again) or `pin` (PIN code) |
+| `confirmation_actions` | list | `[shutdown, reboot]` | Actions that ask: `shutdown`, `reboot`, `wake` |
+| `confirmation_text` | string | "Shut down {name}?" etc. | Message, with `{name}` and `{action}` |
+| `pin` | string | none | Digits for `confirmation: pin` (without it, `tap`) |
 | `temps` | list | found on the device | Temperature sensors to show instead of the ones found on the device |
 | `max_temps` | number | `3` | Number of badges on the button (`0`: none; the dialog still lists every sensor) |
 | `hot_temp` | number | `80` | °C from which a CPU or GPU temperature turns orange |
