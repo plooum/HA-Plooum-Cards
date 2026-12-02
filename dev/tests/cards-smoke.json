@@ -475,6 +475,19 @@
         { "js": "await T.card.call('input_number', 'set_value', { entity_id: 'input_number.living_room_temperature', value: S.v0 });" },
         { "assert": "await T.card.waitState('input_number.living_room_temperature', (s) => Number(s.state) === S.v0)", "msg": "temperature restored" }
       ]
+    },
+    {
+      "name": "floorplan: French",
+      "path": "/plooum-test/floorplan",
+      "steps": [
+        { "js": "S.cards = await T.card.rendered('ha-plooum-floorplan-card', 6); S.c = S.cards[0]; S.fr = { ...T.hass(), locale: { ...T.hass().locale, language: 'fr' } }; S.c.hass = S.fr; await S.c.updateComplete;" },
+        { "assert": "(() => { const r = S.c.shadowRoot; return r.querySelector('.seg').getAttribute('aria-label') === 'Vue' && [...r.querySelectorAll('.seg button')].map((b) => b.title).join('|') === 'Plan|Vue 3D'; })()", "msg": "the view switch labels in French", "show": "S.c.shadowRoot.querySelector('.seg').outerHTML" },
+        { "js": "S.c._previewState = () => null; S.age = S.c._previewAge({ conf: {} }); S.msg = S.c._screenTexture({ item: { id: 'camera.does_not_exist', st: undefined, conf: {}, camera: {} } }, { font: 'sans-serif', warning: '#f00' }).key;" },
+        { "assert": "S.age === 'Dernière image' && S.msg.includes('camera.does_not_exist : entité introuvable')", "msg": "the camera message drawn on the canvas, and the picture age, in French", "show": "S.age + ' | ' + S.msg" }
+      ],
+      "finally": [
+        { "js": "if (S.c) { delete S.c._previewState; S.c.hass = T.hass(); }" }
+      ]
     }
   ]
 }
