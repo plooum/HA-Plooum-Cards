@@ -22,7 +22,8 @@ Toutes les cartes ont une VF, cartes **et éditeurs** (CLAUDE.md, **Conventions*
 
 - Valeur dans un texte : `{value}` dans la clé et `t(key, { value })` ; jamais une clé construite avec `${}` (elle change avec la valeur et n'est jamais trouvée).
 - Phrase avec une balise (`<code>`) : deux `t()` autour de la balise, pas d'`unsafeHTML`.
-- Un paramètre ou une variable nommé `t` (`.map((t) => …)`, `_badge(t)`) masque le traducteur : renomme-le dès qu'il appelle `t()` dedans.
+- Un paramètre ou une variable nommé `t` (`.map((t) => …)`, `_badge(t)`) masque le traducteur : renomme-le dès qu'il appelle `t()` dedans. Les `const t = …` locaux aussi (`_renderScene3d` de floorplan : `const t = toRad(...)`, #145) : `grep -n "const t = \|let t = \|(t) =>"` avant de commencer.
+- Un `sed` de masse sur une plage de lignes touche aussi la ligne identique ailleurs (l'éditeur) : relis `git diff` après chaque `sed`.
 - Ne traduis pas : noms d'entités / d'appareils / `friendly_name`, unités, `value:` des options, erreurs renvoyées par HA, `description` de `window.customCards` (lue avant tout hass), logs console.
 - Dates affichées : `toLocale…(hass.locale.language, …)` ; ne touche pas aux formats qui servent au parsing.
 - Le fichier ne porte pas toujours le nom du dossier (`button-badge/ha-plooum-buttonbadge-card.js`) : `ls` le dossier d'abord.
