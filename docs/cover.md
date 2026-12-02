@@ -62,3 +62,7 @@ covers:
 ```
 
 > **Note:** this card loads `LitElement` from Home Assistant's own frontend (not bundled), so it only activates once the Lovelace UI is up — this is expected and does not affect the other cards in this extension.
+
+## Language
+
+The card and its visual editor speak French when your Home Assistant profile's language is French, English otherwise. Entity names and error messages from Home Assistant are shown as they are.
