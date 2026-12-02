@@ -23,6 +23,10 @@ One card per vivarium (an aquarium, a pond, a terrarium, a paludarium...): every
 - **Folding**: folded, the card is a single line (state, main value, one dot per actuator). It folds by itself when it's narrow, or when its height in a sections grid is too small; the chevron folds or unfolds it by hand, and that choice is remembered on the device.
 - Follows the Home Assistant theme and dark mode. Built-in visual editor.
 
+## Language
+
+The card and its visual editor speak French when your Home Assistant profile's language is French, English otherwise. Default measure and equipment names, alert messages and vivarium type names are translated; entity names, your own `name` values, units and dates and numbers (which follow your Home Assistant locale) are shown as they are.
+
 ## Configuration
 
 ### Main options

@@ -379,6 +379,19 @@
       ]
     },
     {
+      "name": "vivarium: French",
+      "path": "/plooum-test/vivarium",
+      "steps": [
+        { "js": "S.cards = await T.card.rendered('ha-plooum-vivarium-card', 18); S.c = S.cards.find((c) => c.config.name === 'Aquarium 60L'); const h = T.hass(); const id = S.c.config.items.find((i) => i.role === 'temperature').entity; S.fr = { ...h, locale: { ...h.locale, language: 'fr' }, states: { ...h.states, [id]: { ...h.states[id], state: '31', last_changed: new Date().toISOString() } } }; S.c.hass = S.fr; await S.c.updateComplete;" },
+        { "assert": "S.c.shadowRoot.querySelector('.msg').textContent.includes('Trop chaud') && S.c.shadowRoot.querySelector('.msg').textContent.includes('depuis')", "msg": "strip alert in French", "show": "S.c.shadowRoot.querySelector('.msg').textContent" },
+        { "js": "S.ed = await customElements.get('ha-plooum-vivarium-card').getConfigElement(); S.ed.hass = S.fr; S.ed.setConfig(S.c.config); S.c.parentNode.append(S.ed); await S.ed.updateComplete;" },
+        { "assert": "(() => { const f = S.ed.shadowRoot.querySelector('ha-form'); return f.computeLabel({ name: 'vivarium_type' }) === 'Type de vivarium' && JSON.stringify(f.schema).includes('Bassin') && JSON.stringify(f.schema).includes('Teinté'); })() && S.ed.shadowRoot.textContent.includes('Éléments')", "msg": "editor labels and options in French", "show": "JSON.stringify(S.ed.shadowRoot.querySelector('ha-form').schema)" }
+      ],
+      "finally": [
+        { "js": "if (S.ed) S.ed.remove(); if (S.c) S.c.hass = T.hass();" }
+      ]
+    },
+    {
       "name": "pc: renders, restarts through the dialog, editor",
       "path": "/plooum-test/pc",
       "steps": [
