@@ -8,6 +8,59 @@ const DEFAULT_COLOR_ON = '#66bb6a';
 const DEFAULT_COLOR_OFF = '#757575';
 const DEFAULT_COLOR_UNAVAILABLE = '#ef5350';
 
+/* ==========================================================================
+   LANGUAGES: English, French when Home Assistant's language is French
+   ========================================================================== */
+
+// English text -> French. A missing key shows the English text.
+const FR = {
+  '{entity}: entity not found': '{entity} : entité introuvable',
+  // editor
+  'Card title': 'Titre de la carte',
+  'Action when the card is tapped': "Action au toucher de la carte",
+  'Navigate to another page': 'Aller vers une autre page',
+  'Toggle an entity': 'Basculer une entité',
+  'Run a script': 'Lancer un script',
+  'No action': 'Aucune action',
+  'Navigation path (e.g. /dashboard/view1)': 'Chemin de navigation (ex. /dashboard/view1)',
+  'Entity to toggle (switch, light...)': 'Entité à basculer (switch, light...)',
+  'Script to run': 'Script à lancer',
+  'Show the main value line': 'Afficher la ligne de la valeur principale',
+  'Condensed (title and value on one line)': 'Condensé (titre et valeur sur une ligne)',
+  'Title badge position (when the line is too narrow)': 'Position de la pastille du titre (quand la ligne est trop étroite)',
+  'Top left': 'En haut à gauche',
+  'Top right': 'En haut à droite',
+  'Main entity (e.g. temperature)': 'Entité principale (ex. température)',
+  'Unit (e.g. °C)': 'Unité (ex. °C)',
+  'Status items (Devices)': "Éléments d'état (appareils)",
+  '+ Add a device': '+ Ajouter un appareil',
+  'Device': 'Appareil',
+  'Delete': 'Supprimer',
+  'Entity (e.g. switch, light...)': 'Entité (ex. switch, light...)',
+  'Display type': "Type d'affichage",
+  'Standard icon (MDI)': 'Icône standard (MDI)',
+  'Custom SVG': 'SVG personnalisé',
+  'Raw SVG code (e.g. <svg ...>${color}</svg>)': 'Code SVG brut (ex. <svg ...>${color}</svg>)',
+  'Icon (On)': 'Icône (allumé)',
+  'Icon (Off)': 'Icône (éteint)',
+  'Color (On)': 'Couleur (allumé)',
+  'Color (Off)': 'Couleur (éteint)',
+  'Color (Unavailable)': 'Couleur (indisponible)',
+};
+
+let LANG = 'en';
+
+/** Follow Home Assistant's language (the user's profile setting). */
+function setLanguage(hass) {
+  const lang = (hass && ((hass.locale && hass.locale.language) || hass.language)) || 'en';
+  LANG = lang.toLowerCase().startsWith('fr') ? 'fr' : 'en';
+}
+
+function t(text, vars = {}) {
+  const out = (LANG === 'fr' && FR[text]) || text;
+  return out.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
+}
+
 class HaPlooumMultiStatusCard extends LitElement {
   static get properties() {
     return {
@@ -31,6 +84,10 @@ class HaPlooumMultiStatusCard extends LitElement {
   disconnectedCallback() {
     super.disconnectedCallback();
     if (this._resizeObserver) this._resizeObserver.disconnect();
+  }
+
+  willUpdate(changed) {
+    if (changed.has('hass')) setLanguage(this.hass);
   }
 
   updated() {
@@ -103,9 +160,9 @@ class HaPlooumMultiStatusCard extends LitElement {
 
     let tempString = '-- ' + tempUnit;
     if (tempEntityId && this.hass.states && this.hass.states[tempEntityId]) {
-      let t = parseFloat(this.hass.states[tempEntityId].state);
-      if (!isNaN(t)) {
-        tempString = t.toFixed(1) + ' ' + tempUnit;
+      const v = parseFloat(this.hass.states[tempEntityId].state);
+      if (!isNaN(v)) {
+        tempString = v.toFixed(1) + ' ' + tempUnit;
       }
     }
 
@@ -181,7 +238,7 @@ class HaPlooumMultiStatusCard extends LitElement {
 
   _itemTooltip(item, entState) {
     if (!entState) {
-      return `${item.entity || '?'}: entity not found`;
+      return t('{entity}: entity not found', { entity: item.entity || '?' });
     }
     const name = entState.attributes.friendly_name || item.entity;
     // formatEntityState translates the state into the user's language (e.g. "Unavailable").
@@ -349,6 +406,7 @@ class HaPlooumMultiStatusCardEditor extends LitElement {
       return html``;
     }
 
+    setLanguage(this.hass);
     const actionType = this.config.tap_action_type || 'navigate';
 
     // Build the editor schema dynamically
@@ -360,10 +418,10 @@ class HaPlooumMultiStatusCardEditor extends LitElement {
         selector: { 
           select: { 
             options: [
-              { value: 'navigate', label: 'Navigate to another page' },
-              { value: 'toggle', label: 'Toggle an entity' },
-              { value: 'script', label: 'Run a script' },
-              { value: 'none', label: 'No action' }
+              { value: 'navigate', label: t('Navigate to another page') },
+              { value: 'toggle', label: t('Toggle an entity') },
+              { value: 'script', label: t('Run a script') },
+              { value: 'none', label: t('No action') }
             ] 
           } 
         } 
@@ -388,8 +446,8 @@ class HaPlooumMultiStatusCardEditor extends LitElement {
           name: 'badge_position',
           label: 'Title badge position (when the line is too narrow)',
           selector: { select: { mode: 'dropdown', options: [
-            { value: 'left', label: 'Top left' },
-            { value: 'right', label: 'Top right' }
+            { value: 'left', label: t('Top left') },
+            { value: 'right', label: t('Top right') }
           ] } }
         }] : []),
         { 
@@ -409,15 +467,15 @@ class HaPlooumMultiStatusCardEditor extends LitElement {
           .hass="${this.hass}"
           .data="${this.config}"
           .schema="${schema}"
-          .computeLabel=${(s) => s.label || s.name}
+          .computeLabel=${(s) => t(s.label || s.name)}
           @value-changed="${this._formChanged}"
         ></ha-form>
 
         <hr class="divider" />
 
         <div class="section-header">
-          <h3>Status items (Devices)</h3>
-          <button class="btn-add" @click="${this._addItem}">+ Add a device</button>
+          <h3>${t('Status items (Devices)')}</h3>
+          <button class="btn-add" @click="${this._addItem}">${t('+ Add a device')}</button>
         </div>
 
         <div class="items-container">
@@ -432,8 +490,8 @@ class HaPlooumMultiStatusCardEditor extends LitElement {
                 selector: { 
                   select: { 
                     options: [
-                      { value: 'icon', label: 'Standard icon (MDI)' },
-                      { value: 'svg', label: 'Custom SVG' }
+                      { value: 'icon', label: t('Standard icon (MDI)') },
+                      { value: 'svg', label: t('Custom SVG') }
                     ] 
                   } 
                 } 
@@ -458,21 +516,21 @@ class HaPlooumMultiStatusCardEditor extends LitElement {
             return html`
               <div class="item-card">
                 <div class="item-header">
-                  <span>Device #${index + 1} (${item.type || 'icon'})</span>
-                  <button class="btn-delete" @click="${() => this._deleteItem(index)}">Delete</button>
+                  <span>${t('Device')} #${index + 1} (${item.type || 'icon'})</span>
+                  <button class="btn-delete" @click="${() => this._deleteItem(index)}">${t('Delete')}</button>
                 </div>
 
                 <ha-form
                   .hass="${this.hass}"
                   .data="${item}"
                   .schema="${itemSchema}"
-                  .computeLabel=${(s) => s.label || s.name}
+                  .computeLabel=${(s) => t(s.label || s.name)}
                   @value-changed="${e => this._itemFormChanged(index, e)}"
                 ></ha-form>
 
                 <div class="color-pickers-row">
                   <div class="color-field">
-                    <label>Color (On)</label>
+                    <label>${t('Color (On)')}</label>
                     <div class="color-picker-wrapper">
                       <input 
                         type="color" 
@@ -484,7 +542,7 @@ class HaPlooumMultiStatusCardEditor extends LitElement {
                   </div>
 
                   <div class="color-field">
-                    <label>Color (Off)</label>
+                    <label>${t('Color (Off)')}</label>
                     <div class="color-picker-wrapper">
                       <input 
                         type="color" 
@@ -496,7 +554,7 @@ class HaPlooumMultiStatusCardEditor extends LitElement {
                   </div>
 
                   <div class="color-field">
-                    <label>Color (Unavailable)</label>
+                    <label>${t('Color (Unavailable)')}</label>
                     <div class="color-picker-wrapper">
                       <input 
                         type="color" 

@@ -114,3 +114,7 @@ status_items:
     color_on: "#fdd835"
     color_off: "#757575"
 ```
+
+## Language
+
+The card and its visual editor speak French when your Home Assistant profile's language is French, English otherwise. Entity names and states, which come from Home Assistant, are shown as they are.
