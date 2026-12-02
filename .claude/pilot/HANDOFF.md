@@ -18,8 +18,8 @@ L'utilisateur travaille sur deux PC ; le pilote peut démarrer sur l'un ou l'aut
 
 | Élément | Branche / PR | Statut |
 | :--- | :--- | :--- |
-| VF carte pc (modèle de la campagne VF) | `feature/pc-fr`, [#134](https://github.com/plooum/HA-Plooum-Cards/pull/134) | en attente d'approbation (prompt 41 : 4,7 + 0,5 min, 25 + 2 appels, 1 retouche de français) |
-| Skill `card-i18n` (recette de la VF) | `feature/skill-card-i18n`, [#135](https://github.com/plooum/HA-Plooum-Cards/pull/135) | en attente d'approbation |
+| VF carte pc (modèle de la campagne VF) | `feature/pc-fr`, [#134](https://github.com/plooum/HA-Plooum-Cards/pull/134) | fusionnée le 2026-12-02 (prompt 41 : 4,7 + 0,5 min, 25 + 2 appels, 1 retouche de français) |
+| Skill `card-i18n` (recette de la VF) | `feature/skill-card-i18n`, [#135](https://github.com/plooum/HA-Plooum-Cards/pull/135) | fusionnée le 2026-12-02 |
 | VF berlin-clock, group, dpad, button-badge | `feature/small-cards-fr` | sous-agent au travail (prompt 42) |
 | VF gallery, camera | `feature/gallery-camera-fr` | sous-agent au travail (prompt 43) |
 | Workflow du pilote : skills `pilot`, `pr-workflow`, `ha-dev-testing` (+ `editor_shot.py`), `floorplan-card` ; CLAUDE.md Pilot mode | `feature/pilot-workflow`, [#6](https://github.com/plooum/HA-Plooum-Cards/pull/6) | mergée le 2026-10-11 |
