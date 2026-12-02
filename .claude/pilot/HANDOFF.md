@@ -2,7 +2,7 @@
 
 Lu en premier par le pilote suivant (voir le skill `pilot`). Commité directement sur `main`, sans PR. À tenir à jour.
 
-_Dernière mise à jour : 2026-12-02, session pilote 10 (Opus 5.5, portable) : campagne **VF de toutes les cartes**. #102 à #133 (caméra, PC 1.1.0, programmation climate-schedule avec VF #120) ont été faites hors mode pilote ; le `main` local du portable était sur un historique réécrit (arbre identique), recalé sur `origin/main`. En cours : prompt 41 (pc-fr, modèle de la campagne)._
+_Dernière mise à jour : 2026-12-02 23:16, session pilote 10 (Opus 5.5, portable) : campagne **VF de toutes les cartes** terminée (#134 à #149), confirmation / PIN de la carte pc (#146), [release V1.26.0](https://github.com/plooum/HA-Plooum-Cards/releases/tag/V1.26.0). Rien en cours ; demander la suite à l'utilisateur (TODO.md : test des zones de toit automatiques, tests qui exigent ffmpeg)._
 
 Protection de `main` : l'utilisateur a désactivé « Lock branch » le 2026-10-11 (elle bloquait aussi les merges de PR) ; le pilote pousse `.claude/pilot/` directement sur `main`. Le pilote reste sur `main` dans le checkout principal (HA sur 8123) et y commite la passation ; les sous-agents travaillent dans leurs propres worktrees avec leur propre HA (voir le skill `pilot`).
 
@@ -30,8 +30,10 @@ L'utilisateur travaille sur deux PC ; le pilote peut démarrer sur l'un ou l'aut
 | VF floorplan, la carte | [#145](https://github.com/plooum/HA-Plooum-Cards/pull/145) | fusionnée le 2026-12-02 (prompt 49 : 5,7 min, 64 appels) |
 | Carte pc : confirmation / PIN | [#146](https://github.com/plooum/HA-Plooum-Cards/pull/146) | fusionnée le 2026-12-02 (prompt 50 : 4,1 + 0,8 min, 41 + 3 appels ; retouche : ne pas révéler la longueur du PIN) |
 | Skills : frictions #144–#146 | [#147](https://github.com/plooum/HA-Plooum-Cards/pull/147) | fusionnée le 2026-12-02 |
-| VF floorplan, l'éditeur | `feature/floorplan-editor-fr` | sous-agent au travail (prompt 51) |
-| Versions VF (16 cartes, mineures) + ligne README | [#148](https://github.com/plooum/HA-Plooum-Cards/pull/148) | ouverte par le pilote, à fusionner après l'éditeur floorplan ; puis release (V1.15.0 ?) sur ordre de l'utilisateur |
+| VF floorplan, l'éditeur | [#149](https://github.com/plooum/HA-Plooum-Cards/pull/149) | fusionnée le 2026-12-02 (prompt 51 : 15 min, 97 appels ; suites floorplan longues, ~3 min chacune) |
+| Versions VF (16 cartes, mineures) + ligne README | [#148](https://github.com/plooum/HA-Plooum-Cards/pull/148) | fusionnée le 2026-12-02 (faite par le pilote) |
+| TODO : zones de toit auto, tests ffmpeg | [#150](https://github.com/plooum/HA-Plooum-Cards/pull/150) | fusionnée le 2026-12-02 |
+| Release | [V1.26.0](https://github.com/plooum/HA-Plooum-Cards/releases/tag/V1.26.0) | publiée le 2026-12-02 sur ordre de l'utilisateur, assets OK, en tête de liste |
 | VF gallery, camera | [#138](https://github.com/plooum/HA-Plooum-Cards/pull/138) | fusionnée le 2026-12-02 (prompt 43 : 8,8 min, 53 appels ; tests clips / flux KO faute de ffmpeg sur le portable, aussi sur main) |
 | Workflow du pilote : skills `pilot`, `pr-workflow`, `ha-dev-testing` (+ `editor_shot.py`), `floorplan-card` ; CLAUDE.md Pilot mode | `feature/pilot-workflow`, [#6](https://github.com/plooum/HA-Plooum-Cards/pull/6) | mergée le 2026-10-11 |
 | Éditeur floorplan : vue de réglage 3D suivant l'alignement de la projection | `feature/floorplan-setup-view`, [#7](https://github.com/plooum/HA-Plooum-Cards/pull/7) | mergée le 2026-10-11 (pas encore testée dans l'app Android) |
@@ -110,7 +112,7 @@ L'utilisateur travaille sur deux PC ; le pilote peut démarrer sur l'un ou l'aut
 
 ## Décisions (utilisateur)
 
-- 2026-12-02 22:36 : « fusionne toutes les PR sans me demander pendant une heure » → accord de merge permanent **jusqu'à 23:36 seulement** ; après, redemander.
+- 2026-12-02 22:36 : « fusionne toutes les PR sans me demander pendant une heure » → accord de merge permanent **jusqu'à 23:36 seulement** ; après, redemander (expiré).
 - 2026-12-02 : reste de la campagne VF après 45 : gridicons + climate-band, temp-humidity, vivarium, floorplan (carte puis éditeur), PR des versions, ligne README (« in English or French ») ; puis confirmation / PIN de la carte pc.
 - 2026-12-02 : **toutes les cartes en français**, cartes **et** éditeurs, anglais pour toute autre langue ; même mécanisme que climate-schedule (#120 : dictionnaire `FR` anglais → français, `t()`, `setLanguage(hass)`), recopié dans chaque carte (pas de module partagé). Ordre : pc (modèle), petites cartes par 2–3, climate-band / temp-humidity / vivarium, floorplan (carte puis éditeur), puis une PR de versions (pilote : un seul bump mineur par carte à la fin) et une ligne README.
 - 2026-12-02 : ensuite, **confirmation des actions de la carte pc** : `confirmation: none | tap | pin` (défaut `none`, rien ne change), `confirmation_actions` (défaut `[shutdown, reboot]`), `confirmation_text` personnalisable avec `{name}` / `{action}`, message par défaut FR/EN selon la langue HA ; confirmation `tap` = double appui dans la carte (« Confirm? » ~4 s) ; `pin` (option `pin` ou `pin_sha256`) documenté comme garde-fou, pas sécurité ; exemptions par utilisateur à discuter au prompt.
