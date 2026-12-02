@@ -43,6 +43,10 @@ After an action, the card shows the transient state (starting, restarting, shutt
 
 The card tells a CPU, a GPU and a disk apart by the sensor's unique id (`_temp_cpu`, `_temp_gpu`, `_temp_<disk>`, as the agent announces them), else by its entity id (`_temperature_cpu`, `_temperature_gpu`, `_temperature_disque_<disk>`).
 
+## Language
+
+The card and its visual editor speak French when your Home Assistant profile's language is French, English otherwise. Device, entity and disk names, and error messages from Home Assistant, are shown as they are.
+
 ## Configuration Parameters
 
 | Parameter | Type | Default | Description |

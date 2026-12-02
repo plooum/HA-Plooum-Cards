@@ -237,6 +237,20 @@
       ]
     },
     {
+      "name": "pc: French",
+      "path": "/plooum-test/pc",
+      "steps": [
+        { "js": "S.cards = await T.card.rendered('ha-plooum-pc-card', 6); S.c = S.cards.find((c) => c.config.entity === 'binary_sensor.bureau_en_ligne'); await waitFor(() => S.c._status === 'on' && S.c._temps.length, 15000, 'bureau on, temperatures found'); S.fr = { ...T.hass(), locale: { ...T.hass().locale, language: 'fr' } }; S.c.hass = S.fr; await S.c.updateComplete; S.c.shadowRoot.querySelector('ha-card').click(); await S.c.updateComplete;" },
+        { "assert": "S.c.shadowRoot.querySelector('ha-card').getAttribute('aria-label').includes('Allumé')", "msg": "the card's aria-label in French", "show": "S.c.shadowRoot.querySelector('ha-card').getAttribute('aria-label')" },
+        { "assert": "[...S.c.dialogRoot.querySelectorAll('.action')].map((a) => a.querySelector('.text span').textContent).join('|') === 'Redémarrer|Éteindre' && S.c.dialogRoot.querySelector('.temps .temp').title.includes('Température')", "msg": "dialog actions and temperature title in French", "show": "S.c.dialogRoot.textContent.replace(/\\s+/g, ' ')" },
+        { "js": "S.ed = await customElements.get('ha-plooum-pc-card').getConfigElement(); S.ed.hass = S.fr; S.ed.setConfig(S.c.config); S.c.parentNode.append(S.ed); await S.ed.updateComplete;" },
+        { "assert": "(() => { const f = S.ed.shadowRoot.querySelector('ha-form'); return f.computeLabel({ name: 'icon' }) === 'Icône' && JSON.stringify(f.schema).includes('\"title\":\"Températures\"'); })()", "msg": "editor label and expandable title in French" }
+      ],
+      "finally": [
+        { "js": "if (S.ed) S.ed.remove(); if (S.c) { S.c._close(); S.c.hass = T.hass(); }" }
+      ]
+    },
+    {
       "name": "camera: renders, plays, takes a photo, editor",
       "path": "/plooum-test/camera",
       "steps": [

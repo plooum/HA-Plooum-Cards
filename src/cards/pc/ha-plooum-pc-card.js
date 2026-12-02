@@ -50,6 +50,76 @@ const STATUS_LABELS = {
   missing: 'Entity not found',
 };
 
+/* ==========================================================================
+   LANGUAGES: English, French when Home Assistant's language is French
+   ========================================================================== */
+
+// English text -> French. A missing key shows the English text.
+const FR = {
+  'On': 'Allumé',
+  'Off': 'Éteint',
+  'Starting…': 'Démarrage…',
+  'Shutting down…': 'Extinction…',
+  'Restarting…': 'Redémarrage…',
+  'Unavailable': 'Indisponible',
+  'Entity not found': 'Entité introuvable',
+  'up {min} min': 'allumé depuis {min} min',
+  'up {h} h {mm}': 'allumé depuis {h} h {mm}',
+  'CPU temperature': 'Température CPU',
+  '{label} temperature': 'Température {label}',
+  'Disk {label} temperature': 'Température disque {label}',
+  '(hot)': '(chaud)',
+  'Restart': 'Redémarrer',
+  'Shut down': 'Éteindre',
+  'Turn on': 'Allumer',
+  'Through the PC agent': "Par l'agent PC",
+  "No restart or shutdown button found on this device: set them in the card's options.": "Aucun bouton de redémarrage ou d'extinction trouvé sur cet appareil : indiquez-les dans les options de la carte.",
+  "No Wake on LAN set: add a MAC address or a Wake on LAN entity in the card's options.": "Wake on LAN non configuré : ajoutez une adresse MAC ou une entité Wake on LAN dans les options de la carte.",
+  'No entity': 'Aucune entité',
+  "{entity} doesn't exist.": "{entity} n'existe pas.",
+  'The PC agent state is unavailable.': "L'état de l'agent PC est indisponible.",
+  'Waiting for the computer. No action until it answers.': "En attente de l'ordinateur. Aucune action tant qu'il ne répond pas.",
+  'Close': 'Fermer',
+  // editor
+  'Turn on (Wake on LAN)': 'Allumer (Wake on LAN)',
+  'Restart and shut down': 'Redémarrer et éteindre',
+  'Temperatures': 'Températures',
+  'Colors': 'Couleurs',
+  'PC agent "online" sensor': "Capteur « en ligne » de l'agent PC",
+  'Name (default: the device name)': "Nom (par défaut : le nom de l'appareil)",
+  'Icon': 'Icône',
+  'Show the name on the button': 'Afficher le nom sur le bouton',
+  'MAC address (wake_on_lan.send_magic_packet)': 'Adresse MAC (wake_on_lan.send_magic_packet)',
+  'Broadcast address (optional)': 'Adresse de diffusion (facultatif)',
+  'Broadcast port (optional)': 'Port de diffusion (facultatif)',
+  'Or a Wake on LAN entity (button, switch, script)': 'Ou une entité Wake on LAN (button, switch, script)',
+  'Restart button (default: found on the device)': "Bouton de redémarrage (par défaut : trouvé sur l'appareil)",
+  'Shut down button (default: found on the device)': "Bouton d'extinction (par défaut : trouvé sur l'appareil)",
+  'Give up waiting after': "Abandonner l'attente après",
+  'Temperature sensors (default: found on the device)': "Capteurs de température (par défaut : trouvés sur l'appareil)",
+  'Badges on the button ({value}, 0 = none)': 'Pastilles sur le bouton ({value}, 0 = aucune)',
+  'CPU / GPU hot from ({value} °C)': 'CPU / GPU chaud à partir de ({value} °C)',
+  'Disk hot from ({value} °C)': 'Disque chaud à partir de ({value} °C)',
+  'Color when on ({value})': 'Couleur allumé ({value})',
+  'Color when off ({value})': 'Couleur éteint ({value})',
+  'Color while waiting ({value})': "Couleur pendant l'attente ({value})",
+  'The MAC address needs': "L'adresse MAC nécessite",
+  "in configuration.yaml. The restart and shut down buttons and the temperature sensors are the PC agent's, found on the sensor's device.": "dans configuration.yaml. Les boutons de redémarrage et d'extinction et les capteurs de température sont ceux de l'agent PC, trouvés sur l'appareil du capteur.",
+};
+
+let LANG = 'en';
+
+/** Follow Home Assistant's language (the user's profile setting). */
+function setLanguage(hass) {
+  const lang = (hass && ((hass.locale && hass.locale.language) || hass.language)) || 'en';
+  LANG = lang.toLowerCase().startsWith('fr') ? 'fr' : 'en';
+}
+
+function t(text, vars = {}) {
+  const out = (LANG === 'fr' && FR[text]) || text;
+  return out.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
+}
+
 const SHUTDOWN_RE = /(^|_)(shutdown|shut_down|power_off|turn_off|eteindre|arreter)($|_)/;
 const REBOOT_RE = /(^|_)(reboot|restart|redemarrer)($|_)/;
 
@@ -276,10 +346,13 @@ class HaPlooumPcCard extends LitElement {
   }
 
   /** Hover text of a temperature: what it measures and its exact value. */
-  _tempTitle(t) {
-    const what = { cpu: 'CPU temperature', gpu: `${t.label} temperature`, disk: `Disk ${t.label} temperature` }[t.kind]
-      || t.label;
-    return `${what}: ${t.value} °C${t.hot ? ' (hot)' : ''}`;
+  _tempTitle(temp) {
+    const what = {
+      cpu: t('CPU temperature'),
+      gpu: t('{label} temperature', { label: temp.label }),
+      disk: t('Disk {label} temperature', { label: temp.label }),
+    }[temp.kind] || temp.label;
+    return `${what}: ${temp.value} °C${temp.hot ? ` ${t('(hot)')}` : ''}`;
   }
 
   _badge(t) {
@@ -312,6 +385,7 @@ class HaPlooumPcCard extends LitElement {
   }
 
   willUpdate(changed) {
+    if (changed.has('hass')) setLanguage(this.hass);
     if (changed.has('hass') && this.hass && this.config) this._checkLocal();
   }
 
@@ -387,13 +461,14 @@ class HaPlooumPcCard extends LitElement {
 
   _subtitle(status) {
     const stateObj = this.hass.states[this.config.entity];
-    const label = STATUS_LABELS[status];
+    const label = t(STATUS_LABELS[status]);
     if (status !== 'on' || !stateObj) return label;
     const parts = [label];
     const since = Date.parse(stateObj.attributes.since);
     if (!Number.isNaN(since)) {
       const min = Math.max(0, Math.floor((Date.now() - since) / 60000));
-      parts.push(min < 60 ? `up ${min} min` : `up ${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`);
+      parts.push(min < 60 ? t('up {min} min', { min })
+        : t('up {h} h {mm}', { h: Math.floor(min / 60), mm: String(min % 60).padStart(2, '0') }));
     }
     if (stateObj.attributes.hostname) parts.push(stateObj.attributes.hostname);
     return parts.join(' · ');
@@ -436,18 +511,18 @@ class HaPlooumPcCard extends LitElement {
       const shutdown = this._shutdownEntity;
       body = reboot || shutdown
         ? html`
-            ${reboot ? this._action('reboot', 'mdi:restart', 'Restart', 'Through the PC agent') : nothing}
-            ${shutdown ? this._action('shutdown', 'mdi:power', 'Shut down', 'Through the PC agent', 'danger') : nothing}
+            ${reboot ? this._action('reboot', 'mdi:restart', t('Restart'), t('Through the PC agent')) : nothing}
+            ${shutdown ? this._action('shutdown', 'mdi:power', t('Shut down'), t('Through the PC agent'), 'danger') : nothing}
           `
-        : html`<div class="info">No restart or shutdown button found on this device: set them in the card's options.</div>`;
+        : html`<div class="info">${t("No restart or shutdown button found on this device: set them in the card's options.")}</div>`;
     } else if (status === 'off') {
       body = this._canWake
-        ? this._action('wake', 'mdi:power', 'Turn on', this.config.wol_entity ? 'Wake on LAN' : `Wake on LAN · ${this.config.mac}`, 'success')
-        : html`<div class="info">No Wake on LAN set: add a MAC address or a Wake on LAN entity in the card's options.</div>`;
+        ? this._action('wake', 'mdi:power', t('Turn on'), this.config.wol_entity ? 'Wake on LAN' : `Wake on LAN · ${this.config.mac}`, 'success')
+        : html`<div class="info">${t("No Wake on LAN set: add a MAC address or a Wake on LAN entity in the card's options.")}</div>`;
     } else if (status === 'unavailable' || status === 'missing') {
-      body = html`<div class="info">${status === 'missing' ? `${this.config.entity || 'No entity'} doesn't exist.` : 'The PC agent state is unavailable.'}</div>`;
+      body = html`<div class="info">${status === 'missing' ? t("{entity} doesn't exist.", { entity: this.config.entity || t('No entity') }) : t('The PC agent state is unavailable.')}</div>`;
     } else {
-      body = html`<div class="info">Waiting for the computer. No action until it answers.</div>`;
+      body = html`<div class="info">${t('Waiting for the computer. No action until it answers.')}</div>`;
     }
     return html`
       <div class="backdrop" @click=${() => this._close()}></div>
@@ -458,7 +533,7 @@ class HaPlooumPcCard extends LitElement {
             <div class="name">${name}</div>
             <div class="status ${status}">${this._subtitle(status)}</div>
           </div>
-          <button class="close" aria-label="Close" @click=${() => this._close()}><ha-icon icon="mdi:close"></ha-icon></button>
+          <button class="close" aria-label=${t('Close')} @click=${() => this._close()}><ha-icon icon="mdi:close"></ha-icon></button>
         </div>
         ${this._tempsTemplate()}
         <div class="body">${body}</div>
@@ -501,7 +576,7 @@ class HaPlooumPcCard extends LitElement {
         class="pc ${status} ${this.config.show_name ? 'has-name' : ''}"
         tabindex="0"
         role="button"
-        aria-label=${`${this._name}: ${STATUS_LABELS[status]}`}
+        aria-label=${`${this._name}: ${t(STATUS_LABELS[status])}`}
         @click=${() => this._openDialog()}
         @keydown=${(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this._openDialog(); } }}
       >
@@ -807,7 +882,7 @@ const DIALOG_STYLES = css`
 /* ==========================================================================
    CARD EDITOR
    ========================================================================== */
-const SCHEMA = [
+const schema = () => [
   { name: 'entity', required: true, selector: { entity: { domain: 'binary_sensor' } } },
   {
     type: 'grid', name: '', schema: [
@@ -817,7 +892,7 @@ const SCHEMA = [
   },
   { name: 'show_name', selector: { boolean: {} } },
   {
-    type: 'expandable', name: '', title: 'Turn on (Wake on LAN)', icon: 'mdi:power', expanded: true, schema: [
+    type: 'expandable', name: '', title: t('Turn on (Wake on LAN)'), icon: 'mdi:power', expanded: true, schema: [
       { name: 'mac', selector: { text: {} } },
       {
         type: 'grid', name: '', schema: [
@@ -829,14 +904,14 @@ const SCHEMA = [
     ],
   },
   {
-    type: 'expandable', name: '', title: 'Restart and shut down', icon: 'mdi:restart', schema: [
+    type: 'expandable', name: '', title: t('Restart and shut down'), icon: 'mdi:restart', schema: [
       { name: 'reboot_entity', selector: { entity: { domain: 'button' } } },
       { name: 'shutdown_entity', selector: { entity: { domain: 'button' } } },
       { name: 'timeout', selector: { number: { min: 10, max: 900, step: 5, unit_of_measurement: 's', mode: 'box' } } },
     ],
   },
   {
-    type: 'expandable', name: '', title: 'Temperatures', icon: 'mdi:thermometer', schema: [
+    type: 'expandable', name: '', title: t('Temperatures'), icon: 'mdi:thermometer', schema: [
       { name: 'temps', selector: { entity: { domain: 'sensor', device_class: 'temperature', multiple: true } } },
       { name: 'max_temps', selector: { number: { min: 0, max: 6, step: 1, mode: 'box' } } },
       {
@@ -848,7 +923,7 @@ const SCHEMA = [
     ],
   },
   {
-    type: 'expandable', name: '', title: 'Colors', icon: 'mdi:palette', schema: [
+    type: 'expandable', name: '', title: t('Colors'), icon: 'mdi:palette', schema: [
       {
         type: 'grid', name: '', schema: [
           { name: 'on_color', selector: { text: {} } },
@@ -873,12 +948,12 @@ const LABELS = {
   shutdown_entity: 'Shut down button (default: found on the device)',
   timeout: 'Give up waiting after',
   temps: 'Temperature sensors (default: found on the device)',
-  max_temps: `Badges on the button (${DEFAULTS.max_temps}, 0 = none)`,
-  hot_temp: `CPU / GPU hot from (${DEFAULTS.hot_temp} °C)`,
-  hot_disk_temp: `Disk hot from (${DEFAULTS.hot_disk_temp} °C)`,
-  on_color: `Color when on (${DEFAULTS.on_color})`,
-  off_color: `Color when off (${DEFAULTS.off_color})`,
-  pending_color: `Color while waiting (${DEFAULTS.pending_color})`,
+  max_temps: 'Badges on the button ({value}, 0 = none)',
+  hot_temp: 'CPU / GPU hot from ({value} °C)',
+  hot_disk_temp: 'Disk hot from ({value} °C)',
+  on_color: 'Color when on ({value})',
+  off_color: 'Color when off ({value})',
+  pending_color: 'Color while waiting ({value})',
 };
 
 class HaPlooumPcCardEditor extends LitElement {
@@ -910,17 +985,18 @@ class HaPlooumPcCardEditor extends LitElement {
 
   render() {
     if (!this.hass || !this._config) return nothing;
+    setLanguage(this.hass);
     return html`
       <ha-form
         .hass=${this.hass}
         .data=${this._config}
-        .schema=${SCHEMA}
-        .computeLabel=${(s) => LABELS[s.name] || s.name}
+        .schema=${schema()}
+        .computeLabel=${(s) => (LABELS[s.name] ? t(LABELS[s.name], { value: DEFAULTS[s.name] }) : s.name)}
         @value-changed=${this._valueChanged}
       ></ha-form>
       <div class="hint">
-        The MAC address needs <code>wake_on_lan:</code> in configuration.yaml. The restart and shut down buttons and
-        the temperature sensors are the PC agent's, found on the sensor's device.
+        ${t('The MAC address needs')} <code>wake_on_lan:</code>
+        ${t("in configuration.yaml. The restart and shut down buttons and the temperature sensors are the PC agent's, found on the sensor's device.")}
       </div>
     `;
   }
