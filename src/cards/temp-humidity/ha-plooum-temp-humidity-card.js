@@ -3,6 +3,78 @@ import { LitElement, html, css } from "lit";
 const CARD_VERSION = '1.0.0';
 
 /* ==========================================================================
+   LANGUAGES: English, French when Home Assistant's language is French
+   ========================================================================== */
+
+// English text -> French. A missing key shows the English text.
+const FR = {
+  'N/A': 'N/D',
+  // editor
+  'General Settings': 'Paramètres généraux',
+  'Title (leave empty to hide)': 'Titre (laisser vide pour le masquer)',
+  'Title size': 'Taille du titre',
+  'Title bottom margin': 'Marge sous le titre',
+  'Card padding': 'Marge intérieure de la carte',
+  'Values spacing (gap)': 'Espacement des valeurs',
+  'Icon/text spacing (gap)': 'Espacement icône / texte',
+  'Center values horizontally': 'Centrer les valeurs horizontalement',
+  'Condensed (icon, title and values on one line)': 'Condensé (icône, titre et valeurs sur une ligne)',
+  'Title badge position (when the line is too narrow)': 'Position de la pastille du titre (quand la ligne est trop étroite)',
+  'Top left': 'En haut à gauche',
+  'Top right': 'En haut à droite',
+  'Global card actions (Background / Title)': 'Actions globales de la carte (fond / titre)',
+  'Tap Action (Card short press)': 'Action au toucher (appui court sur la carte)',
+  'Hold Action (Card long press)': 'Action au maintien (appui long sur la carte)',
+  'Default target entity': 'Entité cible par défaut',
+  'Main Icon (Left)': 'Icône principale (à gauche)',
+  'Main icon (leave empty to hide)': "Icône principale (laisser vide pour la masquer)",
+  'Icon color': "Couleur de l'icône",
+  'Icon size': "Taille de l'icône",
+  'X offset (e.g. 5px, -10px)': 'Décalage X (ex. 5px, -10px)',
+  'Y offset (e.g. 5px, -10px)': 'Décalage Y (ex. 5px, -10px)',
+  'Temperature Settings': 'Paramètres de la température',
+  'Temperature entity': 'Entité de température',
+  'Show temperature icon': "Afficher l'icône de température",
+  'Temperature icon': 'Icône de température',
+  'Color': 'Couleur',
+  'Text size': 'Taille du texte',
+  'Decimals': 'Décimales',
+  'Unit (e.g. °C, °F)': 'Unité (ex. °C, °F)',
+  'Auto (°C)': 'Auto (°C)',
+  'Tap Action (Temperature)': 'Action au toucher (température)',
+  'Hold Action (Temperature)': 'Action au maintien (température)',
+  'Humidity Settings': "Paramètres de l'humidité",
+  'Humidity entity': "Entité d'humidité",
+  'Show humidity icon': "Afficher l'icône d'humidité",
+  'Humidity icon': "Icône d'humidité",
+  'Unit (e.g. %)': 'Unité (ex. %)',
+  'Auto (%)': 'Auto (%)',
+  'Tap Action (Humidity)': "Action au toucher (humidité)",
+  'Hold Action (Humidity)': "Action au maintien (humidité)",
+  'No action': 'Aucune action',
+  'Show more info (more-info)': "Afficher plus d'infos (more-info)",
+  'Toggle the entity': "Basculer l'entité",
+  'Navigate': 'Naviguer',
+  'Run a script / service': 'Exécuter un script / service',
+  'Target entity (leave empty for the default entity)': "Entité cible (laisser vide pour l'entité par défaut)",
+  'Navigation path (e.g. /lovelace/living-room)': 'Chemin de navigation (ex. /lovelace/salon)',
+  'Script / Service (e.g. script.my_script or light.turn_on)': 'Script / service (ex. script.mon_script ou light.turn_on)',
+};
+
+let LANG = 'en';
+
+/** Follow Home Assistant's language (the user's profile setting). */
+function setLanguage(hass) {
+  const lang = (hass && ((hass.locale && hass.locale.language) || hass.language)) || 'en';
+  LANG = lang.toLowerCase().startsWith('fr') ? 'fr' : 'en';
+}
+
+function t(text, vars = {}) {
+  const out = (LANG === 'fr' && FR[text]) || text;
+  return out.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
+}
+
+/* ==========================================================================
    MAIN CARD : ha-plooum-temp-humidity-card
    ========================================================================== */
 class HaPlooumTempHumidityCard extends LitElement {
@@ -28,6 +100,10 @@ class HaPlooumTempHumidityCard extends LitElement {
   disconnectedCallback() {
     super.disconnectedCallback();
     if (this._resizeObserver) this._resizeObserver.disconnect();
+  }
+
+  willUpdate(changed) {
+    if (changed.has("hass")) setLanguage(this.hass);
   }
 
   updated() {
@@ -157,7 +233,7 @@ class HaPlooumTempHumidityCard extends LitElement {
 
   _formatValue(value, decimals) {
     if (value === undefined || value === null || value === "" || value === "unavailable" || value === "unknown") {
-      return value ?? "N/A";
+      return value ?? t("N/A");
     }
     const num = parseFloat(value);
     if (isNaN(num)) return value;
@@ -719,18 +795,18 @@ class HaPlooumTempHumidityCardEditor extends LitElement {
             .value=${selectedAction}
             @change=${(e) => this._actionChanged(e, actionKey, "action")}
           >
-            <option value="none">No action</option>
-            <option value="more-info">Show more info (more-info)</option>
-            <option value="toggle">Toggle the entity</option>
-            <option value="navigate">Navigate</option>
-            <option value="call-service">Run a script / service</option>
+            <option value="none">${t("No action")}</option>
+            <option value="more-info">${t("Show more info (more-info)")}</option>
+            <option value="toggle">${t("Toggle the entity")}</option>
+            <option value="navigate">${t("Navigate")}</option>
+            <option value="call-service">${t("Run a script / service")}</option>
           </select>
         </div>
 
         ${!hideEntityPicker && (selectedAction === "more-info" || selectedAction === "toggle")
           ? html`
               <ha-entity-picker
-                .label=${defaultEntityLabel || "Target entity (leave empty for the default entity)"}
+                .label=${defaultEntityLabel || t("Target entity (leave empty for the default entity)")}
                 .hass=${this.hass}
                 .value=${actionObj.entity || ""}
                 @value-changed=${(e) => this._actionChanged(e, actionKey, "entity")}
@@ -741,7 +817,7 @@ class HaPlooumTempHumidityCardEditor extends LitElement {
         ${selectedAction === "navigate"
           ? html`
               <div class="input-field">
-                <label>Navigation path (e.g. /lovelace/living-room)</label>
+                <label>${t("Navigation path (e.g. /lovelace/living-room)")}</label>
                 <input
                   type="text"
                   placeholder="/lovelace/1"
@@ -754,7 +830,7 @@ class HaPlooumTempHumidityCardEditor extends LitElement {
         ${selectedAction === "call-service"
           ? html`
               <div class="input-field">
-                <label>Script / Service (e.g. script.my_script or light.turn_on)</label>
+                <label>${t("Script / Service (e.g. script.my_script or light.turn_on)")}</label>
                 <input
                   type="text"
                   placeholder="script.script_name"
@@ -770,14 +846,15 @@ class HaPlooumTempHumidityCardEditor extends LitElement {
 
   render() {
     if (!this.hass || !this._config) return html``;
+    setLanguage(this.hass);
 
     return html`
       <div class="card-config">
         <!-- General Settings -->
-        <h3>General Settings</h3>
+        <h3>${t("General Settings")}</h3>
         <div style="display: flex; gap: 8px;">
           <div class="input-field" style="flex: 2;">
-            <label>Title (leave empty to hide)</label>
+            <label>${t("Title (leave empty to hide)")}</label>
             <input
               type="text"
               placeholder="Title"
@@ -786,7 +863,7 @@ class HaPlooumTempHumidityCardEditor extends LitElement {
             />
           </div>
           <div class="input-field" style="flex: 1;">
-            <label>Title size</label>
+            <label>${t("Title size")}</label>
             <input
               type="text"
               placeholder="15px"
@@ -798,7 +875,7 @@ class HaPlooumTempHumidityCardEditor extends LitElement {
 
         <div style="display: flex; gap: 8px;">
           <div class="input-field" style="flex: 1;">
-            <label>Title bottom margin</label>
+            <label>${t("Title bottom margin")}</label>
             <input
               type="text"
               placeholder="3px"
@@ -807,7 +884,7 @@ class HaPlooumTempHumidityCardEditor extends LitElement {
             />
           </div>
           <div class="input-field" style="flex: 1;">
-            <label>Card padding</label>
+            <label>${t("Card padding")}</label>
             <input
               type="text"
               placeholder="4px"
@@ -816,7 +893,7 @@ class HaPlooumTempHumidityCardEditor extends LitElement {
             />
           </div>
           <div class="input-field" style="flex: 1;">
-            <label>Values spacing (gap)</label>
+            <label>${t("Values spacing (gap)")}</label>
             <input
               type="text"
               placeholder="0px"
@@ -825,7 +902,7 @@ class HaPlooumTempHumidityCardEditor extends LitElement {
             />
           </div>
           <div class="input-field" style="flex: 1;">
-            <label>Icon/text spacing (gap)</label>
+            <label>${t("Icon/text spacing (gap)")}</label>
             <input
               type="text"
               placeholder="0px"
@@ -842,8 +919,7 @@ class HaPlooumTempHumidityCardEditor extends LitElement {
               .checked=${this._config.center_values !== undefined ? Boolean(this._config.center_values) : true}
               @change=${(e) => this._checkboxChanged(e, "center_values")}
             />
-            Center values horizontally
-          </label>
+            ${t("Center values horizontally")}          </label>
         </div>
 
         <div class="checkbox-field">
@@ -853,20 +929,19 @@ class HaPlooumTempHumidityCardEditor extends LitElement {
               .checked=${Boolean(this._config.condensed)}
               @change=${(e) => this._checkboxChanged(e, "condensed")}
             />
-            Condensed (icon, title and values on one line)
-          </label>
+            ${t("Condensed (icon, title and values on one line)")}          </label>
         </div>
 
         ${this._config.condensed
           ? html`
               <div class="input-field">
-                <label>Title badge position (when the line is too narrow)</label>
+                <label>${t("Title badge position (when the line is too narrow)")}</label>
                 <select
                   .value=${this._config.badge_position || "left"}
                   @change=${(e) => this._valueChanged(e, "badge_position")}
                 >
-                  <option value="left">Top left</option>
-                  <option value="right">Top right</option>
+                  <option value="left">${t("Top left")}</option>
+                  <option value="right">${t("Top right")}</option>
                 </select>
               </div>
             `
@@ -875,25 +950,25 @@ class HaPlooumTempHumidityCardEditor extends LitElement {
         <hr />
 
         <!-- Card Fallback Actions -->
-        <h3>Global card actions (Background / Title)</h3>
-        ${this._renderActionBlock("Tap Action (Card short press)", "tap_action", "Default target entity", false)}
-        ${this._renderActionBlock("Hold Action (Card long press)", "hold_action", "Default target entity", false)}
+        <h3>${t("Global card actions (Background / Title)")}</h3>
+        ${this._renderActionBlock(t("Tap Action (Card short press)"), "tap_action", t("Default target entity"), false)}
+        ${this._renderActionBlock(t("Hold Action (Card long press)"), "hold_action", t("Default target entity"), false)}
 
         <hr />
 
         <!-- Main Icon (Left) -->
-        <h3>Main Icon (Left)</h3>
+        <h3>${t("Main Icon (Left)")}</h3>
         <ha-icon-picker
-          .label=${"Main icon (leave empty to hide)"}
+          .label=${t("Main icon (leave empty to hide)")}
           .hass=${this.hass}
           .value=${this._config.main_icon !== undefined ? this._config.main_icon : "mdi:sofa"}
           @value-changed=${(e) => this._valueChanged(e, "main_icon")}
         ></ha-icon-picker>
 
         <div style="display: flex; gap: 8px;">
-          ${this._renderColorPicker("Icon color", "main_icon_color", "#FFFFFF")}
+          ${this._renderColorPicker(t("Icon color"), "main_icon_color", "#FFFFFF")}
           <div class="input-field" style="flex: 1;">
-            <label>Icon size</label>
+            <label>${t("Icon size")}</label>
             <input
               type="text"
               placeholder="32px"
@@ -905,7 +980,7 @@ class HaPlooumTempHumidityCardEditor extends LitElement {
 
         <div style="display: flex; gap: 8px;">
           <div class="input-field" style="flex: 1;">
-            <label>X offset (e.g. 5px, -10px)</label>
+            <label>${t("X offset (e.g. 5px, -10px)")}</label>
             <input
               type="text"
               placeholder="3px"
@@ -914,7 +989,7 @@ class HaPlooumTempHumidityCardEditor extends LitElement {
             />
           </div>
           <div class="input-field" style="flex: 1;">
-            <label>Y offset (e.g. 5px, -10px)</label>
+            <label>${t("Y offset (e.g. 5px, -10px)")}</label>
             <input
               type="text"
               placeholder="0px"
@@ -927,9 +1002,9 @@ class HaPlooumTempHumidityCardEditor extends LitElement {
         <hr />
 
         <!-- Temperature Section -->
-        <h3>Temperature Settings</h3>
+        <h3>${t("Temperature Settings")}</h3>
         <ha-entity-picker
-          .label=${"Temperature entity"}
+          .label=${t("Temperature entity")}
           .hass=${this.hass}
           .value=${this._config.temp_entity || ""}
           @value-changed=${(e) => this._valueChanged(e, "temp_entity")}
@@ -943,14 +1018,13 @@ class HaPlooumTempHumidityCardEditor extends LitElement {
               .checked=${this._config.show_temp_icon !== false}
               @change=${(e) => this._checkboxChanged(e, "show_temp_icon")}
             />
-            Show temperature icon
-          </label>
+            ${t("Show temperature icon")}          </label>
         </div>
 
         ${this._config.show_temp_icon !== false
           ? html`
               <ha-icon-picker
-                .label=${"Temperature icon"}
+                .label=${t("Temperature icon")}
                 .hass=${this.hass}
                 .value=${this._config.temp_icon || "mdi:thermometer"}
                 @value-changed=${(e) => this._valueChanged(e, "temp_icon")}
@@ -959,9 +1033,9 @@ class HaPlooumTempHumidityCardEditor extends LitElement {
           : ""}
 
         <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-          ${this._renderColorPicker("Color", "temp_color", "#E57373")}
+          ${this._renderColorPicker(t("Color"), "temp_color", "#E57373")}
           <div class="input-field" style="flex: 1; min-width: 80px;">
-            <label>Text size</label>
+            <label>${t("Text size")}</label>
             <input
               type="text"
               placeholder="13px"
@@ -970,7 +1044,7 @@ class HaPlooumTempHumidityCardEditor extends LitElement {
             />
           </div>
           <div class="input-field" style="flex: 1; min-width: 80px;">
-            <label>Icon size</label>
+            <label>${t("Icon size")}</label>
             <input
               type="text"
               placeholder="1.2em"
@@ -979,7 +1053,7 @@ class HaPlooumTempHumidityCardEditor extends LitElement {
             />
           </div>
           <div class="input-field" style="flex: 1; min-width: 70px;">
-            <label>Decimals</label>
+            <label>${t("Decimals")}</label>
             <input
               type="number"
               min="0"
@@ -990,25 +1064,25 @@ class HaPlooumTempHumidityCardEditor extends LitElement {
             />
           </div>
           <div class="input-field" style="flex: 1; min-width: 70px;">
-            <label>Unit (e.g. °C, °F)</label>
+            <label>${t("Unit (e.g. °C, °F)")}</label>
             <input
               type="text"
-              placeholder="Auto (°C)"
+              placeholder=${t("Auto (°C)")}
               .value=${this._config.temp_unit !== undefined ? this._config.temp_unit : ""}
               @input=${(e) => this._valueChanged(e, "temp_unit")}
             />
           </div>
         </div>
 
-        ${this._renderActionBlock("Tap Action (Temperature)", "temp_tap_action", "", true)}
-        ${this._renderActionBlock("Hold Action (Temperature)", "temp_hold_action", "", true)}
+        ${this._renderActionBlock(t("Tap Action (Temperature)"), "temp_tap_action", "", true)}
+        ${this._renderActionBlock(t("Hold Action (Temperature)"), "temp_hold_action", "", true)}
 
         <hr />
 
         <!-- Humidity Section -->
-        <h3>Humidity Settings</h3>
+        <h3>${t("Humidity Settings")}</h3>
         <ha-entity-picker
-          .label=${"Humidity entity"}
+          .label=${t("Humidity entity")}
           .hass=${this.hass}
           .value=${this._config.humidity_entity || ""}
           @value-changed=${(e) => this._valueChanged(e, "humidity_entity")}
@@ -1022,14 +1096,13 @@ class HaPlooumTempHumidityCardEditor extends LitElement {
               .checked=${this._config.show_humidity_icon !== false}
               @change=${(e) => this._checkboxChanged(e, "show_humidity_icon")}
             />
-            Show humidity icon
-          </label>
+            ${t("Show humidity icon")}          </label>
         </div>
 
         ${this._config.show_humidity_icon !== false
           ? html`
               <ha-icon-picker
-                .label=${"Humidity icon"}
+                .label=${t("Humidity icon")}
                 .hass=${this.hass}
                 .value=${this._config.humidity_icon || "mdi:water"}
                 @value-changed=${(e) => this._valueChanged(e, "humidity_icon")}
@@ -1038,9 +1111,9 @@ class HaPlooumTempHumidityCardEditor extends LitElement {
           : ""}
 
         <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-          ${this._renderColorPicker("Color", "humidity_color", "#4FC3F7")}
+          ${this._renderColorPicker(t("Color"), "humidity_color", "#4FC3F7")}
           <div class="input-field" style="flex: 1; min-width: 80px;">
-            <label>Text size</label>
+            <label>${t("Text size")}</label>
             <input
               type="text"
               placeholder="13px"
@@ -1049,7 +1122,7 @@ class HaPlooumTempHumidityCardEditor extends LitElement {
             />
           </div>
           <div class="input-field" style="flex: 1; min-width: 80px;">
-            <label>Icon size</label>
+            <label>${t("Icon size")}</label>
             <input
               type="text"
               placeholder="1.2em"
@@ -1058,7 +1131,7 @@ class HaPlooumTempHumidityCardEditor extends LitElement {
             />
           </div>
           <div class="input-field" style="flex: 1; min-width: 70px;">
-            <label>Decimals</label>
+            <label>${t("Decimals")}</label>
             <input
               type="number"
               min="0"
@@ -1069,18 +1142,18 @@ class HaPlooumTempHumidityCardEditor extends LitElement {
             />
           </div>
           <div class="input-field" style="flex: 1; min-width: 70px;">
-            <label>Unit (e.g. %)</label>
+            <label>${t("Unit (e.g. %)")}</label>
             <input
               type="text"
-              placeholder="Auto (%)"
+              placeholder=${t("Auto (%)")}
               .value=${this._config.humidity_unit !== undefined ? this._config.humidity_unit : ""}
               @input=${(e) => this._valueChanged(e, "humidity_unit")}
             />
           </div>
         </div>
 
-        ${this._renderActionBlock("Tap Action (Humidity)", "humidity_tap_action", "", true)}
-        ${this._renderActionBlock("Hold Action (Humidity)", "humidity_hold_action", "", true)}
+        ${this._renderActionBlock(t("Tap Action (Humidity)"), "humidity_tap_action", "", true)}
+        ${this._renderActionBlock(t("Hold Action (Humidity)"), "humidity_hold_action", "", true)}
       </div>
     `;
   }
