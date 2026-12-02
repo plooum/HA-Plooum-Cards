@@ -20,7 +20,9 @@ L'utilisateur travaille sur deux PC ; le pilote peut démarrer sur l'un ou l'aut
 | :--- | :--- | :--- |
 | VF carte pc (modèle de la campagne VF) | `feature/pc-fr`, [#134](https://github.com/plooum/HA-Plooum-Cards/pull/134) | fusionnée le 2026-12-02 (prompt 41 : 4,7 + 0,5 min, 25 + 2 appels, 1 retouche de français) |
 | Skill `card-i18n` (recette de la VF) | `feature/skill-card-i18n`, [#135](https://github.com/plooum/HA-Plooum-Cards/pull/135) | fusionnée le 2026-12-02 |
-| VF berlin-clock, group, dpad, button-badge | `feature/small-cards-fr` | sous-agent au travail (prompt 42) |
+| VF berlin-clock, group, dpad, button-badge | [#136](https://github.com/plooum/HA-Plooum-Cards/pull/136) (+ skills [#137](https://github.com/plooum/HA-Plooum-Cards/pull/137)) | fusionnées le 2026-12-02 (prompt 42 : 3,6 min, 53 appels, 1 retouche) |
+| VF sky, multistatus | `feature/sky-multistatus-fr` | sous-agent au travail (prompt 44) |
+| VF tabbed, cover | `feature/tabbed-cover-fr` | sous-agent au travail (prompt 45) |
 | VF gallery, camera | `feature/gallery-camera-fr` | sous-agent au travail (prompt 43) |
 | Workflow du pilote : skills `pilot`, `pr-workflow`, `ha-dev-testing` (+ `editor_shot.py`), `floorplan-card` ; CLAUDE.md Pilot mode | `feature/pilot-workflow`, [#6](https://github.com/plooum/HA-Plooum-Cards/pull/6) | mergée le 2026-10-11 |
 | Éditeur floorplan : vue de réglage 3D suivant l'alignement de la projection | `feature/floorplan-setup-view`, [#7](https://github.com/plooum/HA-Plooum-Cards/pull/7) | mergée le 2026-10-11 (pas encore testée dans l'app Android) |
@@ -99,6 +101,8 @@ L'utilisateur travaille sur deux PC ; le pilote peut démarrer sur l'un ou l'aut
 
 ## Décisions (utilisateur)
 
+- 2026-12-02 22:36 : « fusionne toutes les PR sans me demander pendant une heure » → accord de merge permanent **jusqu'à 23:36 seulement** ; après, redemander.
+- 2026-12-02 : reste de la campagne VF après 45 : gridicons + climate-band, temp-humidity, vivarium, floorplan (carte puis éditeur), PR des versions, ligne README (« in English or French ») ; puis confirmation / PIN de la carte pc.
 - 2026-12-02 : **toutes les cartes en français**, cartes **et** éditeurs, anglais pour toute autre langue ; même mécanisme que climate-schedule (#120 : dictionnaire `FR` anglais → français, `t()`, `setLanguage(hass)`), recopié dans chaque carte (pas de module partagé). Ordre : pc (modèle), petites cartes par 2–3, climate-band / temp-humidity / vivarium, floorplan (carte puis éditeur), puis une PR de versions (pilote : un seul bump mineur par carte à la fin) et une ligne README.
 - 2026-12-02 : ensuite, **confirmation des actions de la carte pc** : `confirmation: none | tap | pin` (défaut `none`, rien ne change), `confirmation_actions` (défaut `[shutdown, reboot]`), `confirmation_text` personnalisable avec `{name}` / `{action}`, message par défaut FR/EN selon la langue HA ; confirmation `tap` = double appui dans la carte (« Confirm? » ~4 s) ; `pin` (option `pin` ou `pin_sha256`) documenté comme garde-fou, pas sécurité ; exemptions par utilisateur à discuter au prompt.
 - 2026-11-10 : température + humidité en 3D du floorplan = **bocal embué** (tube thermomètre coloré comme le sol dans un bocal dont l'eau = humidité, buée qui monte avec l'humidité, eau violette + bulles au-delà de `humidity_max` (60 %), plaque de verre avec les valeurs), choisi sur maquettes après 3 tours de 5 propositions. **Rendu en HTML/CSS par-dessus la vue (pas en meshes 3D)** : l'utilisateur veut l'aspect exact de la maquette (verre dépoli, reflets) ; les meshes plats ont été refusés.
