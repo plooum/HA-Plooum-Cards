@@ -185,6 +185,199 @@ const FR = {
   'east facade': 'façade est',
   'west facade': 'façade ouest',
   'behind the camera': 'derrière la caméra',
+
+  // editor: palette filters
+  'Suggested': 'Suggérées',
+  'Lights': 'Lumières',
+  'Covers': 'Volets',
+  'Cameras': 'Caméras',
+  'Sensors': 'Capteurs',
+  'Switches': 'Interrupteurs',
+  'All': 'Toutes',
+
+  // editor: card settings
+  'Title': 'Titre',
+  'Coldest temperature (blue floor)': 'Température la plus froide (sol bleu)',
+  'Warmest temperature (red floor)': 'Température la plus chaude (sol rouge)',
+  'Room climate in 3D': 'Climat des pièces en 3D',
+  'Glass thermometer': 'Thermomètre en verre',
+  'Floor label': 'Étiquette au sol',
+  'Too humid from (%)': 'Trop humide à partir de (%)',
+  'Opens in': 'S’ouvre en',
+  '2D plan': 'Plan 2D',
+  'Wall height (3D)': 'Hauteur des murs (3D)',
+  'Camera screens (3D)': 'Écrans des caméras (3D)',
+  'Snapshots': 'Instantanés',
+  'Live streams': 'Flux en direct',
+  'Camera previews (2D)': 'Aperçus des caméras (2D)',
+  'On hover or tap': 'Au survol ou au toucher',
+  'Always (thumbnails)': 'Toujours (miniatures)',
+  'Snapshot refresh (s)': 'Actualisation des instantanés (s)',
+  'Camera screens placement (3D)': 'Emplacement des écrans des caméras (3D)',
+  'In the scene, in front of the camera': 'Dans la scène, devant la caméra',
+  'Floating next to the camera': 'Flottant à côté de la caméra',
+  'Hidden (camera bar only)': 'Masqués (barre des caméras seulement)',
+  'Show the roof when the 3D view opens': 'Afficher le toit à l’ouverture de la vue 3D',
+  'See the 3D models and lamps through walls and roofs': 'Voir les modèles 3D et les lampes à travers les murs et les toits',
+  'Daylight in 3D': 'Lumière du jour en 3D',
+  'Follow the sun (darker at night)': 'Suivre le soleil (plus sombre la nuit)',
+  'Always day': 'Toujours de jour',
+  'Always night': 'Toujours de nuit',
+  'Advanced': 'Avancé',
+  'Projected pictures (3D)': 'Images projetées (3D)',
+  'Reference picture': 'Image de référence',
+  'Recent snapshot, while it matches the reference': 'Instantané récent, tant qu’il correspond à la référence',
+  'Latest snapshot': 'Dernier instantané',
+  'Windows on a projected facade (3D)': 'Fenêtres d’une façade projetée (3D)',
+  'Picture over the window': 'Image par-dessus la fenêtre',
+  'Window over the picture': 'Fenêtre par-dessus l’image',
+  'Outline only': 'Contour seulement',
+  'Hidden (picture only)': 'Masquées (image seulement)',
+  'Card settings': 'Réglages de la carte',
+
+  // editor: floors, toolbar, hints
+  'Roof': 'Toit',
+  'Draw the roof': 'Dessiner le toit',
+  'Add a floor': 'Ajouter un étage',
+  '+ Floor': '+ Étage',
+  'Add a floor with the same walls as {name}': 'Ajouter un étage avec les mêmes murs que {name}',
+  'this floor': 'cet étage',
+  '+ Same walls': '+ Mêmes murs',
+  'Undo (Ctrl+Z)': 'Annuler (Ctrl+Z)',
+  'Undo': 'Annuler',
+  'Blank plan': 'Plan vierge',
+  'From my areas': 'Depuis mes zones',
+  'Generated from your Home Assistant areas: fix anything that is wrong by dragging it, and the plan becomes yours. Or start from a blank plan.': 'Généré à partir de vos zones Home Assistant : corrigez ce qui ne va pas en le faisant glisser, et le plan devient le vôtre. Ou partez d’un plan vierge.',
+  'Drag on the grid to draw a room. Drag entities from the list onto the plan. Drop an entity outside the plan to remove it. Covers stick to the nearest wall.': 'Faites glisser sur la grille pour dessiner une pièce. Faites glisser des entités de la liste vers le plan. Déposez une entité hors du plan pour la retirer. Les volets se collent au mur le plus proche.',
+  'Unnamed': 'Sans nom',
+  'Drag to aim the camera': 'Faites glisser pour orienter la caméra',
+  'Some rooms overlap': 'Des pièces se chevauchent',
+
+  // editor: roof
+  'Drag on the grid to add a roof zone. Select a zone to set its slopes, direction and pitch.': 'Faites glisser sur la grille pour ajouter une zone de toit. Sélectionnez une zone pour régler ses pentes, son orientation et son inclinaison.',
+  'Automatic roof: change any zone and the roof becomes yours.': 'Toit automatique : modifiez une zone et le toit devient le vôtre.',
+  'Roof zone': 'Zone de toit',
+  'Forget the drawn zones: the roof is generated again': 'Oublier les zones dessinées : le toit est généré de nouveau',
+  'Automatic roof': 'Toit automatique',
+  'flat': 'plat',
+  '{n} zone. Tap one to edit it.': '{n} zone. Touchez-la pour la modifier.',
+  '{n} zones. Tap one to edit it.': '{n} zones. Touchez-en une pour la modifier.',
+  'The side the roof faces: it slopes down towards it.': 'Le côté vers lequel le toit est tourné : il descend vers lui.',
+  'The roof slopes down towards this side and its opposite.': 'Le toit descend vers ce côté et vers son opposé.',
+  'The side without a slope (a wall or a gable end).': 'Le côté sans pente (un mur ou un pignon).',
+  'Slopes': 'Pentes',
+  'Flat': 'Plat',
+  '1 slope (shed)': '1 pente (appentis)',
+  '2 slopes (gable)': '2 pentes (à deux versants)',
+  '3 slopes': '3 pentes',
+  '4 slopes (hip)': '4 pentes (en croupe)',
+  'Direction': 'Orientation',
+  'North (top)': 'Nord (haut)',
+  'East (right)': 'Est (droite)',
+  'South (bottom)': 'Sud (bas)',
+  'West (left)': 'Ouest (gauche)',
+  'Pitch (°)': 'Inclinaison (°)',
+  'Delete zone': 'Supprimer la zone',
+
+  // editor: room, entity, floor
+  'Delete room': 'Supprimer la pièce',
+  'Name': 'Nom',
+  'Icon': 'Icône',
+  'Outdoor (garden, terrace): no walls nor roof': 'Extérieur (jardin, terrasse) : ni murs ni toit',
+  'Temperature sensor (optional)': 'Capteur de température (facultatif)',
+  'Humidity sensor (optional)': 'Capteur d’humidité (facultatif)',
+  'One of the {n} zones of this room: rooms with the same name make a single room (shown once, with no wall between its zones).': 'Une des {n} zones de cette pièce : des pièces de même nom forment une seule pièce (affichée une fois, sans mur entre ses zones).',
+  'An L-shaped room? Draw it as several rooms with the same name: they make a single room.': 'Une pièce en L ? Dessinez-la en plusieurs pièces de même nom : elles forment une seule pièce.',
+  'Entity': 'Entité',
+  'Name (optional)': 'Nom (facultatif)',
+  'Icon (optional)': 'Icône (facultatif)',
+  'Lights up the room (glows when on)': 'Éclaire la pièce (rayonne quand elle est allumée)',
+  'Window length': 'Longueur de la fenêtre',
+  'Floor-length window (French window, bay window)': 'Fenêtre jusqu’au sol (porte-fenêtre, baie vitrée)',
+  '3D model (optional)': 'Modèle 3D (facultatif)',
+  'None': 'Aucun',
+  'Aquarium': 'Aquarium',
+  'Car': 'Voiture',
+  'Pellet stove': 'Poêle à granulés',
+  'Nano (45 cm)': 'Nano (45 cm)',
+  'Small (60 cm)': 'Petit (60 cm)',
+  'Medium (100 cm)': 'Moyen (100 cm)',
+  'Large (150 cm)': 'Grand (150 cm)',
+  'City car': 'Citadine',
+  'Sedan': 'Berline',
+  'Slim': 'Fin',
+  'Cylinder': 'Cylindre',
+  'Classic (stone top)': 'Classique (dessus en pierre)',
+  'Size': 'Taille',
+  'Model': 'Modèle',
+  'Front facing (°, clockwise from the top of the plan)': 'Orientation de l’avant (°, dans le sens horaire depuis le haut du plan)',
+  'Body color': 'Couleur de la carrosserie',
+  'Location (optional: the car only shows at its place when it is home)': 'Localisation (facultatif : la voiture n’apparaît à sa place que lorsqu’elle est à la maison)',
+  'Battery level (optional; default: this entity if it is a battery)': 'Niveau de batterie (facultatif ; par défaut : cette entité si c’est une batterie)',
+  'Charging (optional: on, or a charge state)': 'En charge (facultatif : allumé, ou un état de charge)',
+  'Plugged in (optional: on, or a plug state)': 'Branchée (facultatif : allumé, ou un état de branchement)',
+  'Length (default: that of its size)': 'Longueur (par défaut : celle de sa taille)',
+  'Temperature (optional: a thermometer on the glass; default: this entity if it is a temperature sensor)': 'Température (facultatif : un thermomètre sur la vitre ; par défaut : cette entité si c’est un capteur de température)',
+  'Light (optional: lights up the water)': 'Lumière (facultatif : éclaire l’eau)',
+  'CO2 (optional: fine bubbles, green drop checker)': 'CO2 (facultatif : fines bulles, indicateur de CO2 vert)',
+  'Air pump (optional: bubbles)': 'Pompe à air (facultatif : bulles)',
+  'Direction (°, clockwise from the top of the plan; or drag the handle on the plan)': 'Orientation (°, dans le sens horaire depuis le haut du plan ; ou faites glisser la poignée sur le plan)',
+  'Field of view (°)': 'Champ de vision (°)',
+  'Preview picture from Plooum CamPreview (optional: thumbnails, while unavailable, projection)': 'Image d’aperçu de Plooum CamPreview (facultatif : miniatures, caméra indisponible, projection)',
+  'Preview position on the 2D plan': 'Position de l’aperçu sur le plan 2D',
+  'Automatic (behind the camera)': 'Automatique (derrière la caméra)',
+  'Above': 'Au-dessus',
+  'Below': 'En dessous',
+  'Left': 'À gauche',
+  'Right': 'À droite',
+  'Tilt down (°)': 'Inclinaison vers le bas (°)',
+  'Height above the floor': 'Hauteur au-dessus du sol',
+  'Screen width (3D)': 'Largeur de l’écran (3D)',
+  'Screen distance (3D)': 'Distance de l’écran (3D)',
+  'Project the picture onto the floor and walls it sees (3D)': 'Projeter l’image sur le sol et les murs qu’elle voit (3D)',
+  'Remove from plan': 'Retirer du plan',
+  'Advanced: 3D and projection': 'Avancé : 3D et projection',
+  'Floor': 'Étage',
+  'Delete floor': 'Supprimer l’étage',
+  'Floor name': 'Nom de l’étage',
+
+  // editor: camera view
+  'Camera alignment zone': 'Zone d’alignement de la caméra',
+  '3D preview': 'Aperçu 3D',
+  'Projection preview': 'Aperçu de la projection',
+  'Camera view (reference picture)': 'Vue de la caméra (image de référence)',
+  'Camera view': 'Vue de la caméra',
+  'Unpin every corner': 'Détacher tous les coins',
+  'Unpin': 'Détacher',
+  'Keep the current picture as the reference: the camera is aligned on it, and it is the picture projected in 3D': 'Garder l’image actuelle comme référence : la caméra est alignée dessus, et c’est l’image projetée en 3D',
+  'Needs the Image upload integration (image_upload: in configuration.yaml, or default_config:)': 'Nécessite l’intégration Image upload (image_upload: dans configuration.yaml, ou default_config:)',
+  'Capture': 'Capturer',
+  "Forget the reference picture: align on the camera's snapshots, project them": 'Oublier l’image de référence : aligner sur les instantanés de la caméra et les projeter',
+  'Capture failed: {error}': 'Échec de la capture : {error}',
+  ": the camera's picture no longer looks like the reference. Capture a new one, then drag the corners again.": ' : l’image de la caméra ne ressemble plus à la référence. Capturez-en une nouvelle, puis faites de nouveau glisser les coins.',
+  'No picture: the camera is unavailable.': 'Pas d’image : la caméra est indisponible.',
+  'Each pinned corner stays where you dropped it, and the camera follows them. Drag another corner onto its place to line the rest up, or a pinned one to move it; tap a pin to remove it.': 'Chaque coin épinglé reste là où vous l’avez déposé, et la caméra s’y conforme. Faites glisser un autre coin à sa place pour aligner le reste, ou un coin épinglé pour le déplacer ; touchez une épingle pour la retirer.',
+  'Drag a corner of the room (floor or top of a wall) onto the same corner in the picture: it is pinned there. Pin a few, far apart. With nothing pinned, drag the picture to turn the camera.': 'Faites glisser un coin de la pièce (au sol ou en haut d’un mur) sur le même coin dans l’image : il y est épinglé. Épinglez-en quelques-uns, éloignés les uns des autres. Sans épingle, faites glisser l’image pour tourner la caméra.',
+  'Drag the corners of the facade the camera sees best (floor or top of the wall) onto the same corners in the picture: each one is pinned there. These 4 corners are enough. With nothing pinned, drag the picture to turn the camera.': 'Faites glisser les coins de la façade que la caméra voit le mieux (au sol ou en haut du mur) sur les mêmes coins dans l’image : chacun y est épinglé. Ces 4 coins suffisent. Sans épingle, faites glisser l’image pour tourner la caméra.',
+  'Pinned: drag to move, tap to remove': 'Épinglé : faites glisser pour le déplacer, touchez pour le retirer',
+  'Out of the picture: drag it in': 'Hors de l’image : faites-le glisser dedans',
+  'Drag onto this corner in the picture': 'Faites glisser sur ce coin dans l’image',
+  'Top of the wall': 'Haut du mur',
+  'Floor corner': 'Coin au sol',
+  "the camera's picture didn't load ({status})": 'l’image de la caméra ne s’est pas chargée ({status})',
+  'the upload was refused ({status})': 'l’envoi a été refusé ({status})',
+
+  // editor: entity list
+  'Fold the entity list': 'Replier la liste des entités',
+  'Unfold the entity list': 'Déplier la liste des entités',
+  'Entities': 'Entités',
+  '{placed} on the plan · {available} available': '{placed} sur le plan · {available} disponibles',
+  'Search by name, entity id or area…': 'Rechercher par nom, identifiant d’entité ou zone…',
+  'Drag onto the plan, or click to place it in the selected room': 'Faites-la glisser sur le plan, ou cliquez pour la placer dans la pièce sélectionnée',
+  '{n} more: refine the search.': '{n} de plus : affinez la recherche.',
+  'No entity matches.': 'Aucune entité ne correspond.',
+  'Delete the floor "{name}" and everything on it?': 'Supprimer l’étage « {name} » et tout ce qu’il contient ?',
+  'Replace the whole plan (every floor) with one generated from your Home Assistant areas?': 'Remplacer tout le plan (tous les étages) par un plan généré à partir de vos zones Home Assistant ?',
 };
 
 let LANG = 'en';
@@ -7089,7 +7282,7 @@ class HaPlooumFloorplanCardEditor extends LitElement {
 
   _floors() {
     if (!this._isGenerated()) return this._config.floors;
-    const key = [this.hass.areas, this.hass.entities, this.hass.floors, this.hass.devices];
+    const key = [this.hass.areas, this.hass.entities, this.hass.floors, this.hass.devices, LANG];
     if (!this._autoKey || this._autoKey.some((v, i) => v !== key[i])) {
       this._autoKey = key;
       this._autoFloors = generateFromAreas(this.hass);
@@ -7227,80 +7420,81 @@ class HaPlooumFloorplanCardEditor extends LitElement {
 
   render() {
     if (!this.hass || !this._config) return nothing;
+    setLanguage(this.hass);
     const floors = this._floors();
     const fi = this._currentFloorIndex();
     const floor = this._applyDrag(floors[fi]);
     const roofLayer = this._roofLayer;
 
     const schema = [
-      { name: 'title', label: 'Title', selector: { text: {} } },
+      { name: 'title', label: t('Title'), selector: { text: {} } },
       {
         type: 'grid',
         name: '',
         schema: [
-          { name: 'temp_min', label: 'Coldest temperature (blue floor)', selector: { number: { mode: 'box', step: 0.5 } } },
-          { name: 'temp_max', label: 'Warmest temperature (red floor)', selector: { number: { mode: 'box', step: 0.5 } } },
+          { name: 'temp_min', label: t('Coldest temperature (blue floor)'), selector: { number: { mode: 'box', step: 0.5 } } },
+          { name: 'temp_max', label: t('Warmest temperature (red floor)'), selector: { number: { mode: 'box', step: 0.5 } } },
           {
             name: 'climate_display',
-            label: 'Room climate in 3D',
-            selector: { select: { mode: 'dropdown', options: [{ value: 'thermometer', label: 'Glass thermometer' }, { value: 'label', label: 'Floor label' }] } },
+            label: t('Room climate in 3D'),
+            selector: { select: { mode: 'dropdown', options: [{ value: 'thermometer', label: t('Glass thermometer') }, { value: 'label', label: t('Floor label') }] } },
           },
-          { name: 'humidity_max', label: 'Too humid from (%)', selector: { number: { min: 0, max: 100, step: 1, mode: 'box' } } },
+          { name: 'humidity_max', label: t('Too humid from (%)'), selector: { number: { min: 0, max: 100, step: 1, mode: 'box' } } },
           {
             name: 'view',
-            label: 'Opens in',
-            selector: { select: { mode: 'dropdown', options: [{ value: '2d', label: '2D plan' }, { value: '3d', label: '3D view' }] } },
+            label: t('Opens in'),
+            selector: { select: { mode: 'dropdown', options: [{ value: '2d', label: t('2D plan') }, { value: '3d', label: t('3D view') }] } },
           },
-          { name: 'wall_height', label: 'Wall height (3D)', selector: { number: { min: 1, max: 6, step: 0.1, mode: 'box' } } },
+          { name: 'wall_height', label: t('Wall height (3D)'), selector: { number: { min: 1, max: 6, step: 0.1, mode: 'box' } } },
           {
             name: 'camera_view',
-            label: 'Camera screens (3D)',
+            label: t('Camera screens (3D)'),
             selector: {
-              select: { mode: 'dropdown', options: [{ value: 'snapshot', label: 'Snapshots' }, { value: 'live', label: 'Live streams' }] },
+              select: { mode: 'dropdown', options: [{ value: 'snapshot', label: t('Snapshots') }, { value: 'live', label: t('Live streams') }] },
             },
           },
           {
             name: 'camera_previews',
-            label: 'Camera previews (2D)',
+            label: t('Camera previews (2D)'),
             selector: {
               select: {
                 mode: 'dropdown',
                 options: [
-                  { value: 'hover', label: 'On hover or tap' },
-                  { value: 'always', label: 'Always (thumbnails)' },
+                  { value: 'hover', label: t('On hover or tap') },
+                  { value: 'always', label: t('Always (thumbnails)') },
                 ],
               },
             },
           },
-          { name: 'refresh_interval', label: 'Snapshot refresh (s)', selector: { number: { min: 1, max: 60, step: 1, mode: 'box' } } },
+          { name: 'refresh_interval', label: t('Snapshot refresh (s)'), selector: { number: { min: 1, max: 60, step: 1, mode: 'box' } } },
           {
             name: 'screen_mode',
-            label: 'Camera screens placement (3D)',
+            label: t('Camera screens placement (3D)'),
             selector: {
               select: {
                 mode: 'dropdown',
                 options: [
-                  { value: 'world', label: 'In the scene, in front of the camera' },
-                  { value: 'billboard', label: 'Floating next to the camera' },
-                  { value: 'none', label: 'Hidden (camera bar only)' },
+                  { value: 'world', label: t('In the scene, in front of the camera') },
+                  { value: 'billboard', label: t('Floating next to the camera') },
+                  { value: 'none', label: t('Hidden (camera bar only)') },
                 ],
               },
             },
           },
         ],
       },
-      { name: 'roof', label: 'Show the roof when the 3D view opens', selector: { boolean: {} } },
-      { name: 'see_through', label: 'See the 3D models and lamps through walls and roofs', selector: { boolean: {} } },
+      { name: 'roof', label: t('Show the roof when the 3D view opens'), selector: { boolean: {} } },
+      { name: 'see_through', label: t('See the 3D models and lamps through walls and roofs'), selector: { boolean: {} } },
       {
         name: 'lighting',
-        label: 'Daylight in 3D',
+        label: t('Daylight in 3D'),
         selector: {
           select: {
             mode: 'dropdown',
             options: [
-              { value: 'sun', label: 'Follow the sun (darker at night)' },
-              { value: 'day', label: 'Always day' },
-              { value: 'night', label: 'Always night' },
+              { value: 'sun', label: t('Follow the sun (darker at night)') },
+              { value: 'day', label: t('Always day') },
+              { value: 'night', label: t('Always night') },
             ],
           },
         },
@@ -7309,33 +7503,33 @@ class HaPlooumFloorplanCardEditor extends LitElement {
         type: 'expandable',
         name: '',
         flatten: true,
-        title: 'Advanced',
+        title: t('Advanced'),
         schema: [
           {
             name: 'projection_picture',
-            label: 'Projected pictures (3D)',
+            label: t('Projected pictures (3D)'),
             selector: {
               select: {
                 mode: 'dropdown',
                 options: [
-                  { value: 'frozen', label: 'Reference picture' },
-                  { value: 'live', label: 'Recent snapshot, while it matches the reference' },
-                  { value: 'snapshot', label: 'Latest snapshot' },
+                  { value: 'frozen', label: t('Reference picture') },
+                  { value: 'live', label: t('Recent snapshot, while it matches the reference') },
+                  { value: 'snapshot', label: t('Latest snapshot') },
                 ],
               },
             },
           },
           {
             name: 'projected_windows',
-            label: 'Windows on a projected facade (3D)',
+            label: t('Windows on a projected facade (3D)'),
             selector: {
               select: {
                 mode: 'dropdown',
                 options: [
-                  { value: 'overlay', label: 'Picture over the window' },
-                  { value: 'solid', label: 'Window over the picture' },
-                  { value: 'outline', label: 'Outline only' },
-                  { value: 'hidden', label: 'Hidden (picture only)' },
+                  { value: 'overlay', label: t('Picture over the window') },
+                  { value: 'solid', label: t('Window over the picture') },
+                  { value: 'outline', label: t('Outline only') },
+                  { value: 'hidden', label: t('Hidden (picture only)') },
                 ],
               },
             },
@@ -7349,28 +7543,28 @@ class HaPlooumFloorplanCardEditor extends LitElement {
         <div class="floor-tabs">
           ${floors.map(
             (f, i) => html`<button class="chip ${i === fi && !roofLayer ? 'active' : ''}" @click=${() => this._selectFloor(i)}>
-              ${f.name || `Floor ${i + 1}`}
+              ${f.name || t('Floor {n}', { n: i + 1 })}
             </button>`
           )}
-          <button class="chip roof ${roofLayer ? 'active' : ''}" title="Draw the roof" @click=${this._showRoofLayer}>
-            <ha-icon icon="mdi:home-roof"></ha-icon> Roof
+          <button class="chip roof ${roofLayer ? 'active' : ''}" title=${t('Draw the roof')} @click=${this._showRoofLayer}>
+            <ha-icon icon="mdi:home-roof"></ha-icon> ${t('Roof')}
           </button>
-          <button class="chip add" title="Add a floor" @click=${this._addFloor}>+ Floor</button>
+          <button class="chip add" title=${t('Add a floor')} @click=${this._addFloor}>${t('+ Floor')}</button>
           ${!roofLayer && (floors[fi].rooms || []).some((r) => !r.outdoor)
-            ? html`<button class="chip add" title="Add a floor with the same walls as ${floors[fi].name || 'this floor'}" @click=${this._addFloorSameWalls}>
-                + Same walls
+            ? html`<button class="chip add" title=${t('Add a floor with the same walls as {name}', { name: floors[fi].name || t('this floor') })} @click=${this._addFloorSameWalls}>
+                ${t('+ Same walls')}
               </button>`
             : nothing}
           <span class="spacer"></span>
-          <button class="btn flat" title="Undo (Ctrl+Z)" ?disabled=${!this._history.length} @click=${this._undo}>
-            <ha-icon icon="mdi:undo"></ha-icon> Undo
+          <button class="btn flat" title=${t('Undo (Ctrl+Z)')} ?disabled=${!this._history.length} @click=${this._undo}>
+            <ha-icon icon="mdi:undo"></ha-icon> ${t('Undo')}
           </button>
           ${this._isGenerated()
             ? html`<button class="btn flat" @click=${this._startBlank}>
-                <ha-icon icon="mdi:file-outline"></ha-icon> Blank plan
+                <ha-icon icon="mdi:file-outline"></ha-icon> ${t('Blank plan')}
               </button>`
             : html`<button class="btn flat" @click=${this._regenerate}>
-                <ha-icon icon="mdi:auto-fix"></ha-icon> From my areas
+                <ha-icon icon="mdi:auto-fix"></ha-icon> ${t('From my areas')}
               </button>`}
         </div>
 
@@ -7379,13 +7573,11 @@ class HaPlooumFloorplanCardEditor extends LitElement {
           : this._isGenerated()
           ? html`<div class="hint generated">
               <ha-icon icon="mdi:auto-fix"></ha-icon>
-              Generated from your Home Assistant areas: fix anything that is wrong by dragging it, and the
-              plan becomes yours. Or start from a blank plan.
+              ${t('Generated from your Home Assistant areas: fix anything that is wrong by dragging it, and the plan becomes yours. Or start from a blank plan.')}
             </div>`
           : html`<div class="hint">
               <ha-icon icon="mdi:gesture-tap-hold"></ha-icon>
-              Drag on the grid to draw a room. Drag entities from the list onto the plan. Drop an entity
-              outside the plan to remove it. Covers stick to the nearest wall.
+              ${t('Drag on the grid to draw a room. Drag entities from the list onto the plan. Drop an entity outside the plan to remove it. Covers stick to the nearest wall.')}
             </div>`}
 
         <!-- Plan and entity list side by side when the editor is wide enough (container query). -->
@@ -7394,7 +7586,7 @@ class HaPlooumFloorplanCardEditor extends LitElement {
           ${roofLayer ? nothing : this._renderPalette(floors)}
         </div>
 
-        <div class="section-title">Card settings</div>
+        <div class="section-title">${t('Card settings')}</div>
         <ha-form
           .hass=${this.hass}
           .data=${{ ...this._config, ...Object.fromEntries(Object.entries(CARD_DEFAULTS).filter(([k]) => !(k in this._config))) }}
@@ -7529,7 +7721,7 @@ class HaPlooumFloorplanCardEditor extends LitElement {
         <div class="overlay">
           ${plan.rooms.map(
             (r) => html`<div class="e-label" style="left: ${px(r.x)}%; top: ${py(r.y)}%;">
-              ${r.name || html`<i>Unnamed</i>`}
+              ${r.name || html`<i>${t('Unnamed')}</i>`}
             </div>`
           )}
           ${selectedRoom
@@ -7553,7 +7745,7 @@ class HaPlooumFloorplanCardEditor extends LitElement {
               html`<div class="e-corner-hl" style="left: ${px(this._camDrag.P[0])}%; top: ${py(this._camDrag.P[1])}%;"></div>`
             : nothing}
           ${aim
-            ? html`<div class="handle aim" data-kind="aim" title="Drag to aim the camera"
+            ? html`<div class="handle aim" data-kind="aim" title=${t('Drag to aim the camera')}
                 style="left: ${px(aim.x)}%; top: ${py(aim.y)}%;"></div>`
             : nothing}
           ${ghost
@@ -7562,7 +7754,7 @@ class HaPlooumFloorplanCardEditor extends LitElement {
               </div>`
             : nothing}
         </div>
-        ${overlapping.size ? html`<div class="canvas-warning">Some rooms overlap</div>` : nothing}
+        ${overlapping.size ? html`<div class="canvas-warning">${t('Some rooms overlap')}</div>` : nothing}
       </div>
     `;
   }
@@ -7571,20 +7763,20 @@ class HaPlooumFloorplanCardEditor extends LitElement {
     const auto = this._isAutoRoof();
     return html`<div class="hint">
         <ha-icon icon="mdi:gesture-tap-hold"></ha-icon>
-        <span>Drag on the grid to add a roof zone. Select a zone to set its slopes, direction and pitch.</span>
+        <span>${t('Drag on the grid to add a roof zone. Select a zone to set its slopes, direction and pitch.')}</span>
       </div>
       ${auto
         ? html`<div class="hint generated">
             <ha-icon icon="mdi:auto-fix"></ha-icon>
-            <span>Automatic roof: change any zone and the roof becomes yours.</span>
+            <span>${t('Automatic roof: change any zone and the roof becomes yours.')}</span>
           </div>`
         : nothing}
       <div class="roof-actions">
-        <button class="btn flat" @click=${this._addRoofZone}><ha-icon icon="mdi:plus"></ha-icon> Roof zone</button>
+        <button class="btn flat" @click=${this._addRoofZone}><ha-icon icon="mdi:plus"></ha-icon> ${t('Roof zone')}</button>
         ${auto
           ? nothing
-          : html`<button class="btn flat" title="Forget the drawn zones: the roof is generated again" @click=${this._automaticRoof}>
-              <ha-icon icon="mdi:auto-fix"></ha-icon> Automatic roof
+          : html`<button class="btn flat" title=${t('Forget the drawn zones: the roof is generated again')} @click=${this._automaticRoof}>
+              <ha-icon icon="mdi:auto-fix"></ha-icon> ${t('Automatic roof')}
             </button>`}
       </div>`;
   }
@@ -7592,7 +7784,7 @@ class HaPlooumFloorplanCardEditor extends LitElement {
   // The glyph of a roof zone: an arrow down each slope, the ridge for 2 and 3 slopes, "flat" for none.
   _roofGlyph(z) {
     const n = z.slopes === undefined ? 4 : z.slopes;
-    if (n === 0) return html`<span class="rz-flat">flat</span>`;
+    if (n === 0) return html`<span class="rz-flat">${t('flat')}</span>`;
     const d = ROOF_DIRECTIONS[z.direction || 'south'];
     const arrow = (dx, dy, from, to) => {
       const x1 = 50 + dx * from;
@@ -7713,29 +7905,29 @@ class HaPlooumFloorplanCardEditor extends LitElement {
     const z = sel && sel.kind === 'roof' ? zones[sel.index] : null;
     if (!z) {
       return html`<div class="selection">
-        <div class="selection-header"><ha-icon icon="mdi:home-roof"></ha-icon><span>Roof</span></div>
-        <div class="hint"><ha-icon icon="mdi:information-outline"></ha-icon><span>${zones.length} zone${zones.length === 1 ? '' : 's'}. Tap one to edit it.</span></div>
+        <div class="selection-header"><ha-icon icon="mdi:home-roof"></ha-icon><span>${t('Roof')}</span></div>
+        <div class="hint"><ha-icon icon="mdi:information-outline"></ha-icon><span>${t(zones.length === 1 ? '{n} zone. Tap one to edit it.' : '{n} zones. Tap one to edit it.', { n: zones.length })}</span></div>
       </div>`;
     }
     const slopes = z.slopes === undefined ? 4 : z.slopes;
     const helper = {
-      1: 'The side the roof faces: it slopes down towards it.',
-      2: 'The roof slopes down towards this side and its opposite.',
-      3: 'The side without a slope (a wall or a gable end).',
+      1: t('The side the roof faces: it slopes down towards it.'),
+      2: t('The roof slopes down towards this side and its opposite.'),
+      3: t('The side without a slope (a wall or a gable end).'),
     }[slopes];
     const schema = [
       {
         name: 'slopes',
-        label: 'Slopes',
+        label: t('Slopes'),
         selector: {
           select: {
             mode: 'dropdown',
             options: [
-              { value: '0', label: 'Flat' },
-              { value: '1', label: '1 slope (shed)' },
-              { value: '2', label: '2 slopes (gable)' },
-              { value: '3', label: '3 slopes' },
-              { value: '4', label: '4 slopes (hip)' },
+              { value: '0', label: t('Flat') },
+              { value: '1', label: t('1 slope (shed)') },
+              { value: '2', label: t('2 slopes (gable)') },
+              { value: '3', label: t('3 slopes') },
+              { value: '4', label: t('4 slopes (hip)') },
             ],
           },
         },
@@ -7744,30 +7936,30 @@ class HaPlooumFloorplanCardEditor extends LitElement {
     if (slopes >= 1 && slopes <= 3) {
       schema.push({
         name: 'direction',
-        label: 'Direction',
+        label: t('Direction'),
         selector: {
           select: {
             mode: 'dropdown',
             options: [
-              { value: 'north', label: 'North (top)' },
-              { value: 'east', label: 'East (right)' },
-              { value: 'south', label: 'South (bottom)' },
-              { value: 'west', label: 'West (left)' },
+              { value: 'north', label: t('North (top)') },
+              { value: 'east', label: t('East (right)') },
+              { value: 'south', label: t('South (bottom)') },
+              { value: 'west', label: t('West (left)') },
             ],
           },
         },
       });
     }
     if (slopes !== 0) {
-      schema.push({ name: 'pitch', label: 'Pitch (°)', selector: { number: { min: ROOF_PITCH_RANGE[0], max: ROOF_PITCH_RANGE[1], step: 1, mode: 'box' } } });
+      schema.push({ name: 'pitch', label: t('Pitch (°)'), selector: { number: { min: ROOF_PITCH_RANGE[0], max: ROOF_PITCH_RANGE[1], step: 1, mode: 'box' } } });
     }
     const data = { slopes: String(slopes), direction: z.direction || 'south', pitch: z.pitch === undefined ? ROOF_DEFAULT_PITCH_DEG : z.pitch };
     return html`<div class="selection">
       <div class="selection-header">
         <ha-icon icon="mdi:home-roof"></ha-icon>
-        <span>Roof zone</span>
+        <span>${t('Roof zone')}</span>
         <span class="dims">${z.w} × ${z.h}</span>
-        <button class="btn danger" @click=${this._deleteSelection}>Delete zone</button>
+        <button class="btn danger" @click=${this._deleteSelection}>${t('Delete zone')}</button>
       </div>
       <ha-form .hass=${this.hass} .data=${data} .schema=${schema} .computeLabel=${(s) => s.label || s.name} @value-changed=${this._roofChanged}></ha-form>
       ${helper ? html`<div class="hint"><ha-icon icon="mdi:information-outline"></ha-icon><span>${helper}</span></div>` : nothing}
@@ -7783,23 +7975,23 @@ class HaPlooumFloorplanCardEditor extends LitElement {
       return html`<div class="selection">
         <div class="selection-header">
           <ha-icon icon=${room.icon || 'mdi:floor-plan'}></ha-icon>
-          <span>Room</span>
+          <span>${t('Room')}</span>
           <span class="dims">${room.w} × ${room.h}</span>
-          <button class="btn danger" @click=${this._deleteSelection}>Delete room</button>
+          <button class="btn danger" @click=${this._deleteSelection}>${t('Delete room')}</button>
         </div>
         <ha-form
           .hass=${this.hass}
           .data=${room}
           .schema=${[
-            { name: 'name', label: 'Name', selector: { text: {} } },
-            { name: 'icon', label: 'Icon', selector: { icon: {} } },
-            { name: 'outdoor', label: 'Outdoor (garden, terrace): no walls nor roof', selector: { boolean: {} } },
+            { name: 'name', label: t('Name'), selector: { text: {} } },
+            { name: 'icon', label: t('Icon'), selector: { icon: {} } },
+            { name: 'outdoor', label: t('Outdoor (garden, terrace): no walls nor roof'), selector: { boolean: {} } },
             {
               type: 'grid',
               name: '',
               schema: [
-                { name: 'temperature', label: 'Temperature sensor (optional)', selector: { entity: { domain: 'sensor', device_class: 'temperature' } } },
-                { name: 'humidity', label: 'Humidity sensor (optional)', selector: { entity: { domain: 'sensor', device_class: 'humidity' } } },
+                { name: 'temperature', label: t('Temperature sensor (optional)'), selector: { entity: { domain: 'sensor', device_class: 'temperature' } } },
+                { name: 'humidity', label: t('Humidity sensor (optional)'), selector: { entity: { domain: 'sensor', device_class: 'humidity' } } },
               ],
             },
           ]}
@@ -7809,8 +8001,8 @@ class HaPlooumFloorplanCardEditor extends LitElement {
         <div class="hint">
           <ha-icon icon="mdi:information-outline"></ha-icon>
           <span>${zones > 1
-            ? `One of the ${zones} zones of this room: rooms with the same name make a single room (shown once, with no wall between its zones).`
-            : 'An L-shaped room? Draw it as several rooms with the same name: they make a single room.'}</span>
+            ? t('One of the {n} zones of this room: rooms with the same name make a single room (shown once, with no wall between its zones).', { n: zones })
+            : t('An L-shaped room? Draw it as several rooms with the same name: they make a single room.')}</span>
         </div>
       </div>`;
     }
@@ -7821,38 +8013,38 @@ class HaPlooumFloorplanCardEditor extends LitElement {
       const naturalRole = entityRole(ent.entity, this.hass.states[ent.entity]);
       const canLight = naturalRole === 'light' || naturalRole === 'device';
       const schema = [
-        { name: 'entity', label: 'Entity', selector: { entity: {} } },
+        { name: 'entity', label: t('Entity'), selector: { entity: {} } },
         {
           type: 'grid',
           name: '',
           schema: [
-            { name: 'name', label: 'Name (optional)', selector: { text: {} } },
-            { name: 'icon', label: 'Icon (optional)', selector: { icon: {} } },
+            { name: 'name', label: t('Name (optional)'), selector: { text: {} } },
+            { name: 'icon', label: t('Icon (optional)'), selector: { icon: {} } },
           ],
         },
       ];
       if (canLight) {
-        schema.push({ name: 'light', label: 'Lights up the room (glows when on)', selector: { boolean: {} } });
+        schema.push({ name: 'light', label: t('Lights up the room (glows when on)'), selector: { boolean: {} } });
       }
       if (isCover) {
         schema.push(
-          { name: 'length', label: 'Window length', selector: { number: { min: 0.5, max: 8, step: 0.25, mode: 'box' } } },
-          { name: 'floor_length', label: 'Floor-length window (French window, bay window)', selector: { boolean: {} } }
+          { name: 'length', label: t('Window length'), selector: { number: { min: 0.5, max: 8, step: 0.25, mode: 'box' } } },
+          { name: 'floor_length', label: t('Floor-length window (French window, bay window)'), selector: { boolean: {} } }
         );
       }
       const model = ent.model in MODELS ? ent.model : null;
       if (!isCamera && !isCover) {
         schema.push({
           name: 'model',
-          label: '3D model (optional)',
+          label: t('3D model (optional)'),
           selector: {
             select: {
               mode: 'dropdown',
               options: [
-                { value: '', label: 'None' },
-                { value: 'aquarium', label: 'Aquarium' },
-                { value: 'car', label: 'Car' },
-                { value: 'pellet_stove', label: 'Pellet stove' },
+                { value: '', label: t('None') },
+                { value: 'aquarium', label: t('Aquarium') },
+                { value: 'car', label: t('Car') },
+                { value: 'pellet_stove', label: t('Pellet stove') },
               ],
             },
           },
@@ -7865,25 +8057,25 @@ class HaPlooumFloorplanCardEditor extends LitElement {
           pellet_stove: [['slim', 'Slim'], ['cylinder', 'Cylinder'], ['classic', 'Classic (stone top)']],
         }[model];
         if (variants) {
-          schema.push({ name: 'variant', label: model === 'aquarium' ? 'Size' : 'Model', selector: { select: { mode: 'dropdown', options: variants.map(([value, label]) => ({ value, label })) } } });
+          schema.push({ name: 'variant', label: model === 'aquarium' ? t('Size') : t('Model'), selector: { select: { mode: 'dropdown', options: variants.map(([value, label]) => ({ value, label: t(label) })) } } });
         }
-        schema.push({ name: 'direction', label: 'Front facing (°, clockwise from the top of the plan)', selector: { number: { min: 0, max: 355, step: 5, mode: 'slider' } } });
+        schema.push({ name: 'direction', label: t('Front facing (°, clockwise from the top of the plan)'), selector: { number: { min: 0, max: 355, step: 5, mode: 'slider' } } });
         if (model === 'car') {
           schema.push(
-            { name: 'color', label: 'Body color', selector: { color_rgb: {} } },
-            { name: 'location_entity', label: 'Location (optional: the car only shows at its place when it is home)', selector: { entity: { filter: [{ domain: 'device_tracker' }, { domain: 'person' }, { domain: 'sensor' }] } } },
-            { name: 'battery_entity', label: 'Battery level (optional; default: this entity if it is a battery)', selector: { entity: { filter: [{ domain: 'sensor' }, { domain: 'input_number' }] } } },
-            { name: 'charging_entity', label: 'Charging (optional: on, or a charge state)', selector: { entity: { filter: [{ domain: 'binary_sensor' }, { domain: 'sensor' }, { domain: 'input_boolean' }] } } },
-            { name: 'plug_entity', label: 'Plugged in (optional: on, or a plug state)', selector: { entity: { filter: [{ domain: 'binary_sensor' }, { domain: 'sensor' }, { domain: 'input_boolean' }] } } }
+            { name: 'color', label: t('Body color'), selector: { color_rgb: {} } },
+            { name: 'location_entity', label: t('Location (optional: the car only shows at its place when it is home)'), selector: { entity: { filter: [{ domain: 'device_tracker' }, { domain: 'person' }, { domain: 'sensor' }] } } },
+            { name: 'battery_entity', label: t('Battery level (optional; default: this entity if it is a battery)'), selector: { entity: { filter: [{ domain: 'sensor' }, { domain: 'input_number' }] } } },
+            { name: 'charging_entity', label: t('Charging (optional: on, or a charge state)'), selector: { entity: { filter: [{ domain: 'binary_sensor' }, { domain: 'sensor' }, { domain: 'input_boolean' }] } } },
+            { name: 'plug_entity', label: t('Plugged in (optional: on, or a plug state)'), selector: { entity: { filter: [{ domain: 'binary_sensor' }, { domain: 'sensor' }, { domain: 'input_boolean' }] } } }
           );
         }
         if (model === 'aquarium') {
           schema.push(
-            { name: 'length', label: 'Length (default: that of its size)', selector: { number: { min: 0.3, max: 3, step: 0.05, mode: 'box' } } },
-            { name: 'temperature_entity', label: 'Temperature (optional: a thermometer on the glass; default: this entity if it is a temperature sensor)', selector: { entity: { filter: { domain: ['sensor', 'input_number'] } } } },
-            { name: 'light_entity', label: 'Light (optional: lights up the water)', selector: { entity: {} } },
-            { name: 'co2_entity', label: 'CO2 (optional: fine bubbles, green drop checker)', selector: { entity: {} } },
-            { name: 'air_entity', label: 'Air pump (optional: bubbles)', selector: { entity: {} } }
+            { name: 'length', label: t('Length (default: that of its size)'), selector: { number: { min: 0.3, max: 3, step: 0.05, mode: 'box' } } },
+            { name: 'temperature_entity', label: t('Temperature (optional: a thermometer on the glass; default: this entity if it is a temperature sensor)'), selector: { entity: { filter: { domain: ['sensor', 'input_number'] } } } },
+            { name: 'light_entity', label: t('Light (optional: lights up the water)'), selector: { entity: {} } },
+            { name: 'co2_entity', label: t('CO2 (optional: fine bubbles, green drop checker)'), selector: { entity: {} } },
+            { name: 'air_entity', label: t('Air pump (optional: bubbles)'), selector: { entity: {} } }
           );
         }
       }
@@ -7891,27 +8083,27 @@ class HaPlooumFloorplanCardEditor extends LitElement {
         schema.push(
           {
             name: 'direction',
-            label: 'Direction (°, clockwise from the top of the plan; or drag the handle on the plan)',
+            label: t('Direction (°, clockwise from the top of the plan; or drag the handle on the plan)'),
             selector: { number: { min: 0, max: 355, step: 5, mode: 'slider' } },
           },
-          { name: 'fov', label: 'Field of view (°)', selector: { number: { min: 20, max: 170, step: 5, mode: 'box' } } },
+          { name: 'fov', label: t('Field of view (°)'), selector: { number: { min: 20, max: 170, step: 5, mode: 'box' } } },
           {
             name: 'preview_entity',
-            label: 'Preview picture from Plooum CamPreview (optional: thumbnails, while unavailable, projection)',
+            label: t('Preview picture from Plooum CamPreview (optional: thumbnails, while unavailable, projection)'),
             selector: { entity: { domain: 'image' } },
           },
           {
             name: 'preview_position',
-            label: 'Preview position on the 2D plan',
+            label: t('Preview position on the 2D plan'),
             selector: {
               select: {
                 mode: 'dropdown',
                 options: [
-                  { value: 'auto', label: 'Automatic (behind the camera)' },
-                  { value: 'top', label: 'Above' },
-                  { value: 'bottom', label: 'Below' },
-                  { value: 'left', label: 'Left' },
-                  { value: 'right', label: 'Right' },
+                  { value: 'auto', label: t('Automatic (behind the camera)') },
+                  { value: 'top', label: t('Above') },
+                  { value: 'bottom', label: t('Below') },
+                  { value: 'left', label: t('Left') },
+                  { value: 'right', label: t('Right') },
                 ],
               },
             },
@@ -7925,13 +8117,13 @@ class HaPlooumFloorplanCardEditor extends LitElement {
           type: 'grid',
           name: '',
           schema: [
-            { name: 'tilt', label: 'Tilt down (°)', selector: { number: { min: -45, max: 89, step: 5, mode: 'box' } } },
-            { name: 'height', label: 'Height above the floor', selector: { number: { min: 0, max: 10, step: 0.1, mode: 'box' } } },
-            { name: 'screen_size', label: 'Screen width (3D)', selector: { number: { min: 0.3, max: 10, step: 0.1, mode: 'box' } } },
-            { name: 'screen_distance', label: 'Screen distance (3D)', selector: { number: { min: 0.5, max: 15, step: 0.1, mode: 'box' } } },
+            { name: 'tilt', label: t('Tilt down (°)'), selector: { number: { min: -45, max: 89, step: 5, mode: 'box' } } },
+            { name: 'height', label: t('Height above the floor'), selector: { number: { min: 0, max: 10, step: 0.1, mode: 'box' } } },
+            { name: 'screen_size', label: t('Screen width (3D)'), selector: { number: { min: 0.3, max: 10, step: 0.1, mode: 'box' } } },
+            { name: 'screen_distance', label: t('Screen distance (3D)'), selector: { number: { min: 0.5, max: 15, step: 0.1, mode: 'box' } } },
           ],
         },
-        { name: 'projection', label: 'Project the picture onto the floor and walls it sees (3D)', selector: { boolean: {} } },
+        { name: 'projection', label: t('Project the picture onto the floor and walls it sees (3D)'), selector: { boolean: {} } },
       ];
       const modelDefaults = model ? { direction: MODEL_DIRECTION, length: aquariumLength(ent.variant), ...(MODELS[model].length ? { variant: MODELS[model][0] } : {}) } : {};
       const data = { length: WINDOW_LENGTH, light: naturalRole === 'light', ...modelDefaults, ...(isCamera ? { ...this._cameraDefaults(floor, sel.index), preview_position: 'auto' } : {}), ...ent };
@@ -7939,7 +8131,7 @@ class HaPlooumFloorplanCardEditor extends LitElement {
         <div class="selection-header">
           ${this._entityIcon(ent.entity, ent.icon)}
           <span>${friendlyName(this.hass, ent.entity)}</span>
-          <button class="btn danger" @click=${this._deleteSelection}>Remove from plan</button>
+          <button class="btn danger" @click=${this._deleteSelection}>${t('Remove from plan')}</button>
         </div>
         <ha-form
           .hass=${this.hass}
@@ -7949,7 +8141,7 @@ class HaPlooumFloorplanCardEditor extends LitElement {
           @value-changed=${(ev) => this._selectionChanged(ev, 'entities')}
         ></ha-form>
         ${isCamera
-          ? html`<ha-expansion-panel outlined .header=${'Advanced: 3D and projection'} .expanded=${this._cameraAdvanced}
+          ? html`<ha-expansion-panel outlined .header=${t('Advanced: 3D and projection')} .expanded=${this._cameraAdvanced}
               @expanded-changed=${(ev) => (this._cameraAdvanced = ev.detail.expanded)}>
               <div class="advanced">
                 <ha-form
@@ -7969,13 +8161,13 @@ class HaPlooumFloorplanCardEditor extends LitElement {
     return html`<div class="selection">
       <div class="selection-header">
         <ha-icon icon="mdi:layers-outline"></ha-icon>
-        <span>Floor</span>
-        ${floors.length > 1 ? html`<button class="btn danger" @click=${this._deleteFloor}>Delete floor</button>` : nothing}
+        <span>${t('Floor')}</span>
+        ${floors.length > 1 ? html`<button class="btn danger" @click=${this._deleteFloor}>${t('Delete floor')}</button>` : nothing}
       </div>
       <ha-form
         .hass=${this.hass}
         .data=${{ name: floor.name || '' }}
-        .schema=${[{ name: 'name', label: 'Floor name', selector: { text: {} } }]}
+        .schema=${[{ name: 'name', label: t('Floor name'), selector: { text: {} } }]}
         .computeLabel=${(s) => s.label || s.name}
         @value-changed=${this._floorNameChanged}
       ></ha-form>
@@ -8011,47 +8203,47 @@ class HaPlooumFloorplanCardEditor extends LitElement {
     const preview = switchable && this._cvMode === 'preview';
     if (!preview) this._embedEl = null;
     const toggle = switchable
-      ? html`<div class="cv-toggle" role="group" aria-label="Camera alignment zone">
-          <button class=${preview ? '' : 'active'} @click=${() => this._setCvMode('setup')}>Setup</button>
-          <button class=${preview ? 'active' : ''} @click=${() => this._setCvMode('preview')}>3D preview</button>
+      ? html`<div class="cv-toggle" role="group" aria-label=${t('Camera alignment zone')}>
+          <button class=${preview ? '' : 'active'} @click=${() => this._setCvMode('setup')}>${t('Setup')}</button>
+          <button class=${preview ? 'active' : ''} @click=${() => this._setCvMode('preview')}>${t('3D preview')}</button>
         </div>`
       : nothing;
     if (preview) {
-      return html`<div class="cv-section">${toggle}<div class="cv-header"><span>Projection preview</span></div>
+      return html`<div class="cv-section">${toggle}<div class="cv-header"><span>${t('Projection preview')}</span></div>
         <div class="cv-embed">${this._embeddedCard()}</div></div>`;
     }
     const header = html`<div class="cv-header">
-      <span>${refUrl ? 'Camera view (reference picture)' : 'Camera view'}</span>
+      <span>${refUrl ? t('Camera view (reference picture)') : t('Camera view')}</span>
       ${(pic || refUrl) && pins.length
-        ? html`<button class="btn flat" title="Unpin every corner" @click=${() => this._unpinAll(item)}><ha-icon icon="mdi:pin-off-outline"></ha-icon> Unpin</button>`
+        ? html`<button class="btn flat" title=${t('Unpin every corner')} @click=${() => this._unpinAll(item)}><ha-icon icon="mdi:pin-off-outline"></ha-icon> ${t('Unpin')}</button>`
         : nothing}
       ${pic
         ? html`<button class="btn flat" ?disabled=${!canUpload || (capture && capture.busy)} @click=${() => this._captureReference(item)}
             title=${canUpload
-              ? 'Keep the current picture as the reference: the camera is aligned on it, and it is the picture projected in 3D'
-              : 'Needs the Image upload integration (image_upload: in configuration.yaml, or default_config:)'}>
-            <ha-icon icon="mdi:camera"></ha-icon> Capture
+              ? t('Keep the current picture as the reference: the camera is aligned on it, and it is the picture projected in 3D')
+              : t('Needs the Image upload integration (image_upload: in configuration.yaml, or default_config:)')}>
+            <ha-icon icon="mdi:camera"></ha-icon> ${t('Capture')}
           </button>`
         : nothing}
       ${refUrl
-        ? html`<button class="btn flat" title="Forget the reference picture: align on the camera's snapshots, project them" @click=${() => this._setReference(item, null)}>
+        ? html`<button class="btn flat" title=${t("Forget the reference picture: align on the camera's snapshots, project them")} @click=${() => this._setReference(item, null)}>
             <ha-icon icon="mdi:image-remove-outline"></ha-icon>
           </button>`
         : nothing}
-      ${pic ? html`<button class="btn flat" title="Reload the picture" @click=${() => this._snapTick++}><ha-icon icon="mdi:refresh"></ha-icon></button>` : nothing}
+      ${pic ? html`<button class="btn flat" title=${t('Reload the picture')} @click=${() => this._snapTick++}><ha-icon icon="mdi:refresh"></ha-icon></button>` : nothing}
     </div>`;
     const notes = html`
       ${capture && capture.error
-        ? html`<div class="hint warn"><ha-icon icon="mdi:alert-outline"></ha-icon><span>Capture failed: ${capture.error}</span></div>`
+        ? html`<div class="hint warn"><ha-icon icon="mdi:alert-outline"></ha-icon><span>${t('Capture failed: {error}', { error: capture.error })}</span></div>`
         : nothing}
       ${refUrl && snapUrl && this._matchOf(refUrl, snapUrl) === 'moved'
         ? html`<div class="hint warn">
             <ha-icon icon="mdi:alert-outline"></ha-icon>
-            <span>${MOVED_MESSAGE}: the camera's picture no longer looks like the reference. Capture a new one, then drag the corners again.</span>
+            <span>${t(MOVED_MESSAGE)}${t(": the camera's picture no longer looks like the reference. Capture a new one, then drag the corners again.")}</span>
           </div>`
         : nothing}
     `;
-    if (!pic && !refUrl) return html`<div class="cv-section">${toggle}${header}<div class="muted">No picture: the camera is unavailable.</div></div>`;
+    if (!pic && !refUrl) return html`<div class="cv-section">${toggle}${header}<div class="muted">${t('No picture: the camera is unavailable.')}</div></div>`;
 
     // An indoor camera only sees its room: the lines of the others would show through its walls.
     // An outdoor one sees the outer walls facing it, and nothing the house hides from it.
@@ -8089,10 +8281,10 @@ class HaPlooumFloorplanCardEditor extends LitElement {
     const at = (uv) => `left: ${round2(uv[0] * 100)}%; top: ${round2(uv[1] * aspect * 100)}%;`;
     const dragged = drag && drag.moved && drag.key !== null ? drag : null;
     const hint = pins.length
-      ? 'Each pinned corner stays where you dropped it, and the camera follows them. Drag another corner onto its place to line the rest up, or a pinned one to move it; tap a pin to remove it.'
+      ? t('Each pinned corner stays where you dropped it, and the camera follows them. Drag another corner onto its place to line the rest up, or a pinned one to move it; tap a pin to remove it.')
       : ownRoom
-        ? 'Drag a corner of the room (floor or top of a wall) onto the same corner in the picture: it is pinned there. Pin a few, far apart. With nothing pinned, drag the picture to turn the camera.'
-        : 'Drag the corners of the facade the camera sees best (floor or top of the wall) onto the same corners in the picture: each one is pinned there. These 4 corners are enough. With nothing pinned, drag the picture to turn the camera.';
+        ? t('Drag a corner of the room (floor or top of a wall) onto the same corner in the picture: it is pinned there. Pin a few, far apart. With nothing pinned, drag the picture to turn the camera.')
+        : t('Drag the corners of the facade the camera sees best (floor or top of the wall) onto the same corners in the picture: each one is pinned there. These 4 corners are enough. With nothing pinned, drag the picture to turn the camera.');
 
     return html`<div class="cv-section">
       ${toggle}
@@ -8105,7 +8297,7 @@ class HaPlooumFloorplanCardEditor extends LitElement {
           ${corners.map(
             (c) => html`<div class="cv-corner ${pinned.has(c.key) ? 'pinned' : ''} ${c.outside ? 'outside' : ''} ${dragged && dragged.key === c.key ? 'dragging' : ''}"
               data-key=${c.key}
-              title=${pinned.has(c.key) ? 'Pinned: drag to move, tap to remove' : c.outside ? 'Out of the picture: drag it in' : 'Drag onto this corner in the picture'}
+              title=${pinned.has(c.key) ? t('Pinned: drag to move, tap to remove') : c.outside ? t('Out of the picture: drag it in') : t('Drag onto this corner in the picture')}
               style=${at(c.uv)}></div>`
           )}
         </div>
@@ -8161,7 +8353,7 @@ class HaPlooumFloorplanCardEditor extends LitElement {
         <circle class="cam" cx=${item.x} cy=${item.y} r=${unit * 1.2}></circle>
         <circle class="corner" cx=${x} cy=${y} r=${unit * 2}></circle>
       </svg>
-      <span>${z > 0.01 ? 'Top of the wall' : 'Floor corner'}</span>
+      <span>${z > 0.01 ? t('Top of the wall') : t('Floor corner')}</span>
     </div>`;
   }
 
@@ -8199,12 +8391,12 @@ class HaPlooumFloorplanCardEditor extends LitElement {
     this._capture = { id: item.id, busy: true };
     try {
       const res = await this.hass.fetchWithAuth(`/api/camera_proxy/${item.id}`);
-      if (!res.ok) throw new Error(`the camera's picture didn't load (${res.status})`);
+      if (!res.ok) throw new Error(t("the camera's picture didn't load ({status})", { status: res.status }));
       const blob = await res.blob();
       const form = new FormData();
       form.append('file', new File([blob], `${item.id}.jpg`, { type: blob.type || 'image/jpeg' }));
       const up = await this.hass.fetchWithAuth('/api/image/upload', { method: 'POST', body: form });
-      if (!up.ok) throw new Error(`the upload was refused (${up.status})`);
+      if (!up.ok) throw new Error(t('the upload was refused ({status})', { status: up.status }));
       const { id } = await up.json();
       this._capture = null;
       this._setReference(item, id);
@@ -8383,10 +8575,10 @@ class HaPlooumFloorplanCardEditor extends LitElement {
     const { list, placedCount } = this._paletteEntities(floors);
     const dragging = this._drag && this._drag.type === 'palette' ? this._drag.id : null;
     const open = this._paletteOpen;
-    const header = html`<button class="palette-header" aria-expanded=${open ? 'true' : 'false'} title=${open ? 'Fold the entity list' : 'Unfold the entity list'}
+    const header = html`<button class="palette-header" aria-expanded=${open ? 'true' : 'false'} title=${open ? t('Fold the entity list') : t('Unfold the entity list')}
       @click=${this._togglePalette}>
-      <span>Entities</span>
-      ${open ? html`<span class="muted">${placedCount} on the plan · ${list.length} available</span>` : nothing}
+      <span>${t('Entities')}</span>
+      ${open ? html`<span class="muted">${t('{placed} on the plan · {available} available', { placed: placedCount, available: list.length })}</span>` : nothing}
       <ha-icon icon=${open ? 'mdi:chevron-up' : 'mdi:chevron-down'}></ha-icon>
     </button>`;
     if (!open) return html`<div class="palette collapsed">${header}</div>`;
@@ -8395,14 +8587,14 @@ class HaPlooumFloorplanCardEditor extends LitElement {
       <input
         class="search"
         type="search"
-        placeholder="Search by name, entity id or area…"
+        placeholder=${t('Search by name, entity id or area…')}
         .value=${this._search}
         @input=${(ev) => (this._search = ev.target.value)}
       />
       <div class="filters">
         ${PALETTE_FILTERS.map(
           (f) => html`<button class="chip small ${this._filter === f.id ? 'active' : ''}" @click=${() => (this._filter = f.id)}>
-            ${f.label}
+            ${t(f.label)}
           </button>`
         )}
       </div>
@@ -8410,7 +8602,7 @@ class HaPlooumFloorplanCardEditor extends LitElement {
         ${list.slice(0, PALETTE_LIMIT).map(
           (e) => html`<div
             class="palette-item ${dragging === e.id ? 'dragging' : ''}"
-            title="Drag onto the plan, or click to place it in the selected room"
+            title=${t('Drag onto the plan, or click to place it in the selected room')}
             @pointerdown=${(ev) => this._paletteDown(ev, e.id)}
             @pointermove=${this._paletteMove}
             @pointerup=${this._paletteUp}
@@ -8425,9 +8617,9 @@ class HaPlooumFloorplanCardEditor extends LitElement {
           </div>`
         )}
         ${list.length > PALETTE_LIMIT
-          ? html`<div class="muted more">${list.length - PALETTE_LIMIT} more: refine the search.</div>`
+          ? html`<div class="muted more">${t('{n} more: refine the search.', { n: list.length - PALETTE_LIMIT })}</div>`
           : nothing}
-        ${!list.length ? html`<div class="muted more">No entity matches.</div>` : nothing}
+        ${!list.length ? html`<div class="muted more">${t('No entity matches.')}</div>` : nothing}
       </div>
     </div>`;
   }
@@ -8867,7 +9059,7 @@ class HaPlooumFloorplanCardEditor extends LitElement {
   _deleteFloor() {
     const floors = this._floors();
     const floor = floors[this._currentFloorIndex()];
-    if (!window.confirm(`Delete the floor "${floor.name || 'Floor'}" and everything on it?`)) return;
+    if (!window.confirm(t('Delete the floor "{name}" and everything on it?', { name: floor.name || t('Floor') }))) return;
     const next = floors.filter((_, i) => i !== this._currentFloorIndex());
     this._commitFloors(JSON.parse(JSON.stringify(next)));
     this._floorIndex = 0;
@@ -8882,7 +9074,7 @@ class HaPlooumFloorplanCardEditor extends LitElement {
   }
 
   _regenerate() {
-    if (!window.confirm('Replace the whole plan (every floor) with one generated from your Home Assistant areas?')) return;
+    if (!window.confirm(t('Replace the whole plan (every floor) with one generated from your Home Assistant areas?'))) return;
     this._extentCache = null;
     this._commitFloors(generateFromAreas(this.hass));
     this._floorIndex = 0;
