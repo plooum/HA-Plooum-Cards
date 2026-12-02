@@ -78,6 +78,19 @@
       ]
     },
     {
+      "name": "gridicons: French",
+      "path": "/plooum-test/gridicons",
+      "steps": [
+        { "js": "S.cards = await T.card.rendered('ha-plooum-gridicons-card', 1); S.c = S.cards[0]; S.fr = { ...T.hass(), locale: { ...T.hass().locale, language: 'fr' } }; S.c.hass = S.fr; await S.c.updateComplete; S.msg = S.c._getConfirmationMessage({ tap_confirmation: true }, 'tap_action', {});" },
+        { "assert": "S.msg === 'Êtes-vous sûr ?'", "msg": "the default confirmation message in French", "show": "S.msg" },
+        { "js": "S.ed = await customElements.get('ha-plooum-gridicons-card').getConfigElement(); S.ed.hass = S.fr; S.ed.setConfig(S.c.config); S.c.parentNode.append(S.ed); await S.ed.updateComplete;" },
+        { "assert": "(() => { const txt = S.ed.shadowRoot.textContent.replace(/\\s+/g, ' '); return txt.includes('Réglages généraux') && txt.includes('+ Ajouter une icône') && txt.includes('Action au toucher (appui court)'); })()", "msg": "editor headings and buttons in French", "show": "S.ed.shadowRoot.textContent.replace(/\\s+/g, ' ')" }
+      ],
+      "finally": [
+        { "js": "if (S.ed) S.ed.remove(); if (S.c) S.c.hass = T.hass();" }
+      ]
+    },
+    {
       "name": "berlin-clock: renders, reads the time, editor",
       "path": "/plooum-test/berlin-clock",
       "steps": [
@@ -308,6 +321,20 @@
       "finally": [
         { "js": "if (S.c) S.c._closeHistory(); await T.card.call('input_number', 'set_value', { entity_id: 'input_number.living_room_humidity', value: S.v0 });" },
         { "assert": "await T.card.waitState('input_number.living_room_humidity', (s) => Number(s.state) === S.v0)", "msg": "humidity restored" }
+      ]
+    },
+    {
+      "name": "climate-band: French",
+      "path": "/plooum-test/climate-band",
+      "steps": [
+        { "js": "S.cards = await T.card.rendered('ha-plooum-climate-band-card', 4); S.c = S.cards.find((c) => (c.config.rooms || []).length === 7); S.fr = { ...T.hass(), locale: { ...T.hass().locale, language: 'fr' } }; S.c.hass = S.fr; await S.c.updateComplete; S.c.shadowRoot.querySelector('rect.hit[data-room=Living][data-kind=temperature]').dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));" },
+        { "assert": "await waitFor(() => S.c.dialogRoot && S.c.dialogRoot.querySelector('.legend') && S.c.dialogRoot.querySelector('.legend').textContent.includes('Température'), 8000, 'French legend')", "msg": "the history legend and tooltips in French", "show": "S.c.dialogRoot.textContent.replace(/\\s+/g, ' ')" },
+        { "assert": "S.c.dialogRoot.querySelector('.legend').textContent.includes('Alerte au-dessus de 60 %') && S.c.dialogRoot.querySelector('.value.temp').title === 'Ouvrir le capteur de température'", "msg": "alert threshold and sensor title in French" },
+        { "js": "S.c._closeHistory(); S.ed = await customElements.get('ha-plooum-climate-band-card').getConfigElement(); S.ed.hass = S.fr; S.ed.setConfig(S.c.config); S.c.parentNode.append(S.ed); await S.ed.updateComplete;" },
+        { "assert": "(() => { const f = S.ed.shadowRoot.querySelector('ha-form'); return f.computeLabel({ name: 'threshold' }) === \"Alerte d'humidité au-dessus de (60 %)\" && JSON.stringify(f.schema).includes('\"title\":\"Disposition et échelle\"') && S.ed.shadowRoot.textContent.includes('+ Ajouter une pièce'); })()", "msg": "editor labels, expandable title and button in French" }
+      ],
+      "finally": [
+        { "js": "if (S.ed) S.ed.remove(); if (S.c) { S.c._closeHistory(); S.c.hass = T.hass(); }" }
       ]
     },
     {

@@ -3,6 +3,60 @@ import { LitElement, html, css } from "lit";
 const CARD_VERSION = '1.0.0';
 
 /* ==========================================================================
+   LANGUAGES: English, French when Home Assistant's language is French
+   ========================================================================== */
+
+// English text -> French. A missing key shows the English text.
+const FR = {
+  'Are you sure?': 'Êtes-vous sûr ?',
+  'Cancel': 'Annuler',
+  'Copied': 'Copié',
+  'Clipboard is empty. Copy an icon first.': "Le presse-papiers est vide. Copiez d'abord une icône.",
+  'Ask for confirmation': 'Demander une confirmation',
+  'Confirmation message': 'Message de confirmation',
+  'Global Settings': 'Réglages généraux',
+  'Icon size': "Taille des icônes",
+  'Padding': 'Marge intérieure',
+  'Alignment': 'Alignement',
+  'Space Around': 'Espace autour',
+  'Space Between': 'Espace entre',
+  'Center': 'Centré',
+  'Left': 'Gauche',
+  'Right': 'Droite',
+  'Icons ({count})': 'Icônes ({count})',
+  'Icon #{number}': 'Icône n°{number}',
+  'Copy this icon': 'Copier cette icône',
+  'Copy': 'Copier',
+  'Replace with the copied icon': "Remplacer par l'icône copiée",
+  'Paste': 'Coller',
+  'Move up': 'Monter',
+  'Move down': 'Descendre',
+  'Delete': 'Supprimer',
+  'Entity': 'Entité',
+  "Icon (leave empty to use the entity's default icon)": "Icône (vide : l'icône par défaut de l'entité)",
+  'Active Color': 'Couleur quand actif',
+  'Inactive Color': 'Couleur quand inactif',
+  'Start on a new row': 'Commencer sur une nouvelle ligne',
+  'Tap Action (Short press)': 'Action au toucher (appui court)',
+  'Hold Action (Long press)': 'Action au maintien (appui long)',
+  '+ Add an icon': '+ Ajouter une icône',
+  '📋 Paste as a new icon': '📋 Coller comme nouvelle icône',
+};
+
+let LANG = 'en';
+
+/** Follow Home Assistant's language (the user's profile setting). */
+function setLanguage(hass) {
+  const lang = (hass && ((hass.locale && hass.locale.language) || hass.language)) || 'en';
+  LANG = lang.toLowerCase().startsWith('fr') ? 'fr' : 'en';
+}
+
+function t(text, vars = {}) {
+  const out = (LANG === 'fr' && FR[text]) || text;
+  return out.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
+}
+
+/* ==========================================================================
    MAIN CARD : ha-plooum-gridicons-card
    ========================================================================== */
 class HaPlooumGridIconsCard extends LitElement {
@@ -43,6 +97,10 @@ class HaPlooumGridIconsCard extends LitElement {
         }
       ]
     };
+  }
+
+  willUpdate(changed) {
+    if (changed.has("hass")) setLanguage(this.hass);
   }
 
   setConfig(config) {
@@ -127,7 +185,7 @@ class HaPlooumGridIconsCard extends LitElement {
   // Returns the message to display, or null if no confirmation is required.
   _getConfirmationMessage(iconConf, actionPrefix, actionConfig) {
     const short = actionPrefix === "tap_action" ? "tap" : "hold";
-    const defaultMessage = "Are you sure?";
+    const defaultMessage = t("Are you sure?");
 
     if (iconConf[`${short}_confirmation`] === true) {
       return iconConf[`${short}_confirmation_text`] || defaultMessage;
@@ -181,7 +239,7 @@ class HaPlooumGridIconsCard extends LitElement {
       return btn;
     };
 
-    const cancelBtn = makeButton("Cancel", false);
+    const cancelBtn = makeButton(t("Cancel"), false);
     const okBtn = makeButton("OK", true);
 
     const onKey = (e) => {
@@ -574,7 +632,7 @@ class HaPlooumGridIconsCardEditor extends LitElement {
     if (ev && ev.target) {
       const btn = ev.target;
       const oldText = btn.innerHTML;
-      btn.innerHTML = "✔ Copied";
+      btn.innerHTML = "✔ " + t("Copied");
       setTimeout(() => { btn.innerHTML = oldText; }, 1000);
     }
   }
@@ -582,7 +640,7 @@ class HaPlooumGridIconsCardEditor extends LitElement {
   _pasteIcon(index) {
     const clipboard = localStorage.getItem("ha_plooum_icon_clipboard");
     if (!clipboard) {
-      alert("Clipboard is empty. Copy an icon first.");
+      alert(t("Clipboard is empty. Copy an icon first."));
       return;
     }
     try {
@@ -598,7 +656,7 @@ class HaPlooumGridIconsCardEditor extends LitElement {
   _pasteNewIcon() {
     const clipboard = localStorage.getItem("ha_plooum_icon_clipboard");
     if (!clipboard) {
-      alert("Clipboard is empty. Copy an icon first.");
+      alert(t("Clipboard is empty. Copy an icon first."));
       return;
     }
     try {
@@ -678,15 +736,15 @@ class HaPlooumGridIconsCardEditor extends LitElement {
               .checked=${enabled}
               @change=${(e) => this._iconCheckboxChanged(e, index, `${short}_confirmation`)}
             />
-            Ask for confirmation
+            ${t("Ask for confirmation")}
           </label>
         </div>
         ${enabled ? html`
           <div class="input-field">
-            <label>Confirmation message</label>
+            <label>${t("Confirmation message")}</label>
             <input
               type="text"
-              placeholder="Are you sure?"
+              placeholder=${t("Are you sure?")}
               .value=${text}
               @input=${(e) => this._iconValueChanged(e, index, `${short}_confirmation_text`)}
             />
@@ -716,53 +774,54 @@ class HaPlooumGridIconsCardEditor extends LitElement {
   }
 
   render() {
+    setLanguage(this.hass);
     if (!this.hass || !this._config) return html``;
 
     const icons = this._config.icons || [];
 
     return html`
       <div class="card-config">
-        <h3>Global Settings</h3>
+        <h3>${t("Global Settings")}</h3>
         <div style="display: flex; gap: 8px;">
           <div class="input-field" style="flex: 1;">
-            <label>Icon size</label>
+            <label>${t("Icon size")}</label>
             <input type="text" placeholder="31px" .value=${this._config.icon_size || "31px"} @input=${(e) => this._valueChanged(e, "icon_size")} />
           </div>
           <div class="input-field" style="flex: 1;">
-            <label>Padding</label>
+            <label>${t("Padding")}</label>
             <input type="text" placeholder="12px" .value=${this._config.padding || "12px"} @input=${(e) => this._valueChanged(e, "padding")} />
           </div>
         </div>
         <div class="input-field" style="margin-top: 8px;">
-          <label>Alignment</label>
+          <label>${t("Alignment")}</label>
           <select .value=${this._config.alignment || "space-around"} @change=${(e) => this._valueChanged(e, "alignment")}>
-            <option value="space-around">Space Around</option>
-            <option value="space-between">Space Between</option>
-            <option value="center">Center</option>
-            <option value="flex-start">Left</option>
-            <option value="flex-end">Right</option>
+            <option value="space-around">${t("Space Around")}</option>
+            <option value="space-between">${t("Space Between")}</option>
+            <option value="center">${t("Center")}</option>
+            <option value="flex-start">${t("Left")}</option>
+            <option value="flex-end">${t("Right")}</option>
           </select>
         </div>
 
         <hr />
-        <h3>Icons (${icons.length})</h3>
+        <h3>${t("Icons ({count})", { count: icons.length })}</h3>
 
         <div class="icons-list">
           ${icons.map((iconConf, index) => html`
             <div class="icon-config-block">
               <div class="icon-header">
-                <strong>Icon #${index + 1}</strong>
+                <strong>${t("Icon #{number}", { number: index + 1 })}</strong>
                 <div class="icon-actions">
-                  <button class="icon-btn copy-btn" title="Copy this icon" @click=${(e) => this._copyIcon(index, e)}>Copy</button>
-                  <button class="icon-btn paste-btn" title="Replace with the copied icon" @click=${() => this._pasteIcon(index)}>Paste</button>
-                  <button class="icon-btn" title="Move up" @click=${() => this._moveIcon(index, "up")} ?disabled=${index === 0}>&#9650;</button>
-                  <button class="icon-btn" title="Move down" @click=${() => this._moveIcon(index, "down")} ?disabled=${index === icons.length - 1}>&#9660;</button>
-                  <button class="icon-btn remove-btn" title="Delete" @click=${() => this._removeIcon(index)}>&#10006;</button>
+                  <button class="icon-btn copy-btn" title=${t("Copy this icon")} @click=${(e) => this._copyIcon(index, e)}>${t("Copy")}</button>
+                  <button class="icon-btn paste-btn" title=${t("Replace with the copied icon")} @click=${() => this._pasteIcon(index)}>${t("Paste")}</button>
+                  <button class="icon-btn" title=${t("Move up")} @click=${() => this._moveIcon(index, "up")} ?disabled=${index === 0}>&#9650;</button>
+                  <button class="icon-btn" title=${t("Move down")} @click=${() => this._moveIcon(index, "down")} ?disabled=${index === icons.length - 1}>&#9660;</button>
+                  <button class="icon-btn remove-btn" title=${t("Delete")} @click=${() => this._removeIcon(index)}>&#10006;</button>
                 </div>
               </div>
 
               <ha-entity-picker
-                .label=${"Entity"}
+                .label=${t("Entity")}
                 .hass=${this.hass}
                 .value=${iconConf.entity || ""}
                 @value-changed=${(e) => this._iconValueChanged(e, index, "entity")}
@@ -770,15 +829,15 @@ class HaPlooumGridIconsCardEditor extends LitElement {
               ></ha-entity-picker>
 
               <ha-icon-picker
-                .label=${"Icon (leave empty to use the entity's default icon)"}
+                .label=${t("Icon (leave empty to use the entity's default icon)")}
                 .hass=${this.hass}
                 .value=${iconConf.icon || ""}
                 @value-changed=${(e) => this._iconValueChanged(e, index, "icon")}
               ></ha-icon-picker>
 
               <div style="display: flex; gap: 8px;">
-                ${this._renderColorPicker("Active Color", index, "active_color", "#FFC107")}
-                ${this._renderColorPicker("Inactive Color", index, "inactive_color", "#FFFFFF")}
+                ${this._renderColorPicker(t("Active Color"), index, "active_color", "#FFC107")}
+                ${this._renderColorPicker(t("Inactive Color"), index, "inactive_color", "#FFFFFF")}
               </div>
 
               ${index > 0 ? html`
@@ -789,22 +848,22 @@ class HaPlooumGridIconsCardEditor extends LitElement {
                       .checked=${Boolean(iconConf.new_row)}
                       @change=${(e) => this._iconCheckboxChanged(e, index, "new_row")}
                     />
-                    Start on a new row
+                    ${t("Start on a new row")}
                   </label>
                 </div>
               ` : ""}
 
               <div class="actions-container">
-                ${this._renderActionConfig(index, "tap_action", "Tap Action (Short press)")}
-                ${this._renderActionConfig(index, "hold_action", "Hold Action (Long press)")}
+                ${this._renderActionConfig(index, "tap_action", t("Tap Action (Short press)"))}
+                ${this._renderActionConfig(index, "hold_action", t("Hold Action (Long press)"))}
               </div>
             </div>
           `)}
         </div>
 
         <div style="display: flex; gap: 8px; margin-top: 8px;">
-          <button class="add-btn" style="flex: 1;" @click=${this._addIcon}>+ Add an icon</button>
-          <button class="add-btn" style="flex: 1; border-style: solid;" @click=${this._pasteNewIcon}>📋 Paste as a new icon</button>
+          <button class="add-btn" style="flex: 1;" @click=${this._addIcon}>${t("+ Add an icon")}</button>
+          <button class="add-btn" style="flex: 1; border-style: solid;" @click=${this._pasteNewIcon}>${t("📋 Paste as a new icon")}</button>
         </div>
       </div>
     `;

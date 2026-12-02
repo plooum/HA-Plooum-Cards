@@ -74,3 +74,7 @@ rooms:
 ```
 
 The card has a visual editor: the options at the top, then the rooms, which can be added, moved and removed.
+
+## Language
+
+The card's texts and its visual editor speak French when your Home Assistant profile's language is French, English otherwise. Room names and entity names are shown as they are; dates follow the language of Home Assistant.
