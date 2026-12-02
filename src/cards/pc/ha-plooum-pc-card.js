@@ -493,7 +493,7 @@ class HaPlooumPcCard extends LitElement {
       p.wrong = true;
       p.shake = true;
       setTimeout(() => { p.shake = false; this._renderDialog(); }, 400);
-    } else if (p.value.length < Math.max(pin.length, 4)) {
+    } else if (p.value.length < 12) {
       p.value += key;
       p.wrong = false;
     }
@@ -612,13 +612,12 @@ class HaPlooumPcCard extends LitElement {
   // PIN pad shown in place of the actions: masked digits, 0-9, delete, OK and Cancel.
   _pinTemplate() {
     const p = this._pinEntry;
-    const len = Math.max(String(this.config.pin).length, p.value.length);
     const key = (k, label) => html`<button class="key" data-key=${k} @click=${() => this._pinKey(k)}>${label}</button>`;
     return html`
       <div class="pin">
         <div class="pin-message">${this._confirmMessage(p.action, true)}</div>
         <div class="pin-dots ${p.shake ? 'shake' : ''}" aria-label=${p.value.length}>
-          ${Array.from({ length: len }, (_, i) => html`<span class="dot ${i < p.value.length ? 'filled' : ''}">${i < p.value.length ? '●' : '○'}</span>`)}
+          ${Array.from(p.value, () => html`<span class="dot filled">●</span>`)}
         </div>
         <div class="pin-error">${p.wrong ? t('Wrong PIN') : ''}</div>
         <div class="pad">
