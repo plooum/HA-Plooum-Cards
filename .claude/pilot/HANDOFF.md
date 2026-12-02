@@ -2,7 +2,7 @@
 
 Lu en premier par le pilote suivant (voir le skill `pilot`). Commité directement sur `main`, sans PR. À tenir à jour.
 
-_Dernière mise à jour : 2026-11-10, session pilote 9 (Opus 5.5, portable) : bocal embué du floorplan (température + humidité par pièce, HTML/CSS par-dessus la 3D, #99, repris par le pilote à la demande de l'utilisateur), skills #100, floorplan 1.13.0 (#101), [release V1.14.0](https://github.com/plooum/HA-Plooum-Cards/releases/tag/V1.14.0). Rien en cours ; demander la suite à l'utilisateur._
+_Dernière mise à jour : 2026-12-02, session pilote 10 (Opus 5.5, portable) : campagne **VF de toutes les cartes**. #102 à #133 (caméra, PC 1.1.0, programmation climate-schedule avec VF #120) ont été faites hors mode pilote ; le `main` local du portable était sur un historique réécrit (arbre identique), recalé sur `origin/main`. En cours : prompt 41 (pc-fr, modèle de la campagne)._
 
 Protection de `main` : l'utilisateur a désactivé « Lock branch » le 2026-10-11 (elle bloquait aussi les merges de PR) ; le pilote pousse `.claude/pilot/` directement sur `main`. Le pilote reste sur `main` dans le checkout principal (HA sur 8123) et y commite la passation ; les sous-agents travaillent dans leurs propres worktrees avec leur propre HA (voir le skill `pilot`).
 
@@ -18,6 +18,7 @@ L'utilisateur travaille sur deux PC ; le pilote peut démarrer sur l'un ou l'aut
 
 | Élément | Branche / PR | Statut |
 | :--- | :--- | :--- |
+| VF carte pc (modèle de la campagne VF) | `feature/pc-fr` | sous-agent au travail (prompt 41) |
 | Workflow du pilote : skills `pilot`, `pr-workflow`, `ha-dev-testing` (+ `editor_shot.py`), `floorplan-card` ; CLAUDE.md Pilot mode | `feature/pilot-workflow`, [#6](https://github.com/plooum/HA-Plooum-Cards/pull/6) | mergée le 2026-10-11 |
 | Éditeur floorplan : vue de réglage 3D suivant l'alignement de la projection | `feature/floorplan-setup-view`, [#7](https://github.com/plooum/HA-Plooum-Cards/pull/7) | mergée le 2026-10-11 (pas encore testée dans l'app Android) |
 | Skills : frictions du sous-agent de la vue de réglage | `feature/skills-setup-view-friction`, [#8](https://github.com/plooum/HA-Plooum-Cards/pull/8) | mergée le 2026-10-11 |
@@ -95,6 +96,8 @@ L'utilisateur travaille sur deux PC ; le pilote peut démarrer sur l'un ou l'aut
 
 ## Décisions (utilisateur)
 
+- 2026-12-02 : **toutes les cartes en français**, cartes **et** éditeurs, anglais pour toute autre langue ; même mécanisme que climate-schedule (#120 : dictionnaire `FR` anglais → français, `t()`, `setLanguage(hass)`), recopié dans chaque carte (pas de module partagé). Ordre : pc (modèle), petites cartes par 2–3, climate-band / temp-humidity / vivarium, floorplan (carte puis éditeur), puis une PR de versions (pilote : un seul bump mineur par carte à la fin) et une ligne README.
+- 2026-12-02 : ensuite, **confirmation des actions de la carte pc** : `confirmation: none | tap | pin` (défaut `none`, rien ne change), `confirmation_actions` (défaut `[shutdown, reboot]`), `confirmation_text` personnalisable avec `{name}` / `{action}`, message par défaut FR/EN selon la langue HA ; confirmation `tap` = double appui dans la carte (« Confirm? » ~4 s) ; `pin` (option `pin` ou `pin_sha256`) documenté comme garde-fou, pas sécurité ; exemptions par utilisateur à discuter au prompt.
 - 2026-11-10 : température + humidité en 3D du floorplan = **bocal embué** (tube thermomètre coloré comme le sol dans un bocal dont l'eau = humidité, buée qui monte avec l'humidité, eau violette + bulles au-delà de `humidity_max` (60 %), plaque de verre avec les valeurs), choisi sur maquettes après 3 tours de 5 propositions. **Rendu en HTML/CSS par-dessus la vue (pas en meshes 3D)** : l'utilisateur veut l'aspect exact de la maquette (verre dépoli, reflets) ; les meshes plats ont été refusés.
 
 - 2026-11-10 : **INTERDICTION TOTALE DE L'AGENT BOARD.** Ne jamais le démarrer, ni appeler `board.py`, ni ouvrir 127.0.0.1:8120, ni charger le skill `agent-board`, même en pilote. Retiré partout : hook de `~/.claude/settings.json`, lien du skill, claude-pilot installé, `dev/ha.sh` / `ui_test.py` / `shot.py` / `ui_runner.js`, skills ([#96](https://github.com/plooum/HA-Plooum-Cards/pull/96)). Remplace toutes les décisions plus bas qui parlent du board. L'avancement des sous-agents se donne dans le chat.
