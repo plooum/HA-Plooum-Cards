@@ -97,3 +97,7 @@ icons:
     tap_action_type: navigate
     tap_action_path: /config/dashboard
 ```
+
+## Language
+
+The visual editor and the confirmation dialog speak French when your Home Assistant profile's language is French, English otherwise.

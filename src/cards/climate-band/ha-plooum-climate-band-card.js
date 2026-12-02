@@ -14,6 +14,57 @@ const CARD_VERSION = '1.0.0';
  * alert threshold, over 6 h, 24 h, 7 days or 30 days.
  */
 
+/* ==========================================================================
+   LANGUAGES: English, French when Home Assistant's language is French
+   ========================================================================== */
+
+// English text -> French. A missing key shows the English text.
+const FR = {
+  '7 d': '7 j',
+  '30 d': '30 j',
+  'Temperature': 'Température',
+  'Humidity': 'Humidité',
+  'Alert above {threshold} %': 'Alerte au-dessus de {threshold} %',
+  "Couldn't load the history: {error}": "Impossible de charger l'historique : {error}",
+  'Loading…': 'Chargement…',
+  'No history for this period.': 'Aucun historique pour cette période.',
+  '{name} history': 'Historique de {name}',
+  'Open the temperature sensor': 'Ouvrir le capteur de température',
+  'Open the humidity sensor': "Ouvrir le capteur d'humidité",
+  'Close': 'Fermer',
+  'Add rooms to the climate band.': 'Ajoutez des pièces à la bande climat.',
+  'Layout and scale': 'Disposition et échelle',
+  'Humidity alert above ({value} %)': "Alerte d'humidité au-dessus de ({value} %)",
+  'Pulse the humidity alert': "Faire pulser l'alerte d'humidité",
+  'Empty band at ({value} %)': 'Bande vide à ({value} %)',
+  'Full band at ({value} %)': 'Bande pleine à ({value} %)',
+  'Two lines below, per room ({value} px)': 'Deux lignes sous ({value} px) par pièce',
+  'Temperature decimals ({value})': 'Décimales de la température ({value})',
+  'Name (default: the sensor name)': 'Nom (par défaut : le nom du capteur)',
+  'Temperature sensor': 'Capteur de température',
+  'Humidity sensor (optional)': "Capteur d'humidité (facultatif)",
+  'Rooms, from left to right': 'Pièces, de gauche à droite',
+  'Room {number}': 'Pièce {number}',
+  'Move up': 'Monter',
+  'Move down': 'Descendre',
+  'Remove': 'Retirer',
+  '+ Add a room': '+ Ajouter une pièce',
+  'A tap on a room opens its temperature and humidity history.': "Un toucher sur une pièce ouvre son historique de température et d'humidité.",
+};
+
+let LANG = 'en';
+
+/** Follow Home Assistant's language (the user's profile setting). */
+function setLanguage(hass) {
+  const lang = (hass && ((hass.locale && hass.locale.language) || hass.language)) || 'en';
+  LANG = lang.toLowerCase().startsWith('fr') ? 'fr' : 'en';
+}
+
+function t(text, vars = {}) {
+  const out = (LANG === 'fr' && FR[text]) || text;
+  return out.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
+}
+
 const DEFAULTS = {
   threshold: 60,
   humidity_min: 30,
@@ -112,6 +163,10 @@ class HaPlooumClimateBandCard extends LitElement {
     super.disconnectedCallback();
     if (this._resizeObserver) this._resizeObserver.disconnect();
     this._closeHistory();
+  }
+
+  willUpdate(changed) {
+    if (changed.has('hass')) setLanguage(this.hass);
   }
 
   updated() {
@@ -458,9 +513,9 @@ class HaPlooumClimateBandCard extends LitElement {
         ${cursor !== null ? svg`<line class="cursor" x1=${x(cursor)} x2=${x(cursor)} y1=${m.top} y2=${m.top + plotH}></line>` : nothing}
       </svg>
       <div class="legend">
-        ${data.temp.length ? html`<span><i class="swatch temp"></i>Temperature</span>` : nothing}
-        ${data.hum.length ? html`<span><i class="swatch hum"></i>Humidity</span>` : nothing}
-        ${data.hum.length ? html`<span><i class="swatch threshold"></i>Alert above ${threshold} %</span>` : nothing}
+        ${data.temp.length ? html`<span><i class="swatch temp"></i>${t("Temperature")}</span>` : nothing}
+        ${data.hum.length ? html`<span><i class="swatch hum"></i>${t("Humidity")}</span>` : nothing}
+        ${data.hum.length ? html`<span><i class="swatch threshold"></i>${t("Alert above {threshold} %", { threshold })}</span>` : nothing}
       </div>
     `;
   }
@@ -486,34 +541,34 @@ class HaPlooumClimateBandCard extends LitElement {
     }
     const empty = h.data && !h.data.temp.length && !h.data.hum.length;
     let body;
-    if (h.error) body = html`<div class="info">Couldn't load the history: ${h.error}</div>`;
-    else if (!h.data) body = html`<div class="info loading">Loading…</div>`;
-    else if (empty) body = html`<div class="info">No history for this period.</div>`;
+    if (h.error) body = html`<div class="info">${t("Couldn't load the history: {error}", { error: h.error })}</div>`;
+    else if (!h.data) body = html`<div class="info loading">${t("Loading…")}</div>`;
+    else if (empty) body = html`<div class="info">${t("No history for this period.")}</div>`;
     else body = this._chartTemplate(h.data, period, width);
     return html`
       <div class="backdrop" @click=${() => this._closeHistory()}></div>
-      <div class="dialog" role="dialog" aria-modal="true" aria-label=${`${room.name} history`}>
+      <div class="dialog" role="dialog" aria-modal="true" aria-label=${t("{name} history", { name: room.name })}>
         <div class="header">
           <div class="title">
             <div class="name">${room.name}</div>
             <div class="values">
               ${when ? html`<span class="when">${when}</span>` : nothing}
-              <button class="value temp" title="Open the temperature sensor" @click=${() => this._moreInfo(room.tempEntity)}>
+              <button class="value temp" title=${t("Open the temperature sensor")} @click=${() => this._moreInfo(room.tempEntity)}>
                 ${temp === null ? '—' : `${temp.toFixed(decimals)}°`}
               </button>
               ${room.humEntity ? html`
-                <button class="value hum ${hum !== null && hum > threshold ? 'alert' : ''}" title="Open the humidity sensor"
+                <button class="value hum ${hum !== null && hum > threshold ? 'alert' : ''}" title=${t("Open the humidity sensor")}
                   @click=${() => this._moreInfo(room.humEntity)}>
                   ${hum === null ? '—' : `${Math.round(hum)} %`}
                 </button>` : nothing}
             </div>
           </div>
-          <button class="close" aria-label="Close" @click=${() => this._closeHistory()}><ha-icon icon="mdi:close"></ha-icon></button>
+          <button class="close" aria-label=${t("Close")} @click=${() => this._closeHistory()}><ha-icon icon="mdi:close"></ha-icon></button>
         </div>
         <div class="periods" role="tablist">
           ${PERIODS.map((p) => html`
             <button role="tab" data-period=${p.key} aria-selected=${p.key === h.period ? 'true' : 'false'}
-              class=${p.key === h.period ? 'active' : ''} @click=${() => this._setPeriod(p.key)}>${p.label}</button>`)}
+              class=${p.key === h.period ? 'active' : ''} @click=${() => this._setPeriod(p.key)}>${t(p.label)}</button>`)}
         </div>
         <div class="body" style=${`min-height: 214px`}>${body}</div>
       </div>
@@ -600,7 +655,7 @@ class HaPlooumClimateBandCard extends LitElement {
     if (!this.config || !this.hass) return nothing;
     const rooms = this._rooms();
     if (!rooms.length) {
-      return html`<ha-card class="empty">Add rooms to the climate band.</ha-card>`;
+      return html`<ha-card class="empty">${t("Add rooms to the climate band.")}</ha-card>`;
     }
     const { lines, roomWidth, stacked } = HaPlooumClimateBandCard.layout(
       rooms.length, this._width || 0, Number(this._opt('min_room_width')));
@@ -888,7 +943,7 @@ const DIALOG_STYLES = css`
 /* ==========================================================================
    EDITOR : ha-plooum-climate-band-card-editor
    ========================================================================== */
-const SCHEMA = [
+const schema = () => [
   {
     type: 'grid', name: '', schema: [
       { name: 'threshold', selector: { number: { min: 0, max: 100, unit_of_measurement: '%', mode: 'box' } } },
@@ -896,7 +951,7 @@ const SCHEMA = [
     ],
   },
   {
-    type: 'expandable', name: '', title: 'Layout and scale', icon: 'mdi:tune', schema: [
+    type: 'expandable', name: '', title: t('Layout and scale'), icon: 'mdi:tune', schema: [
       {
         type: 'grid', name: '', schema: [
           { name: 'humidity_min', selector: { number: { min: 0, max: 100, unit_of_measurement: '%', mode: 'box' } } },
@@ -909,7 +964,7 @@ const SCHEMA = [
   },
 ];
 
-const ROOM_SCHEMA = [
+const roomSchema = () => [
   { name: 'name', selector: { text: {} } },
   {
     type: 'grid', name: '', schema: [
@@ -920,16 +975,19 @@ const ROOM_SCHEMA = [
 ];
 
 const LABELS = {
-  threshold: `Humidity alert above (${DEFAULTS.threshold} %)`,
+  threshold: 'Humidity alert above ({value} %)',
   pulse: 'Pulse the humidity alert',
-  humidity_min: `Empty band at (${DEFAULTS.humidity_min} %)`,
-  humidity_max: `Full band at (${DEFAULTS.humidity_max} %)`,
-  min_room_width: `Two lines below, per room (${DEFAULTS.min_room_width} px)`,
-  temp_decimals: `Temperature decimals (${DEFAULTS.temp_decimals})`,
+  humidity_min: 'Empty band at ({value} %)',
+  humidity_max: 'Full band at ({value} %)',
+  min_room_width: 'Two lines below, per room ({value} px)',
+  temp_decimals: 'Temperature decimals ({value})',
   name: 'Name (default: the sensor name)',
   temperature: 'Temperature sensor',
   humidity: 'Humidity sensor (optional)',
 };
+
+// The value in parentheses is the option's default.
+const computeLabel = (s) => (LABELS[s.name] ? t(LABELS[s.name], { value: DEFAULTS[s.name] }) : s.name);
 
 class HaPlooumClimateBandCardEditor extends LitElement {
   static get properties() {
@@ -998,6 +1056,7 @@ class HaPlooumClimateBandCardEditor extends LitElement {
   }
 
   render() {
+    setLanguage(this.hass);
     if (!this.hass || !this._config) return nothing;
     const { rooms: _rooms, ...options } = this._config;
     const rooms = this._rooms();
@@ -1005,35 +1064,35 @@ class HaPlooumClimateBandCardEditor extends LitElement {
       <ha-form
         .hass=${this.hass}
         .data=${options}
-        .schema=${SCHEMA}
-        .computeLabel=${(s) => LABELS[s.name] || s.name}
+        .schema=${schema()}
+        .computeLabel=${computeLabel}
         @value-changed=${this._valueChanged}
       ></ha-form>
-      <div class="rooms-title">Rooms, from left to right</div>
+      <div class="rooms-title">${t("Rooms, from left to right")}</div>
       ${rooms.map((room, index) => html`
         <div class="room">
           <div class="room-head">
-            <span>${room.name || room.temperature || `Room ${index + 1}`}</span>
+            <span>${room.name || room.temperature || t("Room {number}", { number: index + 1 })}</span>
             <span class="tools">
-              <ha-icon-button .path=${'M7,15L12,10L17,15H7Z'} label="Move up" ?disabled=${index === 0}
+              <ha-icon-button .path=${'M7,15L12,10L17,15H7Z'} label=${t("Move up")} ?disabled=${index === 0}
                 @click=${() => this._moveRoom(index, -1)}></ha-icon-button>
-              <ha-icon-button .path=${'M7,10L12,15L17,10H7Z'} label="Move down" ?disabled=${index === rooms.length - 1}
+              <ha-icon-button .path=${'M7,10L12,15L17,10H7Z'} label=${t("Move down")} ?disabled=${index === rooms.length - 1}
                 @click=${() => this._moveRoom(index, 1)}></ha-icon-button>
-              <ha-icon-button .path=${'M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z'} label="Remove"
+              <ha-icon-button .path=${'M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z'} label=${t("Remove")}
                 @click=${() => this._removeRoom(index)}></ha-icon-button>
             </span>
           </div>
           <ha-form
             .hass=${this.hass}
             .data=${room}
-            .schema=${ROOM_SCHEMA}
-            .computeLabel=${(s) => LABELS[s.name] || s.name}
+            .schema=${roomSchema()}
+            .computeLabel=${computeLabel}
             @value-changed=${(ev) => this._roomChanged(ev, index)}
           ></ha-form>
         </div>
       `)}
-      <button class="add" @click=${this._addRoom}>+ Add a room</button>
-      <div class="hint">A tap on a room opens its temperature and humidity history.</div>
+      <button class="add" @click=${this._addRoom}>${t("+ Add a room")}</button>
+      <div class="hint">${t("A tap on a room opens its temperature and humidity history.")}</div>
     `;
   }
 
