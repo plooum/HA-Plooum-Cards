@@ -5,7 +5,7 @@
 [![hacs_badge](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://github.com/hacs/default)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
-Une collection de cartes Lovelace personnalisées pour Home Assistant, packagée comme **une seule extension HACS**. Une installation, une resource JavaScript, puis chaque carte est disponible indépendamment dans le sélecteur de cartes de l'éditeur Lovelace.
+Une collection de cartes Lovelace personnalisées pour Home Assistant, packagée comme **une seule extension HACS**. Une installation, une resource JavaScript, puis chaque carte est disponible indépendamment dans le sélecteur de cartes de l'éditeur Lovelace. Chaque carte et son éditeur visuel parlent français ou anglais, selon la langue de Home Assistant.
 
 ## Cartes incluses
 
@@ -96,7 +96,7 @@ Carte compacte pour suivre plusieurs entités booléennes (lumière, pompe, CO2.
 ![Multi Status preview](docs/previews/multistatus.png)
 
 ### Ha Plooum PC Card
-Un simple bouton pour un ordinateur géré par l'agent PC Plooum. Un tap ouvre une fenêtre avec les actions que permet son état : l'allumer (Wake on LAN) quand il est éteint, le redémarrer ou l'éteindre quand il est allumé. Des pastilles sur ses bords montrent les températures du CPU, du GPU et des disques que publie l'agent, en orange quand elles sont élevées ; la fenêtre les liste toutes.
+Un simple bouton pour un ordinateur géré par l'agent PC Plooum. Un tap ouvre une fenêtre avec les actions que permet son état : l'allumer (Wake on LAN) quand il est éteint, le redémarrer ou l'éteindre quand il est allumé. Des pastilles sur ses bords montrent les températures du CPU, du GPU et des disques que publie l'agent, en orange quand elles sont élevées ; la fenêtre les liste toutes. Une action peut demander d'abord une confirmation : un second appui, ou un code PIN.
 
 ![PC preview](docs/previews/pc.png)
 

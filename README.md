@@ -5,7 +5,7 @@
 [![hacs_badge](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://github.com/hacs/default)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
-A collection of custom Lovelace cards for Home Assistant, packaged as **a single HACS plugin**. One install, one JavaScript resource, and each card is then available on its own in the Lovelace editor's card picker.
+A collection of custom Lovelace cards for Home Assistant, packaged as **a single HACS plugin**. One install, one JavaScript resource, and each card is then available on its own in the Lovelace editor's card picker. Every card and its visual editor speak English or French, following Home Assistant's language.
 
 ## Included cards
 
@@ -96,7 +96,7 @@ A compact card to follow several boolean entities (light, pump, CO2...) around a
 ![Multi Status preview](docs/previews/multistatus.png)
 
 ### Ha Plooum PC Card
-A single button for a computer run by the Plooum PC agent. A tap opens a dialog with the actions its state allows: turn it on (Wake on LAN) when it is off, restart it or shut it down when it is on. Badges on its edges show the CPU, GPU and disk temperatures the agent publishes, orange when hot; the dialog lists them all.
+A single button for a computer run by the Plooum PC agent. A tap opens a dialog with the actions its state allows: turn it on (Wake on LAN) when it is off, restart it or shut it down when it is on. Badges on its edges show the CPU, GPU and disk temperatures the agent publishes, orange when hot; the dialog lists them all. An action can ask first: a second tap, or a PIN code.
 
 ![PC preview](docs/previews/pc.png)
 

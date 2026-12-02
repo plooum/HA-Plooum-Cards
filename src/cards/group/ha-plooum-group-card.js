@@ -1,6 +1,6 @@
 import { LitElement, html, css, nothing } from "lit";
 
-const CARD_VERSION = '1.0.0';
+const CARD_VERSION = '1.1.0';
 
 /*
  * A group of cards on a pane of frosted glass: a title, then the cards in a grid. The pane blurs what lies

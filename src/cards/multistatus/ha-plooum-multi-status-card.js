@@ -1,6 +1,6 @@
 import { LitElement, html, css } from 'lit';
 
-const CARD_VERSION = '1.3.0';
+const CARD_VERSION = '1.4.0';
 
 // States treated as "unavailable" (on top of an entity that doesn't exist).
 const UNAVAILABLE_STATES = ['unavailable', 'unknown'];
