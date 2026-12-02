@@ -21,7 +21,10 @@ Toutes les cartes ont une VF, cartes **et éditeurs** (CLAUDE.md, **Conventions*
 - Un paramètre ou une variable nommé `t` (`.map((t) => …)`, `_badge(t)`) masque le traducteur : renomme-le dès qu'il appelle `t()` dedans.
 - Ne traduis pas : noms d'entités / d'appareils / `friendly_name`, unités, `value:` des options, erreurs renvoyées par HA, `description` de `window.customCards` (lue avant tout hass), logs console.
 - Dates affichées : `toLocale…(hass.locale.language, …)` ; ne touche pas aux formats qui servent au parsing.
-- Français : vouvoiement, termes de HA (« Icône », « Entité », « Afficher … »), pas de redite avec le texte voisin (« Allumé · depuis 12 min », pas « Allumé · allumé depuis 12 min »).
+- Le fichier ne porte pas toujours le nom du dossier (`button-badge/ha-plooum-buttonbadge-card.js`) : `ls` le dossier d'abord.
+- Traduis avec `Edit` plutôt qu'avec un script de patch : un remplacement écrit en Python a produit `t(\'…\')` et cassé le build (« Unterminated string constant », PR #136).
+- Éditeur écrit à la main (dpad, button-badge) : `<label>`, `<option>`, `placeholder`, `.label` des pickers et titres de section passent tous par `t()`. Carte sans texte propre (dpad, berlin-clock) : le test français ne vérifie que l'éditeur.
+- Français : « Couleur quand allumé / actif » (pas « Couleur allumé »), vouvoiement, termes de HA (« Icône », « Entité », « Afficher … »), pas de redite avec le texte voisin (« Allumé · depuis 12 min », pas « Allumé · allumé depuis 12 min »).
 
 ## Test français (un par carte, dans `dev/tests/cards-smoke.json`, juste après le test de la carte)
 
