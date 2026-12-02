@@ -173,7 +173,7 @@
       "steps": [
         { "js": "S.cards = await T.card.rendered('ha-plooum-buttonbadge-card', 2); S.mk = async (card) => { const ed = await customElements.get(card.localName).getConfigElement(); const h = T.hass(); ed.hass = { ...h, locale: { ...h.locale, language: 'fr' } }; ed.setConfig(card.config); card.parentNode.append(ed); S.ed = ed; await ed.updateComplete; return ed; };" },
         {"js": "await S.mk(S.cards[0]);"},
-        {"assert": "S.ed.shadowRoot.textContent.includes('Bouton principal') && S.ed.shadowRoot.textContent.includes('Pastille (facultatif)') && S.ed.shadowRoot.textContent.includes('Couleur actif')", "msg": "editor headings in French", "show": "S.ed.shadowRoot.textContent.replace(/\\s+/g, ' ').slice(0, 400)"},
+        {"assert": "S.ed.shadowRoot.textContent.includes('Bouton principal') && S.ed.shadowRoot.textContent.includes('Pastille (facultatif)') && S.ed.shadowRoot.textContent.includes('Couleur quand actif')", "msg": "editor headings in French", "show": "S.ed.shadowRoot.textContent.replace(/\\s+/g, ' ').slice(0, 400)"},
         {"assert": "[...S.ed.shadowRoot.querySelectorAll('option')].some((o) => o.textContent === 'Aucune action') && S.ed.shadowRoot.querySelector('ha-icon-picker').label === 'Icône principale'", "msg": "options and picker label in French"}
       ],
       "finally": [
