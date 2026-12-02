@@ -19,6 +19,67 @@ const CARD_VERSION = '1.1.0';
  * brightness of a tiny copy of the picture.
  */
 
+/* ==========================================================================
+   LANGUAGES: English, French when Home Assistant's language is French
+   ========================================================================== */
+
+// English text -> French. A missing key shows the English text.
+const FR = {
+  'Camera not found': 'Caméra introuvable',
+  'Camera unavailable': 'Caméra indisponible',
+  'No stream': 'Pas de flux',
+  'Stream stalled': 'Flux bloqué',
+  'Black picture': 'Image noire',
+  'Reconnecting…': 'Reconnexion…',
+  'picture from {time}': 'image de {time}',
+  'Reset zoom': 'Réinitialiser le zoom',
+  'Turn the sound on': 'Activer le son',
+  'Mute': 'Couper le son',
+  'Take a photo': 'Prendre une photo',
+  'Stop recording': "Arrêter l'enregistrement",
+  'Record a video': 'Enregistrer une vidéo',
+  'Full screen': 'Plein écran',
+  "Home Assistant's camera player isn't available": "Le lecteur de caméra de Home Assistant n'est pas disponible",
+  'Photo saved': 'Photo enregistrée',
+  'Photo failed: {error}': 'Échec de la photo : {error}',
+  'Video saved': 'Vidéo enregistrée',
+  'Recording…': 'Enregistrement…',
+  'Stop failed: {error}': "Échec de l'arrêt : {error}",
+  'Recording failed: {error}': "Échec de l'enregistrement : {error}",
+  'Camera': 'Caméra',
+  'Fallback stream (SD)': 'Flux de secours (SD)',
+  'Preview picture (CamPreview)': 'Image de prévisualisation (CamPreview)',
+  'Name': 'Nom',
+  'Aspect ratio': "Format d'image",
+  'Fit': 'Ajustement',
+  'Maximum zoom': 'Zoom maximum',
+  'Show name': 'Afficher le nom',
+  'Muted at start': 'Son coupé au départ',
+  'Show buttons': 'Afficher les boutons',
+  'Whole picture': "Image entière",
+  'Fill (crop)': 'Remplir (recadrer)',
+  "Shown when the camera's stream fails, is unavailable or black (typically its substream).": "Affiché quand le flux de la caméra échoue, est indisponible ou noir (en général son sous-flux).",
+  'Last good picture shown when no stream plays, e.g. image.<camera>_preview of Plooum CamPreview.': "Dernière bonne image affichée quand aucun flux ne joue, par exemple image.<caméra>_preview de Plooum CamPreview.",
+  'e.g. 16:9, 4:3': 'par ex. 16:9, 4:3',
+  'The sound button turns it on or off on the card.': 'Le bouton de son l\'active ou le coupe sur la carte.',
+  'Photo and video buttons save on the server through Plooum CamRecorder.': "Les boutons photo et vidéo enregistrent sur le serveur grâce à Plooum CamRecorder.",
+  'Install {link} to get the photo and video buttons.': 'Installez {link} pour avoir les boutons photo et vidéo.',
+  'Zoom with the wheel, a pinch or a double tap; drag to move.': 'Zoomez avec la molette, un pincement ou un double appui ; faites glisser pour déplacer.',
+};
+
+let LANG = 'en';
+
+/** Follow Home Assistant's language (the user's profile setting). */
+function setLanguage(hass) {
+  const lang = (hass && ((hass.locale && hass.locale.language) || hass.language)) || 'en';
+  LANG = lang.toLowerCase().startsWith('fr') ? 'fr' : 'en';
+}
+
+function t(text, vars = {}) {
+  const out = (LANG === 'fr' && FR[text]) || text;
+  return out.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
+}
+
 const DEFAULTS = {
   aspect_ratio: '16:9',
   fit: 'contain',
@@ -228,7 +289,7 @@ class HaPlooumCameraCard extends LitElement {
       // Shows the fallback below.
     }
     this._ready = !!customElements.get('ha-camera-stream');
-    if (!this._ready) this._showToast("Home Assistant's camera player isn't available");
+    if (!this._ready) this._showToast(t("Home Assistant's camera player isn't available"));
   }
 
   // --- Sources ---
@@ -254,6 +315,7 @@ class HaPlooumCameraCard extends LitElement {
   // Follows the entities' availability, and picks the stream to show: the first one without a fault.
   willUpdate(changed) {
     if (!this.config || !this.hass) return;
+    setLanguage(this.hass);
     if (!changed.has('hass') && !changed.has('config') && !changed.has('_active')) return;
     const now = Date.now();
     for (const { key, entity } of this._sources) {
@@ -430,9 +492,9 @@ class HaPlooumCameraCard extends LitElement {
     try {
       await this.hass.callService(RECORDER, 'snapshot', { entity_id: camera });
       this._flash();
-      this._showToast('Photo saved');
+      this._showToast(t('Photo saved'));
     } catch (err) {
-      this._showToast(`Photo failed: ${err.message || err}`);
+      this._showToast(t('Photo failed: {error}', { error: err.message || err }));
     } finally {
       this._busy = false;
     }
@@ -447,15 +509,15 @@ class HaPlooumCameraCard extends LitElement {
       if (recording) {
         await this.hass.callService(RECORDER, 'stop_recording', { entity_id: camera });
         delete this._localRec[camera];
-        this._showToast('Video saved');
+        this._showToast(t('Video saved'));
       } else {
         await this.hass.callService(RECORDER, 'start_recording', { entity_id: camera });
         if (!this._recordSwitch(camera)) this._localRec[camera] = Date.now();
-        this._showToast('Recording…');
+        this._showToast(t('Recording…'));
       }
     } catch (err) {
       if (recording) delete this._localRec[camera];
-      this._showToast(`${recording ? 'Stop' : 'Recording'} failed: ${err.message || err}`);
+      this._showToast(t(recording ? 'Stop failed: {error}' : 'Recording failed: {error}', { error: err.message || err }));
     } finally {
       this._busy = false;
     }
@@ -681,7 +743,7 @@ class HaPlooumCameraCard extends LitElement {
   // Why the shown picture is not the camera's own stream: the reason of the main stream's fault.
   get _reason() {
     const fault = this._faults.main;
-    return fault ? REASONS[fault.reason] || fault.reason : null;
+    return fault ? t(REASONS[fault.reason] || fault.reason) : null;
   }
 
   _renderPreview() {
@@ -690,13 +752,13 @@ class HaPlooumCameraCard extends LitElement {
     const st = picture && !picture.still && this.hass.states[picture.id];
     const when = st && Date.parse(st.state);
     const age = when && !Number.isNaN(when)
-      ? new Date(when).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : null;
+      ? new Date(when).toLocaleTimeString(this.hass.locale?.language || [], { hour: '2-digit', minute: '2-digit' }) : null;
     return html`
       ${url ? html`<img class="preview" src=${url} alt="" @error=${this._pictureError} style="object-fit: ${this.config.fit === 'cover' ? 'cover' : 'contain'}" />`
         : html`<div class="nothing"><ha-icon icon="mdi:cctv-off"></ha-icon></div>`}
       <div class="banner">
         <ha-icon icon="mdi:alert-circle-outline"></ha-icon>
-        <span>${this._reason || REASONS.error}${age ? html` · picture from ${age}` : ''}</span>
+        <span>${this._reason || t(REASONS.error)}${age ? html` · ${t('picture from {time}', { time: age })}` : ''}</span>
       </div>
     `;
   }
@@ -709,24 +771,24 @@ class HaPlooumCameraCard extends LitElement {
     return html`
       <div class="controls">
         ${this._zoom.s > 1 ? html`
-          <button class="btn zoom-reset" title="Reset zoom" @click=${this._resetZoom}>
+          <button class="btn zoom-reset" title=${t('Reset zoom')} @click=${this._resetZoom}>
             <ha-icon icon="mdi:magnify-minus-outline"></ha-icon>
           </button>` : nothing}
         ${this._sources.some((s) => s.key === this._active) ? html`
-          <button class="btn mute ${this._muted ? '' : 'on'}" title=${this._muted ? 'Turn the sound on' : 'Mute'} @click=${this._toggleMute}>
+          <button class="btn mute ${this._muted ? '' : 'on'}" title=${this._muted ? t('Turn the sound on') : t('Mute')} @click=${this._toggleMute}>
             <ha-icon icon=${this._muted ? 'mdi:volume-off' : 'mdi:volume-high'}></ha-icon>
           </button>` : nothing}
         ${recorder && recorder.photo ? html`
-          <button class="btn photo" title="Take a photo" ?disabled=${this._busy} @click=${this._photo}>
+          <button class="btn photo" title=${t('Take a photo')} ?disabled=${this._busy} @click=${this._photo}>
             <ha-icon icon="mdi:camera"></ha-icon>
           </button>` : nothing}
         ${recorder && recorder.video ? html`
-          <button class="btn record ${recording ? 'on' : ''}" title=${recording ? 'Stop recording' : 'Record a video'}
+          <button class="btn record ${recording ? 'on' : ''}" title=${recording ? t('Stop recording') : t('Record a video')}
             ?disabled=${this._busy} @click=${this._record}>
             <ha-icon icon=${recording ? 'mdi:stop' : 'mdi:record'}></ha-icon>
           </button>` : nothing}
         ${document.fullscreenEnabled ? html`
-          <button class="btn fullscreen" title="Full screen" @click=${this._fullscreen}>
+          <button class="btn fullscreen" title=${t('Full screen')} @click=${this._fullscreen}>
             <ha-icon icon=${document.fullscreenElement ? 'mdi:fullscreen-exit' : 'mdi:fullscreen'}></ha-icon>
           </button>` : nothing}
       </div>
@@ -744,6 +806,7 @@ class HaPlooumCameraCard extends LitElement {
 
   render() {
     if (!this.config || !this.hass) return nothing;
+    setLanguage(this.hass);
     const ratio = cssRatio(this.config.aspect_ratio) || '16 / 9';
     const name = this.config.name ?? (this.hass.states[this.config.entity]?.attributes.friendly_name || '');
     const z = this._zoom;
@@ -1012,7 +1075,7 @@ class HaPlooumCameraCard extends LitElement {
 /* ==========================================================================
    EDITOR : ha-plooum-camera-card-editor
    ========================================================================== */
-const SCHEMA = [
+const schema = () => [
   { name: 'entity', required: true, selector: { entity: { domain: 'camera' } } },
   { name: 'sd_entity', selector: { entity: { domain: 'camera' } } },
   { name: 'preview_entity', selector: { entity: { domain: 'image' } } },
@@ -1028,8 +1091,8 @@ const SCHEMA = [
           select: {
             mode: 'dropdown',
             options: [
-              { value: 'contain', label: 'Whole picture' },
-              { value: 'cover', label: 'Fill (crop)' },
+              { value: 'contain', label: t('Whole picture') },
+              { value: 'cover', label: t('Fill (crop)') },
             ],
           },
         },
@@ -1048,7 +1111,7 @@ const SCHEMA = [
   },
 ];
 
-const LABELS = {
+const labels = () => ({
   entity: 'Camera',
   sd_entity: 'Fallback stream (SD)',
   preview_entity: 'Preview picture (CamPreview)',
@@ -1059,14 +1122,14 @@ const LABELS = {
   show_name: 'Show name',
   muted: 'Muted at start',
   show_controls: 'Show buttons',
-};
+});
 
-const HELPERS = {
+const helpers = () => ({
   sd_entity: "Shown when the camera's stream fails, is unavailable or black (typically its substream).",
   preview_entity: 'Last good picture shown when no stream plays, e.g. image.<camera>_preview of Plooum CamPreview.',
   aspect_ratio: 'e.g. 16:9, 4:3',
   muted: 'The sound button turns it on or off on the card.',
-};
+});
 
 class HaPlooumCameraCardEditor extends LitElement {
   static get properties() {
@@ -1098,23 +1161,23 @@ class HaPlooumCameraCardEditor extends LitElement {
 
   render() {
     if (!this.hass || !this._config) return nothing;
+    setLanguage(this.hass);
     const recorder = 'snapshot' in ((this.hass.services && this.hass.services[RECORDER]) || {});
     return html`
       <ha-form
         .hass=${this.hass}
         .data=${{ ...DEFAULTS, ...this._config }}
-        .schema=${SCHEMA}
-        .computeLabel=${(s) => LABELS[s.name] || s.name}
-        .computeHelper=${(s) => HELPERS[s.name]}
+        .schema=${schema()}
+        .computeLabel=${(s) => t(labels()[s.name] || s.name)}
+        .computeHelper=${(s) => (helpers()[s.name] ? t(helpers()[s.name]) : undefined)}
         @value-changed=${this._valueChanged}
       ></ha-form>
       <div class="hint">
         ${recorder
-          ? 'Photo and video buttons save on the server through Plooum CamRecorder.'
-          : html`Install <a href="https://github.com/plooum/HA-Plooum-CamRecorder" target="_blank" rel="noreferrer">Plooum CamRecorder</a>
-            to get the photo and video buttons.`}
+          ? t('Photo and video buttons save on the server through Plooum CamRecorder.')
+          : html`${t('Install {link} to get the photo and video buttons.').split('{link}')[0]}<a href="https://github.com/plooum/HA-Plooum-CamRecorder" target="_blank" rel="noreferrer">Plooum CamRecorder</a>${t('Install {link} to get the photo and video buttons.').split('{link}')[1]}`}
       </div>
-      <div class="hint">Zoom with the wheel, a pinch or a double tap; drag to move.</div>
+      <div class="hint">${t('Zoom with the wheel, a pinch or a double tap; drag to move.')}</div>
     `;
   }
 

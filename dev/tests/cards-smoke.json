@@ -100,6 +100,19 @@
       ]
     },
     {
+      "name": "gallery: French",
+      "path": "/plooum-test/gallery",
+      "steps": [
+        { "js": "S.cards = await T.card.rendered('ha-plooum-gallery-card', 1); S.c = S.cards[0]; await waitFor(() => deep(S.c.shadowRoot, '.thumb').length > 0, 10000, 'thumbnails listed'); S.fr = { ...T.hass(), locale: { ...T.hass().locale, language: 'fr' } }; S.c.hass = S.fr; await S.c.updateComplete;" },
+        { "assert": "S.c.shadowRoot.querySelector('.today').textContent.trim() === \"Aujourd'hui\" && S.c.shadowRoot.querySelector('.prev').getAttribute('aria-label') === 'Jour précédent'", "msg": "the Today button and the previous-day label in French", "show": "S.c.shadowRoot.querySelector('.bar').textContent" },
+        { "js": "S.ed = await customElements.get('ha-plooum-gallery-card').getConfigElement(); S.ed.hass = S.fr; S.ed.setConfig(S.c.config); S.c.parentNode.append(S.ed); await S.ed.updateComplete;" },
+        { "assert": "S.ed.shadowRoot.querySelector('ha-form').computeLabel({ name: 'thumb_size' }) === 'Largeur des vignettes' && S.ed.shadowRoot.textContent.includes('Couleur de la frise')", "msg": "editor labels in French" }
+      ],
+      "finally": [
+        { "js": "if (S.ed) S.ed.remove(); if (S.c) S.c.hass = T.hass();" }
+      ]
+    },
+    {
       "name": "sky: renders, computes the sky, drags the time, next event, editor",
       "path": "/plooum-test/sky",
       "steps": [
@@ -344,6 +357,19 @@
       ],
       "finally": [
         { "js": "await T.card.call('counter', 'set_value', { entity_id: 'counter.camrecorder_photos', value: S.n0 || 0 });" }
+      ]
+    },
+    {
+      "name": "camera: French",
+      "path": "/plooum-test/camera",
+      "steps": [
+        { "js": "S.cards = await T.card.rendered('ha-plooum-camera-card', 5); S.c = S.cards.find((c) => c.config.entity === 'camera.porch_camera'); await waitFor(() => S.c.renderRoot.querySelector('.btn.photo'), 15000, 'the photo button'); S.fr = { ...T.hass(), locale: { ...T.hass().locale, language: 'fr' } }; S.c.hass = S.fr; await S.c.updateComplete;" },
+        { "assert": "S.c.renderRoot.querySelector('.btn.photo').title === 'Prendre une photo' && S.c.renderRoot.querySelector('.btn.mute').title.length > 0 && S.c.renderRoot.querySelector('.btn.mute').title !== 'Mute'", "msg": "photo and sound buttons in French", "show": "[...S.c.renderRoot.querySelectorAll('.btn')].map((b) => b.title).join('|')" },
+        { "js": "S.ed = await customElements.get('ha-plooum-camera-card').getConfigElement(); S.ed.hass = S.fr; S.ed.setConfig(S.c.config); S.c.parentNode.append(S.ed); await S.ed.updateComplete;" },
+        { "assert": "(() => { const f = S.ed.shadowRoot.querySelector('ha-form'); return f.computeLabel({ name: 'show_controls' }) === 'Afficher les boutons' && JSON.stringify(f.schema).includes('Image entière') && S.ed.shadowRoot.textContent.includes('Zoomez avec la molette'); })()", "msg": "editor labels, options and hint in French" }
+      ],
+      "finally": [
+        { "js": "if (S.ed) S.ed.remove(); if (S.c) S.c.hass = T.hass();" }
       ]
     },
     {

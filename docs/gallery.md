@@ -60,6 +60,10 @@ Examples:
 
 Thumbnails are extracted in your browser (one frame per clip, two at a time) and kept in memory. A clip that cannot be played shows "This video can't be played".
 
+## Language
+
+The card and its editor speak French when your Home Assistant profile's language is French, English otherwise.
+
 ## Configuration Parameters
 
 | Parameter | Type | Default | Description |

@@ -54,6 +54,10 @@ The **photo** and **record** buttons need the [Plooum CamRecorder](https://githu
 
 Photos are of the whole picture, whatever the zoom.
 
+## Language
+
+The card and its editor speak French when your Home Assistant profile's language is French, English otherwise.
+
 ## Configuration Parameters
 
 | Parameter | Type | Default | Description |
