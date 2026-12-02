@@ -24,9 +24,10 @@ L'utilisateur travaille sur deux PC ; le pilote peut démarrer sur l'un ou l'aut
 | VF sky, multistatus | [#139](https://github.com/plooum/HA-Plooum-Cards/pull/139) | fusionnée le 2026-12-02 (prompt 44 : 5,1 min, 70 appels) |
 | VF tabbed, cover | [#140](https://github.com/plooum/HA-Plooum-Cards/pull/140) | fusionnée le 2026-12-02 (prompt 45 : 1,9 min, 19 appels) |
 | Skills : frictions #138–#140 | [#141](https://github.com/plooum/HA-Plooum-Cards/pull/141) | fusionnée le 2026-12-02 |
-| VF gridicons, climate-band | `feature/gridicons-climate-band-fr` | sous-agent au travail (prompt 46) |
-| VF temp-humidity | `feature/temp-humidity-fr` | sous-agent au travail (prompt 47) |
-| VF vivarium | `feature/vivarium-fr` | sous-agent au travail (prompt 48) |
+| VF gridicons, climate-band | [#143](https://github.com/plooum/HA-Plooum-Cards/pull/143) | fusionnée le 2026-12-02 (prompt 46 : 2,8 min, 37 appels) |
+| VF temp-humidity | [#142](https://github.com/plooum/HA-Plooum-Cards/pull/142) | fusionnée le 2026-12-02 (prompt 47 : 1,5 min, 24 appels) |
+| VF vivarium | [#144](https://github.com/plooum/HA-Plooum-Cards/pull/144) | retouche d'accords en cours (prompt 48 : 4 min, 65 appels) |
+| VF floorplan, la carte | `feature/floorplan-card-fr` | sous-agent au travail (prompt 49) ; l'éditeur ensuite (prompt 50) |
 | VF gallery, camera | [#138](https://github.com/plooum/HA-Plooum-Cards/pull/138) | fusionnée le 2026-12-02 (prompt 43 : 8,8 min, 53 appels ; tests clips / flux KO faute de ffmpeg sur le portable, aussi sur main) |
 | Workflow du pilote : skills `pilot`, `pr-workflow`, `ha-dev-testing` (+ `editor_shot.py`), `floorplan-card` ; CLAUDE.md Pilot mode | `feature/pilot-workflow`, [#6](https://github.com/plooum/HA-Plooum-Cards/pull/6) | mergée le 2026-10-11 |
 | Éditeur floorplan : vue de réglage 3D suivant l'alignement de la projection | `feature/floorplan-setup-view`, [#7](https://github.com/plooum/HA-Plooum-Cards/pull/7) | mergée le 2026-10-11 (pas encore testée dans l'app Android) |
