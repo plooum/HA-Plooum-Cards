@@ -141,6 +141,66 @@ const ORBIT_DEFAULT = { az: -25, tilt: 55 };
 const TILT_MIN = 0;
 const TILT_MAX = 88;
 
+/* ==========================================================================
+   LANGUAGES: English, French when Home Assistant's language is French
+   ========================================================================== */
+
+// English text -> French. A missing key shows the English text. Shared by the card and its editor.
+const FR = {
+  // card
+  'Free view': 'Vue libre',
+  'Setup view': 'Vue de réglage',
+  'Setup': 'Réglage',
+  'Show this floor and the ones below': 'Afficher cet étage et ceux du dessous',
+  'Whole home, with its roof': 'Toute la maison, avec son toit',
+  'Floor {n}': 'Étage {n}',
+  'View': 'Vue',
+  'Floor plan': 'Plan',
+  '3D view': 'Vue 3D',
+  'No plan yet. Edit this card to draw your home and place your devices.': 'Aucun plan pour le moment. Modifiez cette carte pour dessiner votre maison et placer vos appareils.',
+  '{id}: entity not found': '{id} : entité introuvable',
+  'Entity not found': 'Entité introuvable',
+  'Open the live view': 'Ouvrir la vue en direct',
+  'Close': 'Fermer',
+  'Reload the picture': "Recharger l'image",
+  'Room': 'Pièce',
+  'No device placed in this room.': 'Aucun appareil placé dans cette pièce.',
+  'Toggle': 'Basculer',
+  'Open': 'Ouvrir',
+  'Run': 'Exécuter',
+  "The 3D view needs WebGL, which this browser doesn't provide.": "La vue 3D a besoin de WebGL, que ce navigateur ne fournit pas.",
+  'Zoom in': 'Zoomer',
+  'Zoom out': 'Dézoomer',
+  'Whole home (Escape)': 'Toute la maison (Échap)',
+  "Tap the screen again for the camera's details": "Touchez de nouveau l'écran pour les détails de la caméra",
+  'No picture': "Pas d'image",
+  'Last picture': 'Dernière image',
+  'Picture of {when}': 'Image de {when}',
+  'Camera moved? Re-align it': 'Caméra déplacée ? Réalignez-la',
+  'Other areas': 'Autres zones',
+  'Home': 'Maison',
+  'room': 'pièce',
+  'south facade': 'façade sud',
+  'north facade': 'façade nord',
+  'east facade': 'façade est',
+  'west facade': 'façade ouest',
+  'behind the camera': 'derrière la caméra',
+};
+
+let LANG = 'en';
+
+/** Follow Home Assistant's language (the user's profile setting). */
+function setLanguage(hass) {
+  const lang = (hass && ((hass.locale && hass.locale.language) || hass.language)) || 'en';
+  LANG = lang.toLowerCase().startsWith('fr') ? 'fr' : 'en';
+}
+
+function t(text, vars = {}) {
+  const out = (LANG === 'fr' && FR[text]) || text;
+  return out.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
+}
+
+
 // -------------------------------------------------------------------------
 // Pure helpers (shared by the card and its editor)
 // -------------------------------------------------------------------------
@@ -2842,7 +2902,7 @@ function generateFromAreas(hass) {
   const groups = hassFloors.map((f) => ({ name: f.name, areas: areas.filter((a) => a.floor_id === f.floor_id) }));
   const orphans = areas.filter((a) => !a.floor_id || !hass.floors || !hass.floors[a.floor_id]);
   if (orphans.length || !groups.length) {
-    groups.push({ name: groups.length ? 'Other areas' : 'Home', areas: orphans });
+    groups.push({ name: groups.length ? t('Other areas') : t('Home'), areas: orphans });
   }
 
   const floors = groups
@@ -2875,7 +2935,7 @@ function generateFromAreas(hass) {
       return { name: g.name, rooms, entities };
     });
 
-  return floors.length ? floors : [{ name: 'Home', rooms: [], entities: [] }];
+  return floors.length ? floors : [{ name: t('Home'), rooms: [], entities: [] }];
 }
 
 // Initial positions of an area's entities inside its room: covers on an outer wall,
@@ -2964,7 +3024,7 @@ function setupView(hass, floors, req, vp, wallHeight, roofs = null) {
       return view(
         { az, tilt: SETUP_TILT_INDOOR, dist: fit(Math.hypot(b.w, b.h) * 0.9, wallHeight * 2), target: [cx, cy, z0 + wallHeight * 0.3] },
         req.floor,
-        room.name || 'room'
+        room.name || t('room')
       );
     }
   } else {
@@ -2983,11 +3043,11 @@ function setupView(hass, floors, req, vp, wallHeight, roofs = null) {
         nx = -nx;
         ny = -ny;
       }
-      const side = Math.abs(ny) >= Math.abs(nx) ? (ny > 0 ? 'south' : 'north') : nx > 0 ? 'east' : 'west';
+      const side = Math.abs(ny) >= Math.abs(nx) ? (ny > 0 ? 'south facade' : 'north facade') : nx > 0 ? 'east facade' : 'west facade';
       return view(
         { az: toDeg(Math.atan2(nx, ny)), tilt: SETUP_TILT_OUTDOOR, dist: fit(len * 1.1, wallHeight * 1.4), target: [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2, z0 + wallHeight / 2] },
         null,
-        `${side} facade`
+        t(side)
       );
     }
   }
@@ -3000,7 +3060,7 @@ function setupView(hass, floors, req, vp, wallHeight, roofs = null) {
       target: [item.x + (cam.dx * reach) / 2, item.y + (cam.dy * reach) / 2, z0 + 0.5],
     },
     cam.indoor ? req.floor : null,
-    'behind the camera'
+    t('behind the camera')
   );
 }
 
@@ -3154,6 +3214,10 @@ class HaPlooumFloorplanCard extends LitElement {
       this._setupState.cards.add(this);
       setupNotify(this._setupState);
     }
+  }
+
+  willUpdate(changed) {
+    if (changed.has('hass')) setLanguage(this.hass);
   }
 
   updated(changed) {
@@ -3327,9 +3391,9 @@ class HaPlooumFloorplanCard extends LitElement {
     if (!this._setupOn || !state || !state.request || !state.label) return nothing;
     const free = state.free[this._embedded ? 'embedded' : 'preview'] === state.request.seq;
     return free
-      ? html`<div class="setup-badge free"><span>Free view</span>
-          <button @click=${(ev) => { ev.stopPropagation(); this._backToSetup(); }} @pointerdown=${(ev) => ev.stopPropagation()}>Setup view</button></div>`
-      : html`<div class="setup-badge"><ha-icon icon="mdi:crosshairs-gps"></ha-icon><span>Setup · ${state.label}</span></div>`;
+      ? html`<div class="setup-badge free"><span>${t('Free view')}</span>
+          <button @click=${(ev) => { ev.stopPropagation(); this._backToSetup(); }} @pointerdown=${(ev) => ev.stopPropagation()}>${t('Setup view')}</button></div>`
+      : html`<div class="setup-badge"><ha-icon icon="mdi:crosshairs-gps"></ha-icon><span>${t('Setup')} · ${state.label}</span></div>`;
   }
 
   // Camera snapshots are reloaded periodically, only while some are shown: in 3D, or in 2D in a
@@ -3379,7 +3443,7 @@ class HaPlooumFloorplanCard extends LitElement {
   _floors() {
     if (this.config.floors) return this.config.floors;
     // Generated plan, recomputed only when the registries change.
-    const key = [this.hass.areas, this.hass.entities, this.hass.floors, this.hass.devices];
+    const key = [this.hass.areas, this.hass.entities, this.hass.floors, this.hass.devices, LANG];
     if (!this._autoKey || this._autoKey.some((v, i) => v !== key[i])) {
       this._autoKey = key;
       this._autoFloors = generateFromAreas(this.hass);
@@ -3418,27 +3482,27 @@ class HaPlooumFloorplanCard extends LitElement {
             ${is3d
               ? html`${floors.map(
                     (f, i) => html`<button class="chip ${i === level ? 'active' : ''}" @click=${() => this._setLevel(i)}
-                      title="Show this floor and the ones below">${f.name || `Floor ${i + 1}`}</button>`
+                      title=${t('Show this floor and the ones below')}>${f.name || t('Floor {n}', { n: i + 1 })}</button>`
                   )}<button class="chip ${level === floors.length ? 'active' : ''}" @click=${() => this._setLevel(floors.length)}
-                    title="Whole home, with its roof"><ha-icon icon="mdi:home-roof"></ha-icon></button>`
+                    title=${t('Whole home, with its roof')}><ha-icon icon="mdi:home-roof"></ha-icon></button>`
               : floors.length > 1
                 ? floors.map(
                     (f, i) => html`<button
                       class="chip ${i === floorIndex ? 'active' : ''}"
                       @click=${() => this._selectFloor(i)}
-                    >${f.name || `Floor ${i + 1}`}</button>`
+                    >${f.name || t('Floor {n}', { n: i + 1 })}</button>`
                   )
                 : nothing}
-            <div class="seg" role="group" aria-label="View">
-              <button class=${is3d ? '' : 'active'} @click=${() => this._setView('2d')} title="Floor plan">2D</button>
-              <button class=${is3d ? 'active' : ''} @click=${() => this._setView('3d')} title="3D view">3D</button>
+            <div class="seg" role="group" aria-label=${t('View')}>
+              <button class=${is3d ? '' : 'active'} @click=${() => this._setView('2d')} title=${t('Floor plan')}>2D</button>
+              <button class=${is3d ? 'active' : ''} @click=${() => this._setView('3d')} title=${t('3D view')}>3D</button>
             </div>
           </div>
         </div>`}
         ${empty
           ? html`<div class="empty">
               <ha-icon icon="mdi:floor-plan"></ha-icon>
-              <div>No plan yet. Edit this card to draw your home and place your devices.</div>
+              <div>${t('No plan yet. Edit this card to draw your home and place your devices.')}</div>
             </div>`
           : is3d
             ? this._renderScene3d(floors, level)
@@ -3650,7 +3714,7 @@ class HaPlooumFloorplanCard extends LitElement {
     };
 
     if (!item.st) {
-      return html`<button class="marker missing ${dim}" style=${pos} title="${item.id}: entity not found"
+      return html`<button class="marker missing ${dim}" style=${pos} title="${t('{id}: entity not found', { id: item.id })}"
         @click=${(ev) => ev.stopPropagation()}>
         <ha-icon icon="mdi:help-circle-outline"></ha-icon>
       </button>`;
@@ -3735,7 +3799,7 @@ class HaPlooumFloorplanCard extends LitElement {
     top = clamp(top, m, Math.max(m, H - m - h));
     const pinned = id === this._camPinned;
     const state = !item.st ? 'missing' : isUnavailable(item.st) ? 'unavailable' : '';
-    return html`<div class="campop ${pinned ? 'pinned' : ''} ${state}" title="Open the live view"
+    return html`<div class="campop ${pinned ? 'pinned' : ''} ${state}" title=${t('Open the live view')}
       style="left: ${round2(left)}px; top: ${round2(top)}px; width: ${round2(w)}px; height: ${round2(h)}px;"
       @pointerenter=${() => clearTimeout(this._previewTimer)}
       @pointerleave=${(ev) => this._previewLeave(ev)}
@@ -3745,7 +3809,7 @@ class HaPlooumFloorplanCard extends LitElement {
       }}>
       ${this._screenContent(item, false)}
       ${pinned
-        ? html`<button class="campop-close" title="Close" @click=${(ev) => {
+        ? html`<button class="campop-close" title=${t('Close')} @click=${(ev) => {
             ev.stopPropagation();
             this._camPinned = null;
           }}><ha-icon icon="mdi:close"></ha-icon></button>`
@@ -3872,7 +3936,7 @@ class HaPlooumFloorplanCard extends LitElement {
         ? html`<div class="camthumb-leader ${dimClass}"
             style="left: ${px(item.x)}%; top: ${py(item.y)}%; width: ${k(len)}; transform: rotate(${round2((Math.atan2(ly, lx) * 180) / Math.PI)}deg);"></div>`
         : nothing;
-    return html`${leader}<div class="camthumb ${unavailable ? 'unavailable' : ''} ${dimClass}" title="Open the live view"
+    return html`${leader}<div class="camthumb ${unavailable ? 'unavailable' : ''} ${dimClass}" title=${t('Open the live view')}
       style="left: ${px(item.x)}%; top: ${py(item.y)}%; width: ${k(spot.w)}; height: ${k(spot.h)};
         transform: translate(calc(-50% + ${k(spot.dx)}), calc(-50% + ${k(spot.dy)}));"
       @click=${(ev) => {
@@ -3881,7 +3945,7 @@ class HaPlooumFloorplanCard extends LitElement {
       }}>
       ${url ? html`<img alt="" src=${url} @load=${(ev) => this._learnAspect(id, ev.target)} />` : html`<ha-icon icon="mdi:cctv"></ha-icon>`}
       ${canReload
-        ? html`<button class="camthumb-reload ${!preview && thumb.loading ? 'loading' : ''}" title="Reload the picture"
+        ? html`<button class="camthumb-reload ${!preview && thumb.loading ? 'loading' : ''}" title=${t('Reload the picture')}
             @click=${(ev) => {
               ev.stopPropagation();
               if (preview) this.hass.callService('plooum_campreview', 'update', { entity_id: item.conf.preview_entity });
@@ -4019,15 +4083,15 @@ class HaPlooumFloorplanCard extends LitElement {
       <div class="panel">
         <div class="panel-header">
           ${room.icon ? html`<ha-icon icon=${room.icon}></ha-icon>` : nothing}
-          <span class="panel-title">${room.name || 'Room'}</span>
+          <span class="panel-title">${room.name || t('Room')}</span>
           ${this._renderClimate(room)}
-          <button class="close" title="Close" @click=${() => (this._selectedRoom = null)}>
+          <button class="close" title=${t('Close')} @click=${() => (this._selectedRoom = null)}>
             <ha-icon icon="mdi:close"></ha-icon>
           </button>
         </div>
         ${items.length
           ? items.map((item) => this._renderRow(item))
-          : html`<div class="panel-empty">No device placed in this room.</div>`}
+          : html`<div class="panel-empty">${t('No device placed in this room.')}</div>`}
       </div>
     `;
   }
@@ -4049,7 +4113,7 @@ class HaPlooumFloorplanCard extends LitElement {
       return html`<div class="row missing">
         <ha-icon icon="mdi:help-circle-outline"></ha-icon>
         <span class="row-name">${item.id}</span>
-        <span class="row-state">Entity not found</span>
+        <span class="row-state">${t('Entity not found')}</span>
       </div>`;
     }
     const domain = domainOf(item.id);
@@ -4062,7 +4126,7 @@ class HaPlooumFloorplanCard extends LitElement {
         class="toggle ${st.state === 'on' ? 'on' : ''}"
         role="switch"
         aria-checked=${st.state === 'on'}
-        title="Toggle"
+        title=${t('Toggle')}
         @click=${() => this._toggle(item.id)}
       ><span></span></button>`;
     } else if (domain === 'cover' && supportsSetPosition(st)) {
@@ -4071,10 +4135,10 @@ class HaPlooumFloorplanCard extends LitElement {
           @change=${(ev) => this._setCover(st, Number(ev.target.value))} />`;
     } else if (domain === 'cover') {
       control = html`<span class="row-state">${formatState(this.hass, st)}</span>
-        <button class="icon-btn" title="Open" @click=${() => this._call('cover', 'open_cover', item.id)}><ha-icon icon="mdi:arrow-up"></ha-icon></button>
-        <button class="icon-btn" title="Close" @click=${() => this._call('cover', 'close_cover', item.id)}><ha-icon icon="mdi:arrow-down"></ha-icon></button>`;
+        <button class="icon-btn" title=${t('Open')} @click=${() => this._call('cover', 'open_cover', item.id)}><ha-icon icon="mdi:arrow-up"></ha-icon></button>
+        <button class="icon-btn" title=${t('Close')} @click=${() => this._call('cover', 'close_cover', item.id)}><ha-icon icon="mdi:arrow-down"></ha-icon></button>`;
     } else if (RUN_SERVICES[domain]) {
-      control = html`<button class="run" @click=${() => this._call(domain, RUN_SERVICES[domain], item.id)}>Run</button>`;
+      control = html`<button class="run" @click=${() => this._call(domain, RUN_SERVICES[domain], item.id)}>${t('Run')}</button>`;
     } else {
       control = html`<span class="row-state">${formatState(this.hass, st)}</span>`;
     }
@@ -4086,7 +4150,7 @@ class HaPlooumFloorplanCard extends LitElement {
         ${control}
       </div>
       ${domain === 'camera' && (!unavailable || this._previewUrl(item))
-        ? html`<button class="row-cam" title="Open the live view" style="aspect-ratio: ${this._aspects[item.id] || 16 / 9};"
+        ? html`<button class="row-cam" title=${t('Open the live view')} style="aspect-ratio: ${this._aspects[item.id] || 16 / 9};"
             @click=${() => this._moreInfo(item.id)}>${this._previewShown(item) ? html`<div class="screen-inner">${this._previewContent(item)}</div>` : this._cameraImage(st, false)}</button>`
         : nothing}`;
   }
@@ -4154,12 +4218,12 @@ class HaPlooumFloorplanCard extends LitElement {
     // Drawn now: on its way to `target` after a jump (a tap on a camera, the home button…).
     const orbit = this._shownOrbit(target);
     const a = toRad(orbit.az);
-    const t = toRad(orbit.tilt);
+    const tl = toRad(orbit.tilt);
     const d = orbit.dist / U3;
     const eye = [
-      orbit.target[0] + Math.sin(t) * Math.sin(a) * d,
-      orbit.target[1] + Math.sin(t) * Math.cos(a) * d,
-      orbit.target[2] + Math.cos(t) * d,
+      orbit.target[0] + Math.sin(tl) * Math.sin(a) * d,
+      orbit.target[1] + Math.sin(tl) * Math.cos(a) * d,
+      orbit.target[2] + Math.cos(tl) * d,
     ];
     const mode = this.config.screen_mode || 'world';
     const dark = !!(this.hass.themes && this.hass.themes.darkMode);
@@ -4186,18 +4250,18 @@ class HaPlooumFloorplanCard extends LitElement {
         @contextmenu=${(ev) => ev.preventDefault()}
       >
         <canvas class="gl3d"></canvas>
-        ${this._glFailed ? html`<div class="gl-error">The 3D view needs WebGL, which this browser doesn't provide.</div>` : nothing}
+        ${this._glFailed ? html`<div class="gl-error">${t("The 3D view needs WebGL, which this browser doesn't provide.")}</div>` : nothing}
         ${focused ? this._renderFocusScreen(focused, orbit, vp) : nothing}
         ${jars.length && !focused ? this._renderJars(jars, orbit, vp) : nothing}
         ${boards.length ? this._renderBillboards(boards) : nothing}
         ${this._renderCameraBar()}
         ${this._renderSetupBadge()}
         <div class="tools">
-          <button class="tool" title="Zoom in" @click=${() => this._zoom3d(1 / 1.3)}><ha-icon icon="mdi:plus"></ha-icon></button>
-          <button class="tool" title="Zoom out" @click=${() => this._zoom3d(1.3)}><ha-icon icon="mdi:minus"></ha-icon></button>
-          <button class="tool" title="Whole home (Escape)" @click=${this._resetView}><ha-icon icon="mdi:home-outline"></ha-icon></button>
+          <button class="tool" title=${t('Zoom in')} @click=${() => this._zoom3d(1 / 1.3)}><ha-icon icon="mdi:plus"></ha-icon></button>
+          <button class="tool" title=${t('Zoom out')} @click=${() => this._zoom3d(1.3)}><ha-icon icon="mdi:minus"></ha-icon></button>
+          <button class="tool" title=${t('Whole home (Escape)')} @click=${this._resetView}><ha-icon icon="mdi:home-outline"></ha-icon></button>
         </div>
-        ${this._focus ? html`<div class="hint3d">Tap the screen again for the camera's details</div>` : nothing}
+        ${this._focus ? html`<div class="hint3d">${t("Tap the screen again for the camera's details")}</div>` : nothing}
         <div class="icon-probe">${[...this._iconPaths].filter(([, p]) => !p).map(([icon]) => html`<ha-icon .icon=${icon} data-icon=${icon}></ha-icon>`)}</div>
       </div>
     `;
@@ -4362,7 +4426,7 @@ class HaPlooumFloorplanCard extends LitElement {
     const st = item.st;
     if (!st || !this._previewState(item)) return null;
     if (isUnavailable(st)) return formatState(this.hass, st);
-    return this._camFaults[item.id] ? 'No picture' : null;
+    return this._camFaults[item.id] ? t('No picture') : null;
   }
 
   // Latest snapshot of a camera loaded for the 3D scene ({ url, img, aspect }), or null until one
@@ -4477,11 +4541,11 @@ class HaPlooumFloorplanCard extends LitElement {
   _previewAge(item) {
     const st = this._previewState(item);
     const at = st && new Date(st.state);
-    if (!at || isNaN(at)) return 'Last picture';
+    if (!at || isNaN(at)) return t('Last picture');
     const lang = (this.hass.locale && this.hass.locale.language) || undefined;
     const old = Date.now() - at.getTime() > 86400000;
     const when = old ? at.toLocaleString(lang, { dateStyle: 'short', timeStyle: 'short' }) : at.toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' });
-    return `Picture of ${when}`;
+    return t('Picture of {when}', { when });
   }
 
   // Picture a camera with a preview (`preview_entity`) projects: its preview, reloaded only when it
@@ -4982,7 +5046,7 @@ class HaPlooumFloorplanCard extends LitElement {
     let message = '';
     if (!st) {
       icon = 'mdi:help-circle-outline';
-      message = `${item.id}: entity not found`;
+      message = t('{id}: entity not found', { id: item.id });
     } else if (isUnavailable(st)) {
       icon = 'mdi:cctv-off';
       message = formatState(this.hass, st);
@@ -4997,7 +5061,7 @@ class HaPlooumFloorplanCard extends LitElement {
     const moved = this._cameraMoved(item);
     // Until its first snapshot (a real camera's takes seconds), the camera's preview stands in for it.
     const shown = preview || (icon ? null : snap || this._previewPicture(item));
-    const key = `screen:${item.id}:${shown ? shown.url : ''}:${name}:${message}:${note}:${icon}:${!!path}:${h}:${moved}`;
+    const key = `screen:${item.id}:${shown ? shown.url : ''}:${name}:${message}:${note}:${icon}:${!!path}:${h}:${moved}:${LANG}`;
     const source = () => {
       const [c, ctx] = canvas2d(w, h);
       const round = (x, y, rw, rh, r) => {
@@ -5040,7 +5104,7 @@ class HaPlooumFloorplanCard extends LitElement {
         ctx.fillText(text, border + 18, border + 8 + 17);
       } else if (moved) {
         ctx.font = `22px ${colors.font}`;
-        const text = fitText(ctx, MOVED_MESSAGE, iw - 36);
+        const text = fitText(ctx, t(MOVED_MESSAGE), iw - 36);
         round(border + 8, border + 8, ctx.measureText(text).width + 20, 34, 6);
         ctx.fillStyle = colors.warning;
         ctx.fill();
@@ -5195,7 +5259,7 @@ class HaPlooumFloorplanCard extends LitElement {
     const st = item.st;
     let content;
     if (!st) {
-      content = html`<div class="screen-msg"><ha-icon icon="mdi:help-circle-outline"></ha-icon><span>${item.id}: entity not found</span></div>`;
+      content = html`<div class="screen-msg"><ha-icon icon="mdi:help-circle-outline"></ha-icon><span>${t('{id}: entity not found', { id: item.id })}</span></div>`;
     } else if (isUnavailable(st)) {
       content = this._previewContent(item) || html`<div class="screen-msg"><ha-icon icon="mdi:cctv-off"></ha-icon><span>${formatState(this.hass, st)}</span></div>`;
     } else {
@@ -5203,7 +5267,7 @@ class HaPlooumFloorplanCard extends LitElement {
     }
     return html`<div class="screen-inner">
       ${content}<div class="screen-name">${this._cameraName(item)}</div>
-      ${this._cameraMoved(item) ? html`<div class="screen-warn">${MOVED_MESSAGE}</div>` : nothing}
+      ${this._cameraMoved(item) ? html`<div class="screen-warn">${t(MOVED_MESSAGE)}</div>` : nothing}
     </div>`;
   }
 
