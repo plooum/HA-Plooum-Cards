@@ -3,6 +3,57 @@ import { LitElement, html, css } from "lit";
 const CARD_VERSION = '1.0.0';
 
 /* ==========================================================================
+   LANGUAGES: English, French when Home Assistant's language is French
+   ========================================================================== */
+
+// English text -> French. A missing key shows the English text.
+const FR = {
+  'Icon': 'Icône',
+  'Action type': "Type d'action",
+  'No action': 'Aucune action',
+  'Press Button (Button / Switch)': 'Appuyer (bouton / interrupteur)',
+  'Toggle Entity': "Basculer l'entité",
+  'Execute a Script': 'Exécuter un script',
+  'Navigate': 'Naviguer',
+  'Entity': 'Entité',
+  'Script to execute': 'Script à exécuter',
+  'Navigation path': 'Chemin de navigation',
+  'Global Settings': 'Réglages généraux',
+  'Theme': 'Thème',
+  'Round (Default)': 'Rond (par défaut)',
+  'Square': 'Carré',
+  'Minimalist (Transparent)': 'Minimaliste (transparent)',
+  'Card alignment': 'Alignement de la carte',
+  'Left': 'Gauche',
+  'Center': 'Centre',
+  'Right': 'Droite',
+  'Total card size': 'Taille totale de la carte',
+  'Icons size': 'Taille des icônes',
+  'Card padding': 'Marge intérieure de la carte',
+  'Background color (Round/Square)': 'Couleur de fond (rond / carré)',
+  'Icons color': 'Couleur des icônes',
+  'Buttons Configuration': 'Configuration des boutons',
+  '⬆️ Up Button': '⬆️ Bouton haut',
+  '⬅️ Left Button': '⬅️ Bouton gauche',
+  '⏺️ Center Button': '⏺️ Bouton central',
+  '➡️ Right Button': '➡️ Bouton droit',
+  '⬇️ Down Button': '⬇️ Bouton bas',
+};
+
+let LANG = 'en';
+
+/** Follow Home Assistant's language (the user's profile setting). */
+function setLanguage(hass) {
+  const lang = (hass && ((hass.locale && hass.locale.language) || hass.language)) || 'en';
+  LANG = lang.toLowerCase().startsWith('fr') ? 'fr' : 'en';
+}
+
+function t(text, vars = {}) {
+  const out = (LANG === 'fr' && FR[text]) || text;
+  return out.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
+}
+
+/* ==========================================================================
    MAIN CARD : ha-plooum-dpad-card
    ========================================================================== */
 class HaPlooumDpadCard extends LitElement {
@@ -279,27 +330,27 @@ class HaPlooumDpadCardEditor extends LitElement {
         <h4>${labelTitle}</h4>
         
         <ha-icon-picker
-          .label=${"Icon"}
+          .label=${t("Icon")}
           .hass=${this.hass}
           .value=${this._config[iconKey] || ""}
           @value-changed=${(e) => this._valueChanged(e, iconKey)}
         ></ha-icon-picker>
 
         <div class="input-field" style="margin-top: 8px;">
-          <label>Action type</label>
+          <label>${t('Action type')}</label>
           <select .value=${actionType} @change=${(e) => this._valueChanged(e, typeKey)}>
-            <option value="none">No action</option>
-            <option value="press">Press Button (Button / Switch)</option>
-            <option value="toggle">Toggle Entity</option>
-            <option value="execute_script">Execute a Script</option>
-            <option value="navigate">Navigate</option>
+            <option value="none">${t('No action')}</option>
+            <option value="press">${t('Press Button (Button / Switch)')}</option>
+            <option value="toggle">${t('Toggle Entity')}</option>
+            <option value="execute_script">${t('Execute a Script')}</option>
+            <option value="navigate">${t('Navigate')}</option>
           </select>
         </div>
 
         ${(actionType === "toggle" || actionType === "press") ? html`
           <ha-entity-picker
             style="margin-top: 8px;"
-            .label=${"Entity"}
+            .label=${t("Entity")}
             .hass=${this.hass}
             .value=${this._config[entityKey] || ""}
             @value-changed=${(e) => this._valueChanged(e, entityKey)}
@@ -310,7 +361,7 @@ class HaPlooumDpadCardEditor extends LitElement {
         ${actionType === "execute_script" ? html`
           <ha-entity-picker
             style="margin-top: 8px;"
-            .label=${"Script to execute"}
+            .label=${t("Script to execute")}
             .hass=${this.hass}
             .value=${this._config[scriptKey] || ""}
             .includeDomains=${["script"]}
@@ -321,7 +372,7 @@ class HaPlooumDpadCardEditor extends LitElement {
 
         ${actionType === "navigate" ? html`
           <div class="input-field" style="margin-top: 8px;">
-            <label>Navigation path</label>
+            <label>${t('Navigation path')}</label>
             <input type="text" placeholder="/lovelace/home" .value=${this._config[pathKey] || ""} @input=${(e) => this._valueChanged(e, pathKey)} />
           </div>
         ` : ""}
@@ -331,56 +382,57 @@ class HaPlooumDpadCardEditor extends LitElement {
 
   render() {
     if (!this.hass || !this._config) return html``;
+    setLanguage(this.hass);
 
     return html`
       <div class="card-config">
-        <h3>Global Settings</h3>
-        
+        <h3>${t('Global Settings')}</h3>
+
         <div class="input-field">
-          <label>Theme</label>
+          <label>${t('Theme')}</label>
           <select .value=${this._config.theme || "round"} @change=${(e) => this._valueChanged(e, "theme")}>
-            <option value="round">Round (Default)</option>
-            <option value="square">Square</option>
-            <option value="minimal">Minimalist (Transparent)</option>
+            <option value="round">${t('Round (Default)')}</option>
+            <option value="square">${t('Square')}</option>
+            <option value="minimal">${t('Minimalist (Transparent)')}</option>
           </select>
         </div>
 
         <div class="input-field">
-          <label>Card alignment</label>
+          <label>${t('Card alignment')}</label>
           <select .value=${this._config.card_alignment || "center"} @change=${(e) => this._valueChanged(e, "card_alignment")}>
-            <option value="left">Left</option>
-            <option value="center">Center</option>
-            <option value="right">Right</option>
+            <option value="left">${t('Left')}</option>
+            <option value="center">${t('Center')}</option>
+            <option value="right">${t('Right')}</option>
           </select>
         </div>
 
         <div style="display: flex; gap: 8px; margin-top: 8px;">
           <div class="input-field" style="flex: 1;">
-            <label>Total card size</label>
+            <label>${t('Total card size')}</label>
             <input type="text" placeholder="200px" .value=${this._config.card_size || "200px"} @input=${(e) => this._valueChanged(e, "card_size")} />
           </div>
           <div class="input-field" style="flex: 1;">
-            <label>Icons size</label>
+            <label>${t('Icons size')}</label>
             <input type="text" placeholder="44px" .value=${this._config.icon_size || "44px"} @input=${(e) => this._valueChanged(e, "icon_size")} />
           </div>
         </div>
 
         <div class="input-field">
-          <label>Card padding</label>
+          <label>${t('Card padding')}</label>
           <input type="text" placeholder="0" .value=${this._config.card_padding !== undefined ? this._config.card_padding : "0"} @input=${(e) => this._valueChanged(e, "card_padding")} />
         </div>
 
-        ${this._renderColorPicker("Background color (Round/Square)", "bg_color", "rgba(0, 0, 0, 0.3)")}
-        ${this._renderColorPicker("Icons color", "icon_color", "#ffffff")}
+        ${this._renderColorPicker(t("Background color (Round/Square)"), "bg_color", "rgba(0, 0, 0, 0.3)")}
+        ${this._renderColorPicker(t("Icons color"), "icon_color", "#ffffff")}
 
         <hr />
-        <h3>Buttons Configuration</h3>
-        
-        ${this._renderButtonSection("up", "⬆️ Up Button")}
-        ${this._renderButtonSection("left", "⬅️ Left Button")}
-        ${this._renderButtonSection("center", "⏺️ Center Button")}
-        ${this._renderButtonSection("right", "➡️ Right Button")}
-        ${this._renderButtonSection("down", "⬇️ Down Button")}
+        <h3>${t('Buttons Configuration')}</h3>
+
+        ${this._renderButtonSection("up", t("⬆️ Up Button"))}
+        ${this._renderButtonSection("left", t("⬅️ Left Button"))}
+        ${this._renderButtonSection("center", t("⏺️ Center Button"))}
+        ${this._renderButtonSection("right", t("➡️ Right Button"))}
+        ${this._renderButtonSection("down", t("⬇️ Down Button"))}
       </div>
     `;
   }

@@ -22,6 +22,10 @@ Any card can go in a group, a Plooum card or one of Home Assistant's. Inside the
 
 The glass color is, in this order: the group's `glass_color`, the theme's `plooum-group-color` variable, or black. The blur needs something behind it to blur: a background image or gradient on the view (or in the theme).
 
+## Language
+
+The card and its editor speak French when your Home Assistant profile's language is French, English otherwise. The cards inside the group follow their own translations.
+
 ## Configuration Parameters
 
 | Parameter | Type | Default | Description |

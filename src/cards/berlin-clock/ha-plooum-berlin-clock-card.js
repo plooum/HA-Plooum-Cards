@@ -2,13 +2,43 @@ import { LitElement, html, css, nothing } from "lit";
 
 const CARD_VERSION = '1.0.0';
 
-const COLOR_OPTIONS = [
-  { value: 'classic', label: 'Classic (red / yellow)' },
-  { value: 'theme', label: 'Theme colors' },
+/* ==========================================================================
+   LANGUAGES: English, French when Home Assistant's language is French
+   ========================================================================== */
+
+// English text -> French. A missing key shows the English text.
+const FR = {
+  'Classic (red / yellow)': 'Classique (rouge / jaune)',
+  'Theme colors': 'Couleurs du thème',
+  'Local (browser)': 'Locale (navigateur)',
+  'Server (Home Assistant)': 'Serveur (Home Assistant)',
+  'Title': 'Titre',
+  'Colors': 'Couleurs',
+  'Show the time in digits': "Afficher l'heure en chiffres",
+  'Time zone': 'Fuseau horaire',
+  'Hours on the two top rows (5 h and 1 h), minutes on the two bottom rows (5 min and 1 min).': 'Les heures sur les deux rangées du haut (5 h et 1 h), les minutes sur les deux rangées du bas (5 min et 1 min).',
+};
+
+let LANG = 'en';
+
+/** Follow Home Assistant's language (the user's profile setting). */
+function setLanguage(hass) {
+  const lang = (hass && ((hass.locale && hass.locale.language) || hass.language)) || 'en';
+  LANG = lang.toLowerCase().startsWith('fr') ? 'fr' : 'en';
+}
+
+function t(text, vars = {}) {
+  const out = (LANG === 'fr' && FR[text]) || text;
+  return out.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
+}
+
+const colorOptions = () => [
+  { value: 'classic', label: t('Classic (red / yellow)') },
+  { value: 'theme', label: t('Theme colors') },
 ];
-const TIME_ZONE_OPTIONS = [
-  { value: 'local', label: 'Local (browser)' },
-  { value: 'server', label: 'Server (Home Assistant)' },
+const timeZoneOptions = () => [
+  { value: 'local', label: t('Local (browser)') },
+  { value: 'server', label: t('Server (Home Assistant)') },
 ];
 
 /* ==========================================================================
@@ -195,11 +225,11 @@ class HaPlooumBerlinClockCard extends LitElement {
 /* ==========================================================================
    EDITOR : ha-plooum-berlin-clock-card-editor
    ========================================================================== */
-const SCHEMA = [
+const schema = () => [
   { name: 'title', selector: { text: {} } },
-  { name: 'colors', selector: { select: { mode: 'dropdown', options: COLOR_OPTIONS } } },
+  { name: 'colors', selector: { select: { mode: 'dropdown', options: colorOptions() } } },
   { name: 'show_time', selector: { boolean: {} } },
-  { name: 'time_zone', selector: { select: { mode: 'dropdown', options: TIME_ZONE_OPTIONS } } },
+  { name: 'time_zone', selector: { select: { mode: 'dropdown', options: timeZoneOptions() } } },
 ];
 const LABELS = {
   title: 'Title',
@@ -235,17 +265,18 @@ class HaPlooumBerlinClockCardEditor extends LitElement {
 
   render() {
     if (!this.hass || !this._config) return nothing;
+    setLanguage(this.hass);
     const data = { colors: 'classic', show_time: false, time_zone: 'local', ...this._config };
     return html`
       <div class="editor">
         <ha-form
           .hass=${this.hass}
           .data=${data}
-          .schema=${SCHEMA}
-          .computeLabel=${(s) => LABELS[s.name] || s.name}
+          .schema=${schema()}
+          .computeLabel=${(s) => (LABELS[s.name] ? t(LABELS[s.name]) : s.name)}
           @value-changed=${this._valueChanged}
         ></ha-form>
-        <div class="hint">Hours on the two top rows (5 h and 1 h), minutes on the two bottom rows (5 min and 1 min).</div>
+        <div class="hint">${t('Hours on the two top rows (5 h and 1 h), minutes on the two bottom rows (5 min and 1 min).')}</div>
       </div>
     `;
   }
