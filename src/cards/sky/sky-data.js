@@ -1187,3 +1187,19 @@ export const METEOR_SHOWERS = [
   ['Geminids', 262.2, 150],
   ['Ursids', 270.7, 10],
 ];
+
+// CONSTELLATION_NAMES_FR: the French name of each entry of CONSTELLATION_NAMES, same order.
+export const CONSTELLATION_NAMES_FR = [
+  'Andromède', 'Machine pneumatique', 'Oiseau de paradis', 'Verseau', 'Aigle', 'Autel', 'Bélier', 'Cocher',
+  'Bouvier', 'Burin', 'Girafe', 'Cancer', 'Chiens de chasse', 'Grand Chien', 'Petit Chien', 'Capricorne',
+  'Carène', 'Cassiopée', 'Centaure', 'Céphée', 'Baleine', 'Caméléon', 'Compas', 'Colombe',
+  'Chevelure de Bérénice', 'Couronne australe', 'Couronne boréale', 'Corbeau', 'Coupe', 'Croix du Sud', 'Cygne', 'Dauphin',
+  'Dorade', 'Dragon', 'Petit Cheval', 'Éridan', 'Fourneau', 'Gémeaux', 'Grue', 'Hercule',
+  'Horloge', 'Hydre', 'Hydre mâle', 'Indien', 'Lézard', 'Lion', 'Petit Lion', 'Lièvre',
+  'Balance', 'Loup', 'Lynx', 'Lyre', 'Table', 'Microscope', 'Licorne', 'Mouche',
+  'Règle', 'Octant', 'Ophiuchus', 'Orion', 'Paon', 'Pégase', 'Persée', 'Phénix',
+  'Peintre', 'Poissons', 'Poisson austral', 'Poupe', 'Boussole', 'Réticule', 'Flèche', 'Sagittaire',
+  'Scorpion', 'Sculpteur', 'Écu de Sobieski', 'Serpent', 'Serpent', 'Sextant', 'Taureau', 'Télescope',
+  'Triangle', 'Triangle austral', 'Toucan', 'Grande Ourse', 'Petite Ourse', 'Voiles', 'Vierge', 'Poisson volant',
+  'Petit Renard',
+];

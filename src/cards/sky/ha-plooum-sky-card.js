@@ -1,6 +1,6 @@
 import { LitElement, html, css, nothing, svg } from "lit";
 import * as Astronomy from "astronomy-engine";
-import { STARS, CONSTELLATION_LINES, CONSTELLATION_NAMES, METEOR_SHOWERS } from "./sky-data.js";
+import { STARS, CONSTELLATION_LINES, CONSTELLATION_NAMES, CONSTELLATION_NAMES_FR, METEOR_SHOWERS } from "./sky-data.js";
 
 const CARD_VERSION = '1.1.0';
 
@@ -10,6 +10,87 @@ const SUPERMOON_KM = 361500;
 const TIME_CONTROL_OPTIONS = [
   { value: 'rotate', label: 'Rotate (drag the sky sideways)' },
 ];
+
+/* ==========================================================================
+   LANGUAGES: English, French when Home Assistant's language is French
+   ========================================================================== */
+
+// English text -> French. A missing key shows the English text.
+const FR = {
+  // sky bodies
+  'Moon': 'Lune',
+  'Mercury': 'Mercure',
+  'Venus': 'Vénus',
+  'Mars': 'Mars',
+  'Jupiter': 'Jupiter',
+  'Saturn': 'Saturne',
+  // cardinal points
+  'N': 'N',
+  'E': 'E',
+  'S': 'S',
+  'W': 'O',
+  // next event banner
+  'Total solar eclipse': 'Éclipse solaire totale',
+  'Annular solar eclipse': 'Éclipse solaire annulaire',
+  'Partial solar eclipse': 'Éclipse solaire partielle',
+  'Hybrid solar eclipse': 'Éclipse solaire hybride',
+  'Total lunar eclipse': 'Éclipse lunaire totale',
+  'Partial lunar eclipse': 'Éclipse lunaire partielle',
+  '{label} ({pct} %)': '{label} ({pct} %)',
+  'Supermoon': 'Super Lune',
+  'Full Moon': 'Pleine Lune',
+  'March equinox': 'Équinoxe de mars',
+  'June solstice': 'Solstice de juin',
+  'September equinox': 'Équinoxe de septembre',
+  'December solstice': 'Solstice de décembre',
+  '{shower} meteor shower': 'Pluie de météores : {shower}',
+  'Quadrantids': 'Quadrantides',
+  'Lyrids': 'Lyrides',
+  'Eta Aquariids': 'Êta Aquarides',
+  'Perseids': 'Perséides',
+  'Orionids': 'Orionides',
+  'Leonids': 'Léonides',
+  'Geminids': 'Géminides',
+  'Ursids': 'Ursides',
+  'Moon {moon} %': 'Lune {moon} %',
+  '{body} at opposition': '{body} en opposition',
+  '{a}–{b} conjunction ({sep}°)': 'Conjonction {a}–{b} ({sep}°)',
+  'in {text}': 'dans {text}',
+  '{text} ago': 'il y a {text}',
+  '{n} days': '{n} jours',
+  // editor
+  'Rotate (drag the sky sideways)': 'Rotation (faire glisser le ciel sur le côté)',
+  'Title': 'Titre',
+  'Location': 'Position',
+  'Time control': 'Contrôle du temps',
+  'Show the constellations': 'Afficher les constellations',
+  'Show the next sky event': "Afficher le prochain événement du ciel",
+  'Use the home location': 'Utiliser la position de la maison',
+  'The card uses the Home Assistant location until you pick another one on the map.': "La carte utilise la position de Home Assistant tant que vous n'en choisissez pas une autre sur la carte.",
+  'Drag the sky sideways to move the time by up to 6 hours, double-tap to come back to now.': "Faites glisser le ciel sur le côté pour décaler l'heure jusqu'à 6 heures, double-touchez pour revenir à maintenant.",
+};
+
+let LANG = 'en';
+
+/** Follow Home Assistant's language (the user's profile setting). */
+function setLanguage(hass) {
+  const lang = (hass && ((hass.locale && hass.locale.language) || hass.language)) || 'en';
+  LANG = lang.toLowerCase().startsWith('fr') ? 'fr' : 'en';
+}
+
+// Fills the {var}: no translation, the English text.
+function fmt(text, vars = {}) {
+  return text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
+}
+
+function t(text, vars = {}) {
+  return fmt((LANG === 'fr' && FR[text]) || text, vars);
+}
+
+// An event: its English text (what the tests and the cache read) and what to translate it from.
+function evt(key, vars) {
+  return { name: fmt(key, vars), tr: [key, vars] };
+}
 
 // Dome geometry, in viewBox units: the horizon is a circle of radius R around the zenith.
 const SIZE = 400;
@@ -62,8 +143,8 @@ function relativeTime(diff) {
   let text;
   if (min < 60) text = `${min} min`;
   else if (min < 48 * 60) text = `${Math.round(min / 60)} h`;
-  else text = `${Math.round(min / 1440)} days`;
-  return diff >= 0 ? `in ${text}` : `${text} ago`;
+  else text = t('{n} days', { n: Math.round(min / 1440) });
+  return diff >= 0 ? t('in {text}', { text }) : t('{text} ago', { text });
 }
 
 /* ==========================================================================
@@ -148,7 +229,7 @@ class HaPlooumSkyCard extends LitElement {
       }
       sky.constellations = {
         lines,
-        names: CONSTELLATION_NAMES.map(([name, ra, dec]) => ({ name, ...fromJ2000(ra, dec) })),
+        names: CONSTELLATION_NAMES.map(([name, ra, dec], i) => ({ name, fr: CONSTELLATION_NAMES_FR[i], ...fromJ2000(ra, dec) })),
       };
     }
     return sky;
@@ -161,8 +242,8 @@ class HaPlooumSkyCard extends LitElement {
     const t0 = Astronomy.MakeTime(start);
     const t1 = Astronomy.MakeTime(end);
     const events = [];
-    const add = (type, time, name, details) => {
-      if (time && time.ut >= t0.ut && time.ut <= t1.ut) events.push({ type, name, date: time.date, ...details });
+    const add = (type, time, e, details) => {
+      if (time && time.ut >= t0.ut && time.ut <= t1.ut) events.push({ type, ...e, date: time.date, ...details });
     };
 
     // Solar eclipses seen from the place, with the Sun up at the peak.
@@ -172,7 +253,7 @@ class HaPlooumSkyCard extends LitElement {
         const kind = sol.kind;
         const label = `${kind[0].toUpperCase()}${kind.slice(1)} solar eclipse`;
         const obscuration = sol.obscuration;
-        add('solar_eclipse', sol.peak.time, kind === 'partial' ? `${label} (${Math.round(obscuration * 100)} %)` : label, { kind, obscuration });
+        add('solar_eclipse', sol.peak.time, kind === 'partial' ? evt('{label} ({pct} %)', { label, pct: Math.round(obscuration * 100) }) : evt(label), { kind, obscuration });
       }
       sol = Astronomy.NextLocalSolarEclipse(sol.peak.time, observer);
     }
@@ -183,7 +264,7 @@ class HaPlooumSkyCard extends LitElement {
       if (lun.kind !== 'penumbral') {
         const eq = Astronomy.Equator('Moon', lun.peak, observer, true, true);
         if (Astronomy.Horizon(lun.peak, observer, eq.ra, eq.dec, 'normal').altitude > 0) {
-          add('lunar_eclipse', lun.peak, `${lun.kind[0].toUpperCase()}${lun.kind.slice(1)} lunar eclipse`, { kind: lun.kind });
+          add('lunar_eclipse', lun.peak, evt(`${lun.kind[0].toUpperCase()}${lun.kind.slice(1)} lunar eclipse`), { kind: lun.kind });
         }
       }
       lun = Astronomy.NextLunarEclipse(lun.peak);
@@ -195,7 +276,7 @@ class HaPlooumSkyCard extends LitElement {
       if (q.quarter === 2) {
         const distance = Astronomy.GeoVector('Moon', q.time, false).Length() * Astronomy.KM_PER_AU;
         const supermoon = distance < SUPERMOON_KM;
-        add('full_moon', q.time, supermoon ? 'Supermoon' : 'Full Moon', { supermoon, distance });
+        add('full_moon', q.time, evt(supermoon ? 'Supermoon' : 'Full Moon'), { supermoon, distance });
       }
       q = Astronomy.NextMoonQuarter(q);
     }
@@ -203,10 +284,10 @@ class HaPlooumSkyCard extends LitElement {
     // Equinoxes and solstices.
     for (let year = t0.date.getUTCFullYear(); year <= t1.date.getUTCFullYear(); year++) {
       const s = Astronomy.Seasons(year);
-      add('equinox', s.mar_equinox, 'March equinox', {});
-      add('solstice', s.jun_solstice, 'June solstice', {});
-      add('equinox', s.sep_equinox, 'September equinox', {});
-      add('solstice', s.dec_solstice, 'December solstice', {});
+      add('equinox', s.mar_equinox, evt('March equinox'), {});
+      add('solstice', s.jun_solstice, evt('June solstice'), {});
+      add('equinox', s.sep_equinox, evt('September equinox'), {});
+      add('solstice', s.dec_solstice, evt('December solstice'), {});
     }
 
     // Meteor showers, at the peak of the table.
@@ -216,7 +297,7 @@ class HaPlooumSkyCard extends LitElement {
       while (t && t.ut <= t1.ut) {
         if (t.ut >= t0.ut) {
           const moon = Math.round(Astronomy.Illumination('Moon', t).phase_fraction * 100);
-          add('meteor_shower', t, `${shower} meteor shower`, { zhr, moon });
+          add('meteor_shower', t, evt('{shower} meteor shower', { shower }), { zhr, moon });
         }
         t = Astronomy.SearchSunLongitude(solarLon, t.AddDays(1), 366);
       }
@@ -226,7 +307,7 @@ class HaPlooumSkyCard extends LitElement {
     for (const body of ['Mars', 'Jupiter', 'Saturn']) {
       let t = Astronomy.SearchRelativeLongitude(body, 0, t0.AddDays(-30));
       while (t && t.ut <= t1.ut) {
-        add('opposition', t, `${body} at opposition`, { body });
+        add('opposition', t, evt('{body} at opposition', { body }), { body });
         t = Astronomy.SearchRelativeLongitude(body, 0, t.AddDays(1));
       }
     }
@@ -255,7 +336,7 @@ class HaPlooumSkyCard extends LitElement {
             Astronomy.AngleBetween(vec(names[b], best.t), sunVec),
           );
           if (best.sep < 2 && elongation > 15) {
-            add('conjunction', best.t, `${names[a]}–${names[b]} conjunction (${best.sep.toFixed(1)}°)`, { bodies: [names[a], names[b]], separation: best.sep });
+            add('conjunction', best.t, evt('{a}–{b} conjunction ({sep}°)', { a: names[a], b: names[b], sep: best.sep.toFixed(1) }), { bodies: [names[a], names[b]], separation: best.sep });
           }
         }
       }
@@ -308,7 +389,9 @@ class HaPlooumSkyCard extends LitElement {
   // hass changes on every state change in Home Assistant: only redraw the sky when the
   // effective position differs from the one of the last render.
   shouldUpdate(changed) {
-    if (changed.size === 1 && changed.has('hass') && this._lastPos && this.config) {
+    const lang = LANG;
+    setLanguage(this.hass);
+    if (changed.size === 1 && changed.has('hass') && this._lastPos && this.config && lang === LANG) {
       const { lat, lon } = this._position();
       return lat !== this._lastPos.lat || lon !== this._lastPos.lon;
     }
@@ -385,7 +468,7 @@ class HaPlooumSkyCard extends LitElement {
       <circle r=${r + 5} fill="#fff" opacity=${0.12 * opacity + 0.05}></circle>
       <circle r=${r} fill="#2b3040" stroke="#8a90a0" stroke-width="0.6"></circle>
       <path d=${lit} fill="#f6f2dc" transform="rotate(${angle})"></path>
-      <text y=${r + 11} class="label">Moon</text>
+      <text y=${r + 11} class="label">${t('Moon')}</text>
     </g>`;
   }
 
@@ -427,7 +510,7 @@ class HaPlooumSkyCard extends LitElement {
               <g class="names" opacity=${0.7} fill=${nameFill}>
                 ${sky.constellations.names.filter((n) => n.alt > 5).map((n) => {
                   const [x, y] = this._xy(n.alt, n.az);
-                  return svg`<text x=${x} y=${y}>${n.name}</text>`;
+                  return svg`<text x=${x} y=${y}>${LANG === 'fr' ? n.fr : n.name}</text>`;
                 })}
               </g>` : nothing}
               <g class="stars" opacity=${0.85} fill=${starFill}>
@@ -441,7 +524,7 @@ class HaPlooumSkyCard extends LitElement {
               const color = PLANETS.find((d) => d.name === p.name).color;
               return svg`<g class="planet" transform="translate(${x} ${y})">
                 <circle r="3" fill=${color}></circle>
-                <text y="-7" class="label">${p.name}</text>
+                <text y="-7" class="label">${t(p.name)}</text>
               </g>`;
             })}
             ${this._moon(sky, dark)}
@@ -454,10 +537,10 @@ class HaPlooumSkyCard extends LitElement {
             })() : nothing}
           </g>
           <circle cx=${C} cy=${C} r=${R} fill="none" stroke="var(--divider-color, #888)" stroke-width="1.5"></circle>
-          <text class="cardinal" x=${C} y="14">N</text>
-          <text class="cardinal" x="9" y=${C + 5}>E</text>
-          <text class="cardinal" x=${C} y=${SIZE - 5}>S</text>
-          <text class="cardinal" x=${SIZE - 9} y=${C + 5}>W</text>
+          <text class="cardinal" x=${C} y="14">${t('N')}</text>
+          <text class="cardinal" x="9" y=${C + 5}>${t('E')}</text>
+          <text class="cardinal" x=${C} y=${SIZE - 5}>${t('S')}</text>
+          <text class="cardinal" x=${SIZE - 9} y=${C + 5}>${t('W')}</text>
         </svg>
         <div class="info">
           <span class="time">${pad2(when.getHours())}:${pad2(when.getMinutes())}</span>
@@ -485,9 +568,11 @@ class HaPlooumSkyCard extends LitElement {
     if (!ev) return nothing;
     const diff = ev.date.getTime() - this._now.getTime();
     const reachable = Math.abs(diff) <= EVENT_WINDOW_MIN * 60000;
-    const date = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(ev.date);
-    const parts = [ev.name, date, relativeTime(diff)];
-    if (ev.type === 'meteor_shower') parts.push(`Moon ${ev.moon} %`);
+    const [key, vars = {}] = ev.tr;
+    const name = t(key, Object.fromEntries(Object.entries(vars).map(([k, v]) => [k, typeof v === 'string' ? t(v) : v])));
+    const date = new Intl.DateTimeFormat(this.hass?.locale?.language, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(ev.date);
+    const parts = [name, date, relativeTime(diff)];
+    if (ev.type === 'meteor_shower') parts.push(t('Moon {moon} %', { moon: ev.moon }));
     return html`<div class="event ${reachable ? 'reachable' : ''}" @click=${() => this._goToEvent(ev)}>${parts.join(' · ')}</div>`;
   }
 
@@ -573,10 +658,10 @@ class HaPlooumSkyCard extends LitElement {
 /* ==========================================================================
    EDITOR : ha-plooum-sky-card-editor
    ========================================================================== */
-const SCHEMA = [
+const schema = () => [
   { name: 'title', selector: { text: {} } },
   { name: 'location', selector: { location: { radius: false } } },
-  { name: 'time_control', selector: { select: { mode: 'dropdown', options: TIME_CONTROL_OPTIONS } } },
+  { name: 'time_control', selector: { select: { mode: 'dropdown', options: TIME_CONTROL_OPTIONS.map((o) => ({ ...o, label: t(o.label) })) } } },
   { name: 'show_constellations', selector: { boolean: {} } },
   { name: 'show_next_event', selector: { boolean: {} } },
 ];
@@ -637,6 +722,7 @@ class HaPlooumSkyCardEditor extends LitElement {
 
   render() {
     if (!this.hass || !this._config) return nothing;
+    setLanguage(this.hass);
     const { latitude, longitude, ...rest } = this._config;
     const chosen = latitude !== undefined || longitude !== undefined;
     const home = this.hass.config || {};
@@ -652,12 +738,12 @@ class HaPlooumSkyCardEditor extends LitElement {
         <ha-form
           .hass=${this.hass}
           .data=${data}
-          .schema=${SCHEMA}
-          .computeLabel=${(s) => LABELS[s.name] || s.name}
+          .schema=${schema()}
+          .computeLabel=${(s) => t(LABELS[s.name] || s.name)}
           @value-changed=${this._valueChanged}
         ></ha-form>
-        ${chosen ? html`<ha-button class="home" @click=${this._useHome}>Use the home location</ha-button>` : nothing}
-        <div class="hint">The card uses the Home Assistant location until you pick another one on the map. Drag the sky sideways to move the time by up to 6 hours, double-tap to come back to now.</div>
+        ${chosen ? html`<ha-button class="home" @click=${this._useHome}>${t('Use the home location')}</ha-button>` : nothing}
+        <div class="hint">${t('The card uses the Home Assistant location until you pick another one on the map.')} ${t('Drag the sky sideways to move the time by up to 6 hours, double-tap to come back to now.')}</div>
       </div>
     `;
   }

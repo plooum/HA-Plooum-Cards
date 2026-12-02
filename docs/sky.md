@@ -53,3 +53,7 @@ latitude: -33.87
 longitude: 151.21
 show_constellations: false
 ```
+
+## Language
+
+The card and its visual editor speak French when your Home Assistant profile's language is French, English otherwise. In French the constellations, planets, meteor showers and events take their usual French names (Grande Ourse, Perséides, Éclipse solaire partielle…), and the west cardinal point reads O.

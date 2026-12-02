@@ -144,6 +144,20 @@
       ]
     },
     {
+      "name": "sky: French",
+      "path": "/plooum-test/sky",
+      "steps": [
+        { "js": "S.cards = await T.card.rendered('ha-plooum-sky-card', 2); S.c = S.cards[0]; S.C = customElements.get('ha-plooum-sky-card'); S.peak = S.C.eventsBetween(new Date('2026-08-01T00:00:00Z'), new Date('2026-09-30T00:00:00Z'), 48.86, 2.35).find((e) => e.name === 'Perseids meteor shower').date; S.fr = { ...T.hass(), locale: { ...T.hass().locale, language: 'fr' } }; S.c.hass = S.fr; S.c._now = new Date(S.peak.getTime() - 3 * 3600000); await S.c.updateComplete;" },
+        { "assert": "S.c.shadowRoot.querySelector('.event').textContent.includes('Pluie de météores : Perséides') && S.c.shadowRoot.querySelector('.event').textContent.includes('dans')", "msg": "the next event banner in French", "show": "S.c.shadowRoot.querySelector('.event').textContent" },
+        { "assert": "[...S.c.shadowRoot.querySelectorAll('.names text')].some((n) => n.textContent === 'Cassiopée') && [...S.c.shadowRoot.querySelectorAll('.cardinal')].map((n) => n.textContent).join('') === 'NESO'", "msg": "constellation names and cardinal points in French", "show": "[...S.c.shadowRoot.querySelectorAll('.names text')].map((n) => n.textContent).join()" },
+        { "js": "S.ed = await customElements.get('ha-plooum-sky-card').getConfigElement(); S.ed.hass = S.fr; S.ed.setConfig(S.c.config); S.c.parentNode.append(S.ed); await S.ed.updateComplete;" },
+        { "assert": "(() => { const f = S.ed.shadowRoot.querySelector('ha-form'); return f.computeLabel({ name: 'show_constellations' }) === 'Afficher les constellations' && JSON.stringify(f.schema).includes('Rotation') && S.ed.shadowRoot.querySelector('.hint').textContent.includes('Faites glisser'); })()", "msg": "editor labels, select option and hint in French" }
+      ],
+      "finally": [
+        { "js": "if (S.ed) S.ed.remove(); if (S.c) { S.c._now = new Date(); S.c.hass = T.hass(); }" }
+      ]
+    },
+    {
       "name": "tabbed: renders, reacts, editor",
       "path": "/plooum-test/tabbed",
       "steps": [
@@ -192,6 +206,20 @@
       "finally": [
         { "js": "if (S.on0) await T.card.call('input_boolean', S.on0 === 'on' ? 'turn_on' : 'turn_off', { entity_id: 'input_boolean.aquarium_pump' });" },
         { "assert": "await T.card.waitState('input_boolean.aquarium_pump', (s) => s.state === S.on0)", "msg": "pump restored" }
+      ]
+    },
+    {
+      "name": "multistatus: French",
+      "path": "/plooum-test/multistatus",
+      "steps": [
+        { "js": "S.cards = await T.card.rendered('ha-plooum-multi-status-card', 6); S.fr = { ...T.hass(), locale: { ...T.hass().locale, language: 'fr' } }; S.cards.forEach((c) => { c.hass = S.fr; }); await Promise.all(S.cards.map((c) => c.updateComplete)); S.tips = S.cards.flatMap((c) => deep(c.shadowRoot, '[title]').map((e) => e.getAttribute('title')));" },
+        { "assert": "S.tips.some((t) => t.includes('entité introuvable'))", "msg": "the missing entity tooltip in French", "show": "JSON.stringify(S.tips)" },
+        { "js": "S.c = S.cards[0]; S.ed = await customElements.get('ha-plooum-multi-status-card').getConfigElement(); S.ed.hass = S.fr; S.ed.setConfig({ ...S.c.config, status_items: [{ entity: 'input_boolean.aquarium_pump' }] }); S.c.parentNode.append(S.ed); await S.ed.updateComplete;" },
+        { "assert": "(() => { const f = S.ed.shadowRoot.querySelector('ha-form'); return f.computeLabel({ name: 'title', label: 'Card title' }) === 'Titre de la carte' && JSON.stringify(f.schema).includes('Aucune action'); })()", "msg": "editor label and select options in French" },
+        { "assert": "S.ed.shadowRoot.textContent.includes('Ajouter un appareil') && S.ed.shadowRoot.textContent.includes('Couleur (allumé)')", "msg": "editor section texts in French", "show": "S.ed.shadowRoot.textContent.replace(/\\s+/g, ' ')" }
+      ],
+      "finally": [
+        { "js": "if (S.ed) S.ed.remove(); if (S.cards) S.cards.forEach((c) => { c.hass = T.hass(); });" }
       ]
     },
     {
