@@ -1,6 +1,6 @@
 import { LitElement, html, svg, css, nothing, render as litRender } from "lit";
 
-const CARD_VERSION = '1.0.0';
+const CARD_VERSION = '1.1.0';
 
 /*
  * Every room's temperature and humidity in one band:

@@ -1,7 +1,7 @@
 import { LitElement, html, css, nothing } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
 
-const CARD_VERSION = '1.0.0';
+const CARD_VERSION = '1.1.0';
 
 const UNAVAILABLE_STATES = ['unavailable', 'unknown'];
 const OFF_STATES = ['off', 'closed', 'idle'];

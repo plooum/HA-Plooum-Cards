@@ -1,6 +1,6 @@
 // ha-plooum-cover-card.js
 
-const CARD_VERSION = '1.0.1';
+const CARD_VERSION = '1.1.0';
 
 // ==========================================
 // LANGUAGES: English, French when Home Assistant's language is French
