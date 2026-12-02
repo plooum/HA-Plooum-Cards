@@ -51,6 +51,18 @@
       ]
     },
     {
+      "name": "cover: French",
+      "path": "/plooum-test/cover",
+      "steps": [
+        { "js": "S.cards = await T.card.rendered('ha-plooum-cover-card', 2); S.mk = async (card) => { const ed = await customElements.get(card.localName).getConfigElement(); const h = T.hass(); ed.hass = { ...h, locale: { ...h.locale, language: 'fr' } }; ed.setConfig(card.config); card.parentNode.append(ed); S.ed = ed; await ed.updateComplete; return ed; };" },
+        {"js": "await S.mk(S.cards[0]);"},
+        {"assert": "S.ed.shadowRoot.textContent.includes('Réglages généraux') && S.ed.shadowRoot.textContent.includes('Volets (') && S.ed.shadowRoot.textContent.includes('Ajouter un volet')", "msg": "editor in French", "show": "S.ed.shadowRoot.textContent.replace(/\\s+/g, ' ').slice(0, 400)"}
+      ],
+      "finally": [
+        { "js": "if (S.ed) S.ed.remove();" }
+      ]
+    },
+    {
       "name": "gridicons: renders, reacts, editor",
       "path": "/plooum-test/gridicons",
       "steps": [
@@ -178,6 +190,18 @@
         { "js": "S.tabs = deep(S.cards[0].shadowRoot, '.tab-button'); S.tabs[1].click(); await S.cards[0].updateComplete;" },
         { "assert": "S.tabs.length === 2 && deep(S.cards[0].shadowRoot, '.tab-pane')[1].style.display === 'flex' && deep(S.cards[0].shadowRoot, '.tab-pane')[0].style.display === 'none'", "msg": "a click on the second tab shows its pane" },
         { "js": "await T.card.editorRenders(S.cards[0]);" }
+      ]
+    },
+    {
+      "name": "tabbed: French",
+      "path": "/plooum-test/tabbed",
+      "steps": [
+        { "js": "S.cards = await T.card.rendered('ha-plooum-tabs-card', 1); S.mk = async (card) => { const ed = await customElements.get(card.localName).getConfigElement(); const h = T.hass(); ed.hass = { ...h, locale: { ...h.locale, language: 'fr' } }; ed.setConfig(card.config); card.parentNode.append(ed); S.ed = ed; await ed.updateComplete; return ed; };" },
+        {"js": "await S.mk(S.cards[0]);"},
+        {"assert": "S.ed.shadowRoot.textContent.includes('Réglages généraux') && S.ed.shadowRoot.textContent.includes('Onglets') && S.ed.shadowRoot.textContent.includes('Cartes (')", "msg": "editor in French", "show": "S.ed.shadowRoot.textContent.replace(/\\s+/g, ' ').slice(0, 400)"}
+      ],
+      "finally": [
+        { "js": "if (S.ed) S.ed.remove();" }
       ]
     },
     {

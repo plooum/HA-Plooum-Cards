@@ -3,6 +3,52 @@
 const CARD_VERSION = '1.0.1';
 
 // ==========================================
+// LANGUAGES: English, French when Home Assistant's language is French
+// ==========================================
+// English text -> French. A missing key shows the English text.
+const FR = {
+  "Entity not found": "Entité introuvable",
+  "Are you sure ?": "Êtes-vous sûr ?",
+  "General settings": "Réglages généraux",
+  "Enable lock": "Activer le verrouillage",
+  "Ask for a confirmation before sending any command.": "Demander une confirmation avant d’envoyer une commande.",
+  "Unlock message": "Message de déverrouillage",
+  "Unlock duration (seconds)": "Durée de déverrouillage (secondes)",
+  "0 = the card is locked again after each action (confirmation every time).": "0 = la carte se reverrouille après chaque action (confirmation à chaque fois).",
+  "Vertical spacing (px)": "Espacement vertical (px)",
+  "Covers ({count})": "Volets ({count})",
+  "Cover {number}": "Volet {number}",
+  "Remove": "Retirer",
+  "Cover entity": "Entité volet",
+  "Custom name (empty = default name)": "Nom personnalisé (vide = nom par défaut)",
+  "Show name": "Afficher le nom",
+  "Name text color": "Couleur du texte du nom",
+  "Name text size (px)": "Taille du texte du nom (px)",
+  "Percentage text size (px)": "Taille du texte du pourcentage (px)",
+  "Slider / column width (px)": "Largeur du curseur / de la colonne (px)",
+  "Slider background color": "Couleur de fond du curseur",
+  "Progress bar color": "Couleur de la barre de progression",
+  "Thumb color": "Couleur du pouce",
+  "Up icon": "Icône monter",
+  "Stop icon": "Icône arrêt",
+  "Down icon": "Icône descendre",
+  "+ Add cover": "+ Ajouter un volet",
+};
+
+let LANG = 'en';
+
+/** Follow Home Assistant's language (the user's profile setting). */
+function setLanguage(hass) {
+  const lang = (hass && ((hass.locale && hass.locale.language) || hass.language)) || 'en';
+  LANG = lang.toLowerCase().startsWith('fr') ? 'fr' : 'en';
+}
+
+function t(text, vars = {}) {
+  const out = (LANG === 'fr' && FR[text]) || text;
+  return out.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
+}
+
+// ==========================================
 // 1. SAFE LOADING OF LITELEMENT
 // ==========================================
 const getLit = () => {
@@ -159,6 +205,7 @@ class PlooumCoverCardEditor extends LitElement {
   render() {
     if (!this.hass) return html``;
     if (!this._config) return html``;
+    setLanguage(this.hass);
 
     // The lock is enabled by default
     const lockEnabled = this._config.lock_enabled !== false;
@@ -170,7 +217,7 @@ class PlooumCoverCardEditor extends LitElement {
 
     let lockMsg = this._config.lock_message;
     if (lockMsg === undefined) {
-      lockMsg = "Are you sure ?";
+      lockMsg = t("Are you sure ?");
     }
 
     let spacing = this._config.vertical_spacing;
@@ -185,14 +232,14 @@ class PlooumCoverCardEditor extends LitElement {
 
     return html`
       <div class="card-config">
-        <h3>General settings</h3>
+        <h3>${t("General settings")}</h3>
 
         <ha-selector
           .hass=${this.hass}
           .selector=${{ boolean: {} }}
           .value=${lockEnabled}
-          .label=${"Enable lock"}
-          .helper=${"Ask for a confirmation before sending any command."}
+          .label=${t("Enable lock")}
+          .helper=${t("Ask for a confirmation before sending any command.")}
           @value-changed=${(ev) => this._valueChanged(ev, "lock_enabled")}
         ></ha-selector>
 
@@ -201,7 +248,7 @@ class PlooumCoverCardEditor extends LitElement {
             .hass=${this.hass}
             .selector=${{ text: {} }}
             .value=${lockMsg}
-            .label=${"Unlock message"}
+            .label=${t("Unlock message")}
             @value-changed=${(ev) => this._valueChanged(ev, "lock_message")}
           ></ha-selector>
 
@@ -209,8 +256,8 @@ class PlooumCoverCardEditor extends LitElement {
             .hass=${this.hass}
             .selector=${{ number: { min: 0, max: 3600, step: 1, mode: "box", unit_of_measurement: "s" } }}
             .value=${lockDuration}
-            .label=${"Unlock duration (seconds)"}
-            .helper=${"0 = the card is locked again after each action (confirmation every time)."}
+            .label=${t("Unlock duration (seconds)")}
+            .helper=${t("0 = the card is locked again after each action (confirmation every time).")}
             @value-changed=${(ev) => this._valueChanged(ev, "lock_duration")}
           ></ha-selector>
         ` : ""}
@@ -219,11 +266,11 @@ class PlooumCoverCardEditor extends LitElement {
           .hass=${this.hass}
           .selector=${{ number: { min: 0, max: 50, step: 1, mode: "slider" } }}
           .value=${spacing}
-          .label=${"Vertical spacing (px)"}
+          .label=${t("Vertical spacing (px)")}
           @value-changed=${(ev) => this._valueChanged(ev, "vertical_spacing")}
         ></ha-selector>
 
-        <h3>Covers (${coversList.length})</h3>${coversList.map((cover, index) => {
+        <h3>${t("Covers ({count})", { count: coversList.length })}</h3>${coversList.map((cover, index) => {
           let coverName = cover.name;
           if (!coverName) coverName = "";
 
@@ -251,8 +298,8 @@ class PlooumCoverCardEditor extends LitElement {
           return html`
             <div class="cover-config">
               <div class="cover-header">
-                <span>Cover ${index + 1}</span>
-                <ha-icon-button label="Remove" @click=${() => this._removeCover(index)}>
+                <span>${t("Cover {number}", { number: index + 1 })}</span>
+                <ha-icon-button label=${t("Remove")} @click=${() => this._removeCover(index)}>
                   <ha-icon icon="mdi:delete"></ha-icon>
                 </ha-icon-button>
               </div>
@@ -261,12 +308,12 @@ class PlooumCoverCardEditor extends LitElement {
                 .hass=${this.hass}
                 .selector=${{ entity: { domain: "cover" } }}
                 .value=${cover.entity}
-                .label=${"Cover entity"}
+                .label=${t("Cover entity")}
                 @value-changed=${(ev) => this._coverValueChanged(ev, index, "entity")}
               ></ha-selector>
 
               <div class="input-field">
-                <label>Custom name (empty = default name)</label>
+                <label>${t("Custom name (empty = default name)")}</label>
                 <input
                   type="text"
                   .value=${coverName}
@@ -278,17 +325,17 @@ class PlooumCoverCardEditor extends LitElement {
                 .hass=${this.hass}
                 .selector=${{ boolean: {} }}
                 .value=${showName}
-                .label=${"Show name"}
+                .label=${t("Show name")}
                 @value-changed=${(ev) => this._coverValueChanged(ev, index, "show_name")}
               ></ha-selector>
 
-              ${this._renderColorPicker(index, "Name text color", "name_color", "#ffffff")}
+              ${this._renderColorPicker(index, t("Name text color"), "name_color", "#ffffff")}
 
               <ha-selector
                 .hass=${this.hass}
                 .selector=${{ number: { min: 8, max: 32, step: 1, mode: "slider" } }}
                 .value=${nameFontSize}
-                .label=${"Name text size (px)"}
+                .label=${t("Name text size (px)")}
                 @value-changed=${(ev) => this._coverValueChanged(ev, index, "name_font_size")}
               ></ha-selector>
 
@@ -296,7 +343,7 @@ class PlooumCoverCardEditor extends LitElement {
                 .hass=${this.hass}
                 .selector=${{ number: { min: 8, max: 32, step: 1, mode: "slider" } }}
                 .value=${pctFontSize}
-                .label=${"Percentage text size (px)"}
+                .label=${t("Percentage text size (px)")}
                 @value-changed=${(ev) => this._coverValueChanged(ev, index, "percentage_font_size")}
               ></ha-selector>
 
@@ -304,24 +351,24 @@ class PlooumCoverCardEditor extends LitElement {
                 .hass=${this.hass}
                 .selector=${{ number: { min: 20, max: 120, step: 1, mode: "slider" } }}
                 .value=${sliderWidth}
-                .label=${"Slider / column width (px)"}
+                .label=${t("Slider / column width (px)")}
                 @value-changed=${(ev) => this._coverValueChanged(ev, index, "slider_width")}
               ></ha-selector>
 
-              ${this._renderColorPicker(index, "Slider background color", "slider_bg_color", "#222222")}
-              ${this._renderColorPicker(index, "Progress bar color", "slider_progress_color", "#888888")}
-              ${this._renderColorPicker(index, "Thumb color", "slider_thumb_color", "#ffffff")}
+              ${this._renderColorPicker(index, t("Slider background color"), "slider_bg_color", "#222222")}
+              ${this._renderColorPicker(index, t("Progress bar color"), "slider_progress_color", "#888888")}
+              ${this._renderColorPicker(index, t("Thumb color"), "slider_thumb_color", "#ffffff")}
 
               <div class="icon-column">
-                <ha-selector .hass=${this.hass} .selector=${{ icon: {} }} .value=${iconUp} .label=${"Up icon"} @value-changed=${(ev) => this._coverValueChanged(ev, index, "icon_up")}></ha-selector>
-                <ha-selector .hass=${this.hass} .selector=${{ icon: {} }} .value=${iconStop} .label=${"Stop icon"} @value-changed=${(ev) => this._coverValueChanged(ev, index, "icon_stop")}></ha-selector>
-                <ha-selector .hass=${this.hass} .selector=${{ icon: {} }} .value=${iconDown} .label=${"Down icon"} @value-changed=${(ev) => this._coverValueChanged(ev, index, "icon_down")}></ha-selector>
+                <ha-selector .hass=${this.hass} .selector=${{ icon: {} }} .value=${iconUp} .label=${t("Up icon")} @value-changed=${(ev) => this._coverValueChanged(ev, index, "icon_up")}></ha-selector>
+                <ha-selector .hass=${this.hass} .selector=${{ icon: {} }} .value=${iconStop} .label=${t("Stop icon")} @value-changed=${(ev) => this._coverValueChanged(ev, index, "icon_stop")}></ha-selector>
+                <ha-selector .hass=${this.hass} .selector=${{ icon: {} }} .value=${iconDown} .label=${t("Down icon")} @value-changed=${(ev) => this._coverValueChanged(ev, index, "icon_down")}></ha-selector>
               </div>
             </div>
           `;
         })}
 
-        <ha-button @click=${this._addCover}>+ Add cover</ha-button>
+        <ha-button @click=${this._addCover}>${t("+ Add cover")}</ha-button>
       </div>
     `;
   }
@@ -401,6 +448,10 @@ class PlooumCoverCard extends LitElement {
     Object.keys(this._pending).forEach((id) => this._clearPending(id));
   }
 
+  willUpdate(changedProps) {
+    if (changedProps.has("hass")) setLanguage(this.hass);
+  }
+
   static getConfigElement() {
     return document.createElement("ha-plooum-cover-card-editor");
   }
@@ -458,7 +509,7 @@ class PlooumCoverCard extends LitElement {
 
     let msg = this.config.lock_message;
     if (msg === undefined) {
-      msg = "Are you sure ?";
+      msg = t("Are you sure ?");
     }
     if (!window.confirm(msg)) return false;
 
@@ -656,7 +707,7 @@ class PlooumCoverCard extends LitElement {
 
   _renderCover(cover) {
     const stateObj = this.hass.states[cover.entity];
-    if (!stateObj) return html`<div class="cover-column">Entity not found</div>`;
+    if (!stateObj) return html`<div class="cover-column">${t("Entity not found")}</div>`;
 
     const realPosition = this._positionOf(stateObj);
     const position = this._displayPosition(cover.entity, realPosition);

@@ -29,3 +29,7 @@ tabs:
       - type: picture-entity
         entity: camera.jardin
 ```
+
+## Language
+
+The card's own texts and its visual editor speak French when your Home Assistant profile's language is French, English otherwise. The cards placed in the tabs follow their own language.

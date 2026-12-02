@@ -3,6 +3,57 @@ import { LitElement, html, css } from "lit";
 const CARD_VERSION = '1.0.0';
 
 /* ==========================================================================
+   LANGUAGES: English, French when Home Assistant's language is French
+   ========================================================================== */
+
+// English text -> French. A missing key shows the English text.
+const FR = {
+  "No cards configured for this tab.": "Aucune carte configurée pour cet onglet.",
+  "NEW TAB": "NOUVEL ONGLET",
+  "Invalid YAML or JSON format. Please check your pasted code.": "Format YAML ou JSON invalide. Vérifiez le code collé.",
+  "The card configuration must at least contain a 'type' property.": "La configuration de la carte doit au moins contenir une propriété « type ».",
+  "Paste Card into: {name}": "Coller une carte dans : {name}",
+  "Paste Home Assistant Card YAML or JSON code below:": "Collez ci-dessous le code YAML ou JSON de la carte Home Assistant :",
+  "Import Card": "Importer la carte",
+  "Choose a card for: {name}": "Choisir une carte pour : {name}",
+  "🔍 Search a card (e.g. tile, mushroom, webrtc...)": "🔍 Rechercher une carte (ex. tile, mushroom, webrtc…)",
+  "No cards found.": "Aucune carte trouvée.",
+  "Use type: \"{type}\"": "Utiliser le type : « {type} »",
+  "Edit Card ({type})": "Modifier la carte ({type})",
+  "Cards in tab: {name}": "Cartes de l'onglet : {name}",
+  "No cards in this tab.": "Aucune carte dans cet onglet.",
+  "Move Up": "Monter",
+  "Move Down": "Descendre",
+  "Copy Card": "Copier la carte",
+  "Edit": "Modifier",
+  "Delete": "Supprimer",
+  "+ Add Card": "+ Ajouter une carte",
+  "📋 Paste Card": "📋 Coller une carte",
+  "Global Settings": "Réglages généraux",
+  "Active tab background color": "Couleur de fond de l'onglet actif",
+  "Global tabs bar background": "Fond de la barre des onglets",
+  "Tabs": "Onglets",
+  "+ Add": "+ Ajouter",
+  "No tabs configured.": "Aucun onglet configuré.",
+  "Tab name": "Nom de l'onglet",
+  "Cards ({count})": "Cartes ({count})",
+  "Delete tab": "Supprimer l'onglet",
+};
+
+let LANG = 'en';
+
+/** Follow Home Assistant's language (the user's profile setting). */
+function setLanguage(hass) {
+  const lang = (hass && ((hass.locale && hass.locale.language) || hass.language)) || 'en';
+  LANG = lang.toLowerCase().startsWith('fr') ? 'fr' : 'en';
+}
+
+function t(text, vars = {}) {
+  const out = (LANG === 'fr' && FR[text]) || text;
+  return out.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
+}
+
+/* ==========================================================================
    MAIN CARD : ha-plooum-tabs-card
    ========================================================================== */
 class HaPlooumTabsCard extends LitElement {
@@ -80,6 +131,10 @@ class HaPlooumTabsCard extends LitElement {
     this.requestUpdate();
   }
 
+  willUpdate(changedProps) {
+    if (changedProps.has("hass")) setLanguage(this.hass);
+  }
+
   updated(changedProps) {
     super.updated(changedProps);
     if (changedProps.has("hass") && this.hass && this._tabElements) {
@@ -124,7 +179,7 @@ class HaPlooumTabsCard extends LitElement {
               <div class="tab-pane" style="display: ${isActive ? 'flex' : 'none'};">
                 ${cardElements.length > 0 
                   ? cardElements
-                  : html`<div class="no-cards">No cards configured for this tab.</div>`
+                  : html`<div class="no-cards">${t("No cards configured for this tab.")}</div>`
                 }
               </div>
             `;
@@ -202,7 +257,8 @@ class HaPlooumTabsCardEditor extends LitElement {
   }
 
   _addTab() {
-    const tabs = [...this._config.tabs, { name: "NEW TAB", cards: [] }];
+    setLanguage(this.hass);
+    const tabs = [...this._config.tabs, { name: t("NEW TAB"), cards: [] }];
     this._config = { ...this._config, tabs };
     this._configChanged();
   }
@@ -335,13 +391,13 @@ class HaPlooumTabsCardEditor extends LitElement {
       try {
         cardConfig = this._parseYamlCard(text);
       } catch (e2) {
-        alert("Invalid YAML or JSON format. Please check your pasted code.");
+        alert(t("Invalid YAML or JSON format. Please check your pasted code."));
         return;
       }
     }
 
     if (!cardConfig || typeof cardConfig !== "object" || !cardConfig.type) {
-      alert("The card configuration must at least contain a 'type' property.");
+      alert(t("The card configuration must at least contain a 'type' property."));
       return;
     }
 
@@ -449,6 +505,7 @@ class HaPlooumTabsCardEditor extends LitElement {
 
   render() {
     if (!this.hass || !this._config) return html``;
+    setLanguage(this.hass);
 
     const coreCards = [
       { type: "tile", name: "Tile" },
@@ -489,12 +546,12 @@ class HaPlooumTabsCardEditor extends LitElement {
           <button class="icon-btn" @click=${() => { this._pastingCard = false; this._pastedCardCode = ""; }}>
             <ha-icon icon="mdi:arrow-left"></ha-icon>
           </button>
-          <h3>Paste Card into: ${tab.name}</h3>
+          <h3>${t("Paste Card into: {name}", { name: tab.name })}</h3>
         </div>
         
         <div class="card-picker-container">
           <div class="input-field">
-            <label>Paste Home Assistant Card YAML or JSON code below:</label>
+            <label>${t("Paste Home Assistant Card YAML or JSON code below:")}</label>
             <textarea 
               rows="10"
               .value=${this._pastedCardCode}
@@ -503,7 +560,7 @@ class HaPlooumTabsCardEditor extends LitElement {
               autofocus
             ></textarea>
           </div>
-          <button class="btn primary full-width" @click=${this._importPastedCard}>Import Card</button>
+          <button class="btn primary full-width" @click=${this._importPastedCard}>${t("Import Card")}</button>
         </div>
       `;
     }
@@ -521,7 +578,7 @@ class HaPlooumTabsCardEditor extends LitElement {
           <button class="icon-btn" @click=${() => { this._addingCard = false; this._cardSearchQuery = ""; }}>
             <ha-icon icon="mdi:arrow-left"></ha-icon>
           </button>
-          <h3>Choose a card for: ${tab.name}</h3>
+          <h3>${t("Choose a card for: {name}", { name: tab.name })}</h3>
         </div>
         
         <div class="card-picker-container">
@@ -530,7 +587,7 @@ class HaPlooumTabsCardEditor extends LitElement {
               type="text" 
               .value=${this._cardSearchQuery} 
               @input=${(e) => this._cardSearchQuery = e.target.value}
-              placeholder="🔍 Search a card (e.g. tile, mushroom, webrtc...)"
+              placeholder=${t("🔍 Search a card (e.g. tile, mushroom, webrtc...)")}
               autofocus
             />
           </div>
@@ -538,10 +595,10 @@ class HaPlooumTabsCardEditor extends LitElement {
           <div class="card-types-list">
             ${filteredCards.length === 0 ? html`
               <div class="empty-state">
-                <p>No cards found.</p>
+                <p>${t("No cards found.")}</p>
                 ${this._cardSearchQuery ? html`
                   <button class="btn primary" @click=${() => this._selectCardType(this._cardSearchQuery)}>
-                    Use type: "${this._cardSearchQuery}"
+                    ${t('Use type: "{type}"', { type: this._cardSearchQuery })}
                   </button>
                 ` : ""}
               </div>
@@ -568,7 +625,7 @@ class HaPlooumTabsCardEditor extends LitElement {
           <button class="icon-btn" @click=${() => this._selectedCard = undefined}>
             <ha-icon icon="mdi:arrow-left"></ha-icon>
           </button>
-          <h3>Edit Card (${cardConfig.type})</h3>
+          <h3>${t("Edit Card ({type})", { type: cardConfig.type })}</h3>
         </div>
         
         <div class="card-editor-container">
@@ -591,30 +648,30 @@ class HaPlooumTabsCardEditor extends LitElement {
           <button class="icon-btn" @click=${() => this._selectedTab = undefined}>
             <ha-icon icon="mdi:arrow-left"></ha-icon>
           </button>
-          <h3>Cards in tab: ${tab.name}</h3>
+          <h3>${t("Cards in tab: {name}", { name: tab.name })}</h3>
         </div>
         
         <div class="list-container">
-          ${cards.length === 0 ? html`<p class="empty-state">No cards in this tab.</p>` : ""}
+          ${cards.length === 0 ? html`<p class="empty-state">${t("No cards in this tab.")}</p>` : ""}
           ${cards.map((card, index) => html`
             <div class="list-item">
               <div class="item-info">
                 <strong>${card.type ? card.type.replace("custom:", "") : "Card"}</strong>
               </div>
               <div class="item-actions">
-                <button class="icon-btn" @click=${() => this._moveCard(index, -1)} ?disabled=${index === 0} title="Move Up">
+                <button class="icon-btn" @click=${() => this._moveCard(index, -1)} ?disabled=${index === 0} title=${t("Move Up")}>
                   <ha-icon icon="mdi:arrow-up"></ha-icon>
                 </button>
-                <button class="icon-btn" @click=${() => this._moveCard(index, 1)} ?disabled=${index === cards.length - 1} title="Move Down">
+                <button class="icon-btn" @click=${() => this._moveCard(index, 1)} ?disabled=${index === cards.length - 1} title=${t("Move Down")}>
                   <ha-icon icon="mdi:arrow-down"></ha-icon>
                 </button>
-                <button class="icon-btn" @click=${() => this._copyCard(card)} title="Copy Card">
+                <button class="icon-btn" @click=${() => this._copyCard(card)} title=${t("Copy Card")}>
                   <ha-icon icon="mdi:content-copy"></ha-icon>
                 </button>
-                <button class="icon-btn" @click=${() => this._selectedCard = index} title="Edit">
+                <button class="icon-btn" @click=${() => this._selectedCard = index} title=${t("Edit")}>
                   <ha-icon icon="mdi:pencil"></ha-icon>
                 </button>
-                <button class="icon-btn danger" @click=${() => this._removeCard(index)} title="Delete">
+                <button class="icon-btn danger" @click=${() => this._removeCard(index)} title=${t("Delete")}>
                   <ha-icon icon="mdi:delete"></ha-icon>
                 </button>
               </div>
@@ -623,8 +680,8 @@ class HaPlooumTabsCardEditor extends LitElement {
         </div>
         
         <div class="button-row">
-          <button class="btn primary" @click=${() => this._addingCard = true}>+ Add Card</button>
-          <button class="btn" @click=${this._pasteCardDirect}>📋 Paste Card</button>
+          <button class="btn primary" @click=${() => this._addingCard = true}>${t("+ Add Card")}</button>
+          <button class="btn" @click=${this._pasteCardDirect}>${t("📋 Paste Card")}</button>
         </div>
       `;
     }
@@ -636,9 +693,9 @@ class HaPlooumTabsCardEditor extends LitElement {
 
     return html`
       <div class="global-settings">
-        <h3>Global Settings</h3>
+        <h3>${t("Global Settings")}</h3>
         <div class="input-field">
-          <label>Active tab background color</label>
+          <label>${t("Active tab background color")}</label>
           <input 
             type="text" 
             .value=${activeTabBg} 
@@ -646,7 +703,7 @@ class HaPlooumTabsCardEditor extends LitElement {
           />
         </div>
         <div class="input-field">
-          <label>Global tabs bar background</label>
+          <label>${t("Global tabs bar background")}</label>
           <input 
             type="text" 
             .value=${tabsBg} 
@@ -658,12 +715,12 @@ class HaPlooumTabsCardEditor extends LitElement {
       <hr />
 
       <div class="header-section">
-        <h3>Tabs</h3>
-        <button class="btn primary" @click=${this._addTab}>+ Add</button>
+        <h3>${t("Tabs")}</h3>
+        <button class="btn primary" @click=${this._addTab}>${t("+ Add")}</button>
       </div>
 
       <div class="list-container">
-        ${tabs.length === 0 ? html`<p class="empty-state">No tabs configured.</p>` : ""}
+        ${tabs.length === 0 ? html`<p class="empty-state">${t("No tabs configured.")}</p>` : ""}
         ${tabs.map((tab, index) => html`
           <div class="list-item">
             <input 
@@ -671,13 +728,13 @@ class HaPlooumTabsCardEditor extends LitElement {
               .value=${tab.name} 
               @input=${(e) => this._updateTabName(index, e.target.value)} 
               class="tab-name-input"
-              placeholder="Tab name"
+              placeholder=${t("Tab name")}
             />
             <div class="item-actions">
               <button class="btn" @click=${() => this._selectedTab = index}>
-                Cards (${tab.cards ? tab.cards.length : 0})
+                ${t("Cards ({count})", { count: tab.cards ? tab.cards.length : 0 })}
               </button>
-              <button class="icon-btn danger" @click=${() => this._removeTab(index)} title="Delete tab">
+              <button class="icon-btn danger" @click=${() => this._removeTab(index)} title=${t("Delete tab")}>
                 <ha-icon icon="mdi:delete"></ha-icon>
               </button>
             </div>
