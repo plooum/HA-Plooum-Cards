@@ -119,7 +119,7 @@ floors: [...]
 
 ## Language
 
-The card (labels, tooltips, messages, texts drawn in the 3D view) speaks French when your Home Assistant profile's language is French, English otherwise. Area, floor, room and entity names, and anything you typed in the configuration, are shown as they are. The visual editor is still in English for now.
+The card and its visual editor (labels, tooltips, messages, texts drawn in the 3D view) speak French when your Home Assistant profile's language is French, English otherwise. Area, floor, room and entity names, and anything you typed in the configuration, are shown as they are.
 
 ## Configuration Parameters
 

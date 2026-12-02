@@ -488,6 +488,20 @@
       "finally": [
         { "js": "if (S.c) { delete S.c._previewState; S.c.hass = T.hass(); }" }
       ]
+    },
+    {
+      "name": "floorplan: French editor",
+      "path": "/plooum-test/floorplan",
+      "steps": [
+        { "js": "S.cards = await T.card.rendered('ha-plooum-floorplan-card', 6); S.c = S.cards[0]; S.fr = { ...T.hass(), locale: { ...T.hass().locale, language: 'fr' } }; S.ed = await customElements.get('ha-plooum-floorplan-card').getConfigElement(); S.ed.hass = S.fr; S.ed.setConfig(S.c.config); S.c.parentNode.append(S.ed); await S.ed.updateComplete; S.root = S.ed.shadowRoot; S.ed._selection = { kind: 'room', index: 0 }; await S.ed.updateComplete; S.ed._paletteOpen = true; await S.ed.updateComplete;" },
+        { "assert": "(() => { const r = S.root; const tabs = r.querySelector('.floor-tabs').textContent; return tabs.includes('Toit') && tabs.includes('Annuler') && tabs.includes('+ Étage'); })()", "msg": "the layers and tools in French", "show": "S.root.querySelector('.floor-tabs').textContent" },
+        { "assert": "(() => { const f = [...S.root.querySelectorAll('ha-form')]; const last = f[f.length - 1]; return last.computeLabel({ label: 'x' }) === 'x' && JSON.stringify(last.schema).includes('Température la plus froide') && JSON.stringify(last.schema).includes('Avancé'); })()", "msg": "the card settings' field labels and the Advanced block in French", "show": "JSON.stringify([...S.root.querySelectorAll('ha-form')].pop().schema).slice(0, 300)" },
+        { "assert": "[...S.root.querySelectorAll('.filters .chip')].map((b) => b.textContent.trim()).join('|') === 'Suggérées|Lumières|Volets|Caméras|Capteurs|Interrupteurs|Toutes'", "msg": "the palette filters in French", "show": "S.root.querySelector('.filters').textContent" },
+        { "assert": "S.root.querySelector('.selection-header').textContent.includes('Supprimer la pièce') && S.root.querySelector('.section-title').textContent === 'Réglages de la carte'", "msg": "the selection header and the settings title in French", "show": "S.root.querySelector('.selection-header').textContent" }
+      ],
+      "finally": [
+        { "js": "if (S.ed) S.ed.remove();" }
+      ]
     }
   ]
 }
