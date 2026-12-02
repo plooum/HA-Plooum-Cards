@@ -3,6 +3,57 @@ import { LitElement, html, css } from "lit";
 const CARD_VERSION = '1.0.0';
 
 /* ==========================================================================
+   LANGUAGES: English, French when Home Assistant's language is French
+   ========================================================================== */
+
+// English text -> French. A missing key shows the English text.
+const FR = {
+  'Toggle': 'Basculer',
+  'Navigate': 'Naviguer',
+  'Execute a script': 'Exécuter un script',
+  'No action': 'Aucune action',
+  'Navigation path': 'Chemin de navigation',
+  'Script to execute': 'Script à exécuter',
+  'Main Button': 'Bouton principal',
+  'Main entity': 'Entité principale',
+  'Button text': 'Texte du bouton',
+  'Name displayed on the button': 'Nom affiché sur le bouton',
+  'Font size': 'Taille de police',
+  'Text left padding': 'Marge gauche du texte',
+  'Icon size': "Taille de l'icône",
+  'Icon left offset': "Décalage gauche de l'icône",
+  'Icon alignment': "Alignement de l'icône",
+  'Left (Default)': 'Gauche (par défaut)',
+  'Center': 'Centre',
+  'Main icon': 'Icône principale',
+  'Active color': 'Couleur actif',
+  'Inactive color': 'Couleur inactif',
+  'Tap action (Main)': 'Action au toucher (principal)',
+  'Hold action (Main)': 'Action au maintien (principal)',
+  'Badge (Optional)': 'Pastille (facultatif)',
+  'Badge entity': 'Entité de la pastille',
+  'Badge icon size': "Taille de l'icône de la pastille",
+  'Badge icon': 'Icône de la pastille',
+  'Badge active background color': 'Couleur de fond de la pastille active',
+  'Badge inactive background color': 'Couleur de fond de la pastille inactive',
+  'Tap action (Badge)': 'Action au toucher (pastille)',
+  'Hold action (Badge)': 'Action au maintien (pastille)',
+};
+
+let LANG = 'en';
+
+/** Follow Home Assistant's language (the user's profile setting). */
+function setLanguage(hass) {
+  const lang = (hass && ((hass.locale && hass.locale.language) || hass.language)) || 'en';
+  LANG = lang.toLowerCase().startsWith('fr') ? 'fr' : 'en';
+}
+
+function t(text, vars = {}) {
+  const out = (LANG === 'fr' && FR[text]) || text;
+  return out.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
+}
+
+/* ==========================================================================
    MAIN CARD : ha-plooum-buttonbadge-card
    ========================================================================== */
 class HaPlooumButtonBadgeCard extends LitElement {
@@ -329,16 +380,16 @@ class HaPlooumButtonBadgeCardEditor extends LitElement {
           .value=${actionType}
           @change=${(e) => this._valueChanged(e, typeKey)}
         >
-          <option value="toggle">Toggle</option>
-          <option value="navigate">Navigate</option>
-          <option value="execute_script">Execute a script</option>
-          <option value="none">No action</option>
+          <option value="toggle">${t('Toggle')}</option>
+          <option value="navigate">${t('Navigate')}</option>
+          <option value="execute_script">${t('Execute a script')}</option>
+          <option value="none">${t('No action')}</option>
         </select>
 
         ${actionType === "navigate"
           ? html`
               <div class="input-field" style="margin-top: 6px;">
-                <label>Navigation path</label>
+                <label>${t('Navigation path')}</label>
                 ${customElements.get("ha-selector")
                   ? html`
                       <ha-selector
@@ -363,7 +414,7 @@ class HaPlooumButtonBadgeCardEditor extends LitElement {
         ${actionType === "execute_script"
           ? html`
               <ha-entity-picker
-                .label=${"Script to execute"}
+                .label=${t("Script to execute")}
                 .hass=${this.hass}
                 .value=${this._config[scriptKey] || ""}
                 .includeDomains=${["script"]}
@@ -378,13 +429,14 @@ class HaPlooumButtonBadgeCardEditor extends LitElement {
 
   render() {
     if (!this.hass || !this._config) return html``;
+    setLanguage(this.hass);
 
     return html`
       <div class="card-config">
-        <h3>Main Button</h3>
+        <h3>${t('Main Button')}</h3>
         
         <ha-entity-picker
-          .label=${"Main entity"}
+          .label=${t("Main entity")}
           .hass=${this.hass}
           .value=${this._config.entity || ""}
           @value-changed=${(e) => this._valueChanged(e, "entity")}
@@ -392,10 +444,10 @@ class HaPlooumButtonBadgeCardEditor extends LitElement {
         ></ha-entity-picker>
 
         <div class="input-field">
-          <label>Button text</label>
+          <label>${t('Button text')}</label>
           <input
             type="text"
-            placeholder="Name displayed on the button"
+            placeholder=${t("Name displayed on the button")}
             .value=${this._config.name || ""}
             @input=${(e) => this._valueChanged(e, "name")}
           />
@@ -403,7 +455,7 @@ class HaPlooumButtonBadgeCardEditor extends LitElement {
 
         <div style="display: flex; gap: 8px;">
           <div class="input-field" style="flex: 1;">
-            <label>Font size</label>
+            <label>${t('Font size')}</label>
             <input
               type="text"
               placeholder="13px"
@@ -412,7 +464,7 @@ class HaPlooumButtonBadgeCardEditor extends LitElement {
             />
           </div>
           <div class="input-field" style="flex: 1;">
-            <label>Text left padding</label>
+            <label>${t('Text left padding')}</label>
             <input
               type="text"
               placeholder="24px"
@@ -424,7 +476,7 @@ class HaPlooumButtonBadgeCardEditor extends LitElement {
 
         <div style="display: flex; gap: 8px;">
           <div class="input-field" style="flex: 1;">
-            <label>Icon size</label>
+            <label>${t('Icon size')}</label>
             <input
               type="text"
               placeholder="24px"
@@ -433,7 +485,7 @@ class HaPlooumButtonBadgeCardEditor extends LitElement {
             />
           </div>
           <div class="input-field" style="flex: 1;">
-            <label>Icon left offset</label>
+            <label>${t('Icon left offset')}</label>
             <input
               type="text"
               placeholder="-4px"
@@ -444,35 +496,35 @@ class HaPlooumButtonBadgeCardEditor extends LitElement {
         </div>
 
         <div class="input-field">
-          <label>Icon alignment</label>
+          <label>${t('Icon alignment')}</label>
           <select
             .value=${this._config.icon_align || "flex-start"}
             @change=${(e) => this._valueChanged(e, "icon_align")}
           >
-            <option value="flex-start">Left (Default)</option>
-            <option value="center">Center</option>
+            <option value="flex-start">${t('Left (Default)')}</option>
+            <option value="center">${t('Center')}</option>
           </select>
         </div>
 
         <ha-icon-picker
-          .label=${"Main icon"}
+          .label=${t("Main icon")}
           .hass=${this.hass}
           .value=${this._config.icon || ""}
           @value-changed=${(e) => this._valueChanged(e, "icon")}
         ></ha-icon-picker>
 
-        ${this._renderColorPicker("Active color", "active_color", "#FFC107")}
-        ${this._renderColorPicker("Inactive color", "inactive_color", "#FFFFFF")}
+        ${this._renderColorPicker(t("Active color"), "active_color", "#FFC107")}
+        ${this._renderColorPicker(t("Inactive color"), "inactive_color", "#FFFFFF")}
 
-        ${this._renderActionConfig("tap_action", "Tap action (Main)")}
-        ${this._renderActionConfig("hold_action", "Hold action (Main)")}
+        ${this._renderActionConfig("tap_action", t("Tap action (Main)"))}
+        ${this._renderActionConfig("hold_action", t("Hold action (Main)"))}
 
         <hr />
 
-        <h3>Badge (Optional)</h3>
+        <h3>${t('Badge (Optional)')}</h3>
 
         <ha-entity-picker
-          .label=${"Badge entity"}
+          .label=${t("Badge entity")}
           .hass=${this.hass}
           .value=${this._config.badge_entity || ""}
           @value-changed=${(e) => this._valueChanged(e, "badge_entity")}
@@ -480,7 +532,7 @@ class HaPlooumButtonBadgeCardEditor extends LitElement {
         ></ha-entity-picker>
 
         <div class="input-field">
-          <label>Badge icon size</label>
+          <label>${t('Badge icon size')}</label>
           <input
             type="text"
             placeholder="20px"
@@ -490,17 +542,17 @@ class HaPlooumButtonBadgeCardEditor extends LitElement {
         </div>
 
         <ha-icon-picker
-          .label=${"Badge icon"}
+          .label=${t("Badge icon")}
           .hass=${this.hass}
           .value=${this._config.badge_icon || ""}
           @value-changed=${(e) => this._valueChanged(e, "badge_icon")}
         ></ha-icon-picker>
 
-        ${this._renderColorPicker("Badge active background color", "badge_active_color", "#FFC107")}
-        ${this._renderColorPicker("Badge inactive background color", "badge_inactive_color", "rgba(255, 255, 255, 0.25)")}
+        ${this._renderColorPicker(t("Badge active background color"), "badge_active_color", "#FFC107")}
+        ${this._renderColorPicker(t("Badge inactive background color"), "badge_inactive_color", "rgba(255, 255, 255, 0.25)")}
 
-        ${this._renderActionConfig("badge_tap_action", "Tap action (Badge)")}
-        ${this._renderActionConfig("badge_hold_action", "Hold action (Badge)")}
+        ${this._renderActionConfig("badge_tap_action", t("Tap action (Badge)"))}
+        ${this._renderActionConfig("badge_hold_action", t("Hold action (Badge)"))}
       </div>
     `;
   }

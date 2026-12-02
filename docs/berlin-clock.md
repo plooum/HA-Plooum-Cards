@@ -18,6 +18,10 @@ From top to bottom:
 
 Example: 13:37 is two lit blocks in row 1 (10 h), three in row 2 (3 h), seven in row 3 (35 min) and two in row 4 (2 min). Hover a row to see its value.
 
+## Language
+
+The card's editor speaks French when your Home Assistant profile's language is French, English otherwise (the clock itself has no text).
+
 ## Configuration Parameters
 
 | Parameter | Type | Default | Description |

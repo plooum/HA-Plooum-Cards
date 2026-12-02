@@ -12,6 +12,10 @@ A D-pad style remote control card for Home Assistant, optimized for camera PTZ n
 - **Visual Editor**: Full support for Home Assistant's UI visual configuration editor.
 - **Overflow Protection**: Robust grid implementation preventing oversized icons from shifting the layout.
 
+## Language
+
+The card's editor speaks French when your Home Assistant profile's language is French, English otherwise (the card itself has no text).
+
 ## Configuration Parameters
 
 ### Global Settings

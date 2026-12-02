@@ -18,6 +18,10 @@ A custom Home Assistant button card that allows you to display a customizable bu
   * No action (`none`)
 * **Visual Editor**: Full support for the Home Assistant visual card editor (using built-in pickers and selectors).
 
+## Language
+
+The card's editor speaks French when your Home Assistant profile's language is French, English otherwise. The button's name is yours: it is shown as you typed it.
+
 ## Configuration Parameters
 
 ### Main Card Parameters

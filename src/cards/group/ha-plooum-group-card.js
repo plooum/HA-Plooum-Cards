@@ -20,6 +20,45 @@ const DEFAULTS = {
 };
 
 /* ==========================================================================
+   LANGUAGES: English, French when Home Assistant's language is French
+   ========================================================================== */
+
+// English text -> French. A missing key shows the English text.
+const FR = {
+  'Add cards to this group.': 'Ajoutez des cartes à ce groupe.',
+  'Glass': 'Verre',
+  'Title': 'Titre',
+  'Columns ({value})': 'Colonnes ({value})',
+  "Glass color (default: the theme's)": 'Couleur du verre (par défaut : celle du thème)',
+  'Glass opacity ({value} %)': 'Opacité du verre ({value} %)',
+  'Blur ({value} px, 0 = none)': 'Flou ({value} px, 0 = aucun)',
+  'Cards background ({value})': 'Arrière-plan des cartes ({value})',
+  'Back': 'Retour',
+  'Add a card': 'Ajouter une carte',
+  'Cards': 'Cartes',
+  'Move up': 'Monter',
+  'Move down': 'Descendre',
+  'Edit': 'Modifier',
+  'Remove': 'Retirer',
+  '+ Add a card': '+ Ajouter une carte',
+  "The glass blurs the dashboard's background behind the group. Set": "Le verre floute l'arrière-plan du tableau de bord derrière le groupe. Définissez",
+  'in a theme to give every group the same color.': 'dans un thème pour donner la même couleur à tous les groupes.',
+};
+
+let LANG = 'en';
+
+/** Follow Home Assistant's language (the user's profile setting). */
+function setLanguage(hass) {
+  const lang = (hass && ((hass.locale && hass.locale.language) || hass.language)) || 'en';
+  LANG = lang.toLowerCase().startsWith('fr') ? 'fr' : 'en';
+}
+
+function t(text, vars = {}) {
+  const out = (LANG === 'fr' && FR[text]) || text;
+  return out.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
+}
+
+/* ==========================================================================
    MAIN CARD : ha-plooum-group-card
    ========================================================================== */
 class HaPlooumGroupCard extends LitElement {
@@ -116,6 +155,7 @@ class HaPlooumGroupCard extends LitElement {
 
   render() {
     if (!this.config) return nothing;
+    setLanguage(this.hass);
     const blur = Math.max(0, Number(this._opt('blur')));
     const filter = blur ? `blur(${blur}px) saturate(150%)` : 'none';
     const columns = Math.max(1, Number(this._opt('columns')));
@@ -131,7 +171,7 @@ class HaPlooumGroupCard extends LitElement {
         ${this.config.title ? html`<div class="title">${this.config.title}</div>` : nothing}
         ${cards.length
           ? html`<div class="grid">${cards.map((el) => html`<div class="cell">${el}</div>`)}</div>`
-          : html`<div class="empty">Add cards to this group.</div>`}
+          : html`<div class="empty">${t('Add cards to this group.')}</div>`}
       </ha-card>
     `;
   }
@@ -184,7 +224,7 @@ class HaPlooumGroupCard extends LitElement {
 /* ==========================================================================
    EDITOR : ha-plooum-group-card-editor
    ========================================================================== */
-const SCHEMA = [
+const schema = () => [
   {
     type: 'grid', name: '', schema: [
       { name: 'title', selector: { text: {} } },
@@ -192,7 +232,7 @@ const SCHEMA = [
     ],
   },
   {
-    type: 'expandable', name: '', title: 'Glass', icon: 'mdi:blur', schema: [
+    type: 'expandable', name: '', title: t('Glass'), icon: 'mdi:blur', schema: [
       {
         type: 'grid', name: '', schema: [
           { name: 'glass_color', selector: { text: {} } },
@@ -205,13 +245,16 @@ const SCHEMA = [
   },
 ];
 
-const LABELS = {
-  title: 'Title',
-  columns: `Columns (${DEFAULTS.columns})`,
-  glass_color: 'Glass color (default: the theme\'s)',
-  glass_opacity: `Glass opacity (${DEFAULTS.glass_opacity} %)`,
-  blur: `Blur (${DEFAULTS.blur} px, 0 = none)`,
-  tile_background: `Cards background (${DEFAULTS.tile_background})`,
+const label = (name) => {
+  switch (name) {
+    case 'title': return t('Title');
+    case 'columns': return t('Columns ({value})', { value: DEFAULTS.columns });
+    case 'glass_color': return t("Glass color (default: the theme's)");
+    case 'glass_opacity': return t('Glass opacity ({value} %)', { value: DEFAULTS.glass_opacity });
+    case 'blur': return t('Blur ({value} px, 0 = none)', { value: DEFAULTS.blur });
+    case 'tile_background': return t('Cards background ({value})', { value: DEFAULTS.tile_background });
+    default: return name;
+  }
 };
 
 class HaPlooumGroupCardEditor extends LitElement {
@@ -308,7 +351,7 @@ class HaPlooumGroupCardEditor extends LitElement {
   _renderBack(title) {
     return html`
       <div class="nav">
-        <ha-icon-button .path=${'M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z'} label="Back"
+        <ha-icon-button .path=${'M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z'} label=${t('Back')}
           @click=${() => { this._selected = undefined; this._adding = false; }}></ha-icon-button>
         <span>${title}</span>
       </div>
@@ -317,10 +360,11 @@ class HaPlooumGroupCardEditor extends LitElement {
 
   render() {
     if (!this.hass || !this._config) return nothing;
+    setLanguage(this.hass);
 
     if (this._adding) {
       return html`
-        ${this._renderBack('Add a card')}
+        ${this._renderBack(t('Add a card'))}
         <hui-card-picker .hass=${this.hass} .lovelace=${this.lovelace} @config-changed=${this._cardPicked}></hui-card-picker>
       `;
     }
@@ -339,26 +383,26 @@ class HaPlooumGroupCardEditor extends LitElement {
       <ha-form
         .hass=${this.hass}
         .data=${options}
-        .schema=${SCHEMA}
-        .computeLabel=${(s) => LABELS[s.name] || s.name}
+        .schema=${schema()}
+        .computeLabel=${(s) => label(s.name)}
         @value-changed=${this._valueChanged}
       ></ha-form>
-      <div class="cards-title">Cards</div>
+      <div class="cards-title">${t('Cards')}</div>
       ${cards.map((card, index) => html`
         <div class="card-row">
           <span class="card-label">${HaPlooumGroupCardEditor.label(card)}</span>
-          <ha-icon-button .path=${'M7,15L12,10L17,15H7Z'} label="Move up" ?disabled=${index === 0}
+          <ha-icon-button .path=${'M7,15L12,10L17,15H7Z'} label=${t('Move up')} ?disabled=${index === 0}
             @click=${() => this._moveCard(index, -1)}></ha-icon-button>
-          <ha-icon-button .path=${'M7,10L12,15L17,10H7Z'} label="Move down" ?disabled=${index === cards.length - 1}
+          <ha-icon-button .path=${'M7,10L12,15L17,10H7Z'} label=${t('Move down')} ?disabled=${index === cards.length - 1}
             @click=${() => this._moveCard(index, 1)}></ha-icon-button>
-          <ha-icon-button .path=${'M20.71,7.04C21.1,6.65 21.1,6 20.71,5.63L18.37,3.29C18,2.9 17.35,2.9 16.96,3.29L15.12,5.12L18.87,8.87M3,17.25V21H6.75L17.81,9.93L14.06,6.18L3,17.25Z'} label="Edit"
+          <ha-icon-button .path=${'M20.71,7.04C21.1,6.65 21.1,6 20.71,5.63L18.37,3.29C18,2.9 17.35,2.9 16.96,3.29L15.12,5.12L18.87,8.87M3,17.25V21H6.75L17.81,9.93L14.06,6.18L3,17.25Z'} label=${t('Edit')}
             @click=${() => { this._selected = index; }}></ha-icon-button>
-          <ha-icon-button .path=${'M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z'} label="Remove"
+          <ha-icon-button .path=${'M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z'} label=${t('Remove')}
             @click=${() => this._removeCard(index)}></ha-icon-button>
         </div>
       `)}
-      <button class="add" @click=${() => { this._adding = true; }}>+ Add a card</button>
-      <div class="hint">The glass blurs the dashboard's background behind the group. Set <code>plooum-group-color</code> in a theme to give every group the same color.</div>
+      <button class="add" @click=${() => { this._adding = true; }}>${t('+ Add a card')}</button>
+      <div class="hint">${t("The glass blurs the dashboard's background behind the group. Set")} <code>plooum-group-color</code> ${t('in a theme to give every group the same color.')}</div>
     `;
   }
 
