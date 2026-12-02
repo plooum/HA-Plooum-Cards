@@ -21,9 +21,13 @@ L'utilisateur travaille sur deux PC ; le pilote peut démarrer sur l'un ou l'aut
 | VF carte pc (modèle de la campagne VF) | `feature/pc-fr`, [#134](https://github.com/plooum/HA-Plooum-Cards/pull/134) | fusionnée le 2026-12-02 (prompt 41 : 4,7 + 0,5 min, 25 + 2 appels, 1 retouche de français) |
 | Skill `card-i18n` (recette de la VF) | `feature/skill-card-i18n`, [#135](https://github.com/plooum/HA-Plooum-Cards/pull/135) | fusionnée le 2026-12-02 |
 | VF berlin-clock, group, dpad, button-badge | [#136](https://github.com/plooum/HA-Plooum-Cards/pull/136) (+ skills [#137](https://github.com/plooum/HA-Plooum-Cards/pull/137)) | fusionnées le 2026-12-02 (prompt 42 : 3,6 min, 53 appels, 1 retouche) |
-| VF sky, multistatus | `feature/sky-multistatus-fr` | sous-agent au travail (prompt 44) |
-| VF tabbed, cover | `feature/tabbed-cover-fr` | sous-agent au travail (prompt 45) |
-| VF gallery, camera | `feature/gallery-camera-fr` | sous-agent au travail (prompt 43) |
+| VF sky, multistatus | [#139](https://github.com/plooum/HA-Plooum-Cards/pull/139) | fusionnée le 2026-12-02 (prompt 44 : 5,1 min, 70 appels) |
+| VF tabbed, cover | [#140](https://github.com/plooum/HA-Plooum-Cards/pull/140) | fusionnée le 2026-12-02 (prompt 45 : 1,9 min, 19 appels) |
+| Skills : frictions #138–#140 | [#141](https://github.com/plooum/HA-Plooum-Cards/pull/141) | fusionnée le 2026-12-02 |
+| VF gridicons, climate-band | `feature/gridicons-climate-band-fr` | sous-agent au travail (prompt 46) |
+| VF temp-humidity | `feature/temp-humidity-fr` | sous-agent au travail (prompt 47) |
+| VF vivarium | `feature/vivarium-fr` | sous-agent au travail (prompt 48) |
+| VF gallery, camera | [#138](https://github.com/plooum/HA-Plooum-Cards/pull/138) | fusionnée le 2026-12-02 (prompt 43 : 8,8 min, 53 appels ; tests clips / flux KO faute de ffmpeg sur le portable, aussi sur main) |
 | Workflow du pilote : skills `pilot`, `pr-workflow`, `ha-dev-testing` (+ `editor_shot.py`), `floorplan-card` ; CLAUDE.md Pilot mode | `feature/pilot-workflow`, [#6](https://github.com/plooum/HA-Plooum-Cards/pull/6) | mergée le 2026-10-11 |
 | Éditeur floorplan : vue de réglage 3D suivant l'alignement de la projection | `feature/floorplan-setup-view`, [#7](https://github.com/plooum/HA-Plooum-Cards/pull/7) | mergée le 2026-10-11 (pas encore testée dans l'app Android) |
 | Skills : frictions du sous-agent de la vue de réglage | `feature/skills-setup-view-friction`, [#8](https://github.com/plooum/HA-Plooum-Cards/pull/8) | mergée le 2026-10-11 |
