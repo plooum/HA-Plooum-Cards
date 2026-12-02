@@ -325,6 +325,19 @@
       ]
     },
     {
+      "name": "temp-humidity: French",
+      "path": "/plooum-test/temp-humidity",
+      "steps": [
+        { "js": "S.c = (await T.card.rendered('ha-plooum-temp-humidity-card', 12))[0]; S.cfg0 = S.c.config; S.fr = { ...T.hass(), locale: { ...T.hass().locale, language: 'fr' } }; S.c.setConfig({ ...S.cfg0, temp_entity: '' }); S.c.hass = S.fr; await S.c.updateComplete;" },
+        { "assert": "S.c.shadowRoot.textContent.includes('N/D')", "msg": "no entity reads N/D", "show": "S.c.shadowRoot.textContent" },
+        { "js": "S.ed = await customElements.get('ha-plooum-temp-humidity-card').getConfigElement(); S.ed.hass = S.fr; S.ed.setConfig(S.cfg0); S.c.parentNode.append(S.ed); await S.ed.updateComplete;" },
+        { "assert": "S.ed.shadowRoot.textContent.includes('Paramètres généraux') && S.ed.shadowRoot.textContent.includes('Paramètres de la température') && S.ed.shadowRoot.textContent.includes('Centrer les valeurs horizontalement')", "msg": "editor in French", "show": "S.ed.shadowRoot.textContent.replace(/\\s+/g, ' ').slice(0, 400)" }
+      ],
+      "finally": [
+        { "js": "if (S.ed) S.ed.remove(); if (S.c) { S.c.setConfig(S.cfg0); S.c.hass = T.hass(); }" }
+      ]
+    },
+    {
       "name": "vivarium: renders, reacts, editor",
       "path": "/plooum-test/vivarium",
       "steps": [

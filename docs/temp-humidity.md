@@ -17,6 +17,10 @@ The **Ha Plooum Room Temp & Humidity Card** offers a modern and space-efficient 
 - **Visual UI Editor**: Fully built-in editor allowing configuration without typing raw YAML.
 - **Grid & Masonry Friendly**: Optimized layout for section views and standard Lovelace grids.
 
+## Language
+
+The card and its visual editor speak French when your Home Assistant profile's language is French, English otherwise. Your title and entity values are shown as they are.
+
 ## Configuration Parameters
 
 ### General Card Settings
