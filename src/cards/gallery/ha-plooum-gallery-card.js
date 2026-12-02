@@ -100,6 +100,43 @@ function localClock(t, timeZone) {
   const hh = o.hour === '24' ? '00' : o.hour;
   return { date: `${o.year}-${o.month}-${o.day}`, secs: +hh * 3600 + +o.minute * 60 + +o.second };
 }
+/* ==========================================================================
+   LANGUAGES: English, French when Home Assistant's language is French
+   ========================================================================== */
+
+// English text -> French. A missing key shows the English text.
+const FR = {
+  "This video can't be played": 'Cette vidéo ne peut pas être lue',
+  'Loading…': 'Chargement…',
+  'Could not browse the recordings: {error}': 'Impossible de parcourir les enregistrements : {error}',
+  'No recordings': 'Aucun enregistrement',
+  'Today': "Aujourd'hui",
+  'Previous day': 'Jour précédent',
+  'Next day': 'Jour suivant',
+  'Media source folder (media-source://…)': 'Dossier de la source média (media-source://…)',
+  'File name format (blank = auto)': 'Format des noms de fichier (vide = auto)',
+  'Day folder format': 'Format des dossiers de jour',
+  'Play the selected clip when the card opens': "Lire la vidéo sélectionnée à l'ouverture de la carte",
+  'Muted': 'Son coupé',
+  'Show the 24 h timeline': 'Afficher la frise de 24 h',
+  'Thumbnail width': 'Largeur des vignettes',
+  'Timeline color': 'Couleur de la frise',
+  'Use theme accent color': "Utiliser la couleur d'accent du thème",
+};
+
+let LANG = 'en';
+
+/** Follow Home Assistant's language (the user's profile setting). */
+function setLanguage(hass) {
+  const lang = (hass && ((hass.locale && hass.locale.language) || hass.language)) || 'en';
+  LANG = lang.toLowerCase().startsWith('fr') ? 'fr' : 'en';
+}
+
+function t(text, vars = {}) {
+  const out = (LANG === 'fr' && FR[text]) || text;
+  return out.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
+}
+
 const MAX_THUMB_JOBS = 2;
 const THUMB_TIMEOUT_MS = 15000;
 
@@ -464,8 +501,8 @@ class HaPlooumGalleryCard extends LitElement {
   }
 
   _renderPlayer() {
-    if (this._playError) return html`<div class="player msg">This video can't be played</div>`;
-    if (!this._src) return html`<div class="player msg">${this._sel ? 'Loading…' : ''}</div>`;
+    if (this._playError) return html`<div class="player msg">${t("This video can't be played")}</div>`;
+    if (!this._src) return html`<div class="player msg">${this._sel ? t('Loading…') : ''}</div>`;
     return html`<video class="player" controls playsinline
         .muted=${this.config.muted}
         src=${this._src}
@@ -474,20 +511,21 @@ class HaPlooumGalleryCard extends LitElement {
 
   render() {
     if (!this.config) return nothing;
+    setLanguage(this.hass);
     const empty = this._days && this._dayIdx < 0 && !this._loading && !this._error;
     return html`
       <ha-card style="--tl-color: ${this.config.timeline_color || 'var(--accent-color)'}">
-        ${this._error ? html`<div class="msg err">Could not browse the recordings: ${this._error}</div>` : nothing}
-        ${this._loading && this._dayIdx < 0 ? html`<div class="msg">Loading…</div>` : nothing}
-        ${empty ? html`<div class="msg">No recordings</div>` : nothing}
+        ${this._error ? html`<div class="msg err">${t('Could not browse the recordings: {error}', { error: this._error })}</div>` : nothing}
+        ${this._loading && this._dayIdx < 0 ? html`<div class="msg">${t('Loading…')}</div>` : nothing}
+        ${empty ? html`<div class="msg">${t('No recordings')}</div>` : nothing}
         ${this._dayIdx >= 0 ? html`
           ${this._renderPlayer()}
           <div class="bar">
-            <button class="today" @click=${() => this._today()}>Today</button>
+            <button class="today" @click=${() => this._today()}>${t('Today')}</button>
             <span class="spacer"></span>
-            <button class="prev" ?disabled=${this._prevIdx < 0} @click=${() => this._go(this._prevIdx)} aria-label="Previous day">‹</button>
+            <button class="prev" ?disabled=${this._prevIdx < 0} @click=${() => this._go(this._prevIdx)} aria-label=${t('Previous day')}>‹</button>
             <span class="date">${this._dayLabel()}</span>
-            <button class="next" ?disabled=${this._nextIdx < 0} @click=${() => this._go(this._nextIdx)} aria-label="Next day">›</button>
+            <button class="next" ?disabled=${this._nextIdx < 0} @click=${() => this._go(this._nextIdx)} aria-label=${t('Next day')}>›</button>
           </div>
           ${this._renderTimeline()}
           <div class="grid" style="--thumb: ${Number(this.config.thumb_size) || 140}px">
@@ -552,7 +590,7 @@ class HaPlooumGalleryCard extends LitElement {
 /* ==========================================================================
    EDITOR : ha-plooum-gallery-card-editor
    ========================================================================== */
-const SCHEMA = [
+const schema = () => [
   { name: 'media_source', selector: { text: {} } },
   { name: 'filename_format', selector: { text: {} } },
   { name: 'folder_format', selector: { text: {} } },
@@ -561,7 +599,7 @@ const SCHEMA = [
   { name: 'show_timeline', selector: { boolean: {} } },
   { name: 'thumb_size', selector: { number: { min: 60, max: 400, step: 10, mode: 'box', unit_of_measurement: 'px' } } },
 ];
-const LABELS = {
+const labels = () => ({
   media_source: 'Media source folder (media-source://…)',
   filename_format: 'File name format (blank = auto)',
   folder_format: 'Day folder format',
@@ -569,7 +607,7 @@ const LABELS = {
   muted: 'Muted',
   show_timeline: 'Show the 24 h timeline',
   thumb_size: 'Thumbnail width',
-};
+});
 
 class HaPlooumGalleryCardEditor extends LitElement {
   static get properties() {
@@ -611,22 +649,23 @@ class HaPlooumGalleryCardEditor extends LitElement {
 
   render() {
     if (!this.hass || !this._config) return nothing;
+    setLanguage(this.hass);
     const data = { folder_format: DEFAULT_FOLDER_FORMAT, autoplay: false, muted: true, thumb_size: 140, show_timeline: true, ...this._config };
     return html`
       <div class="editor">
         <ha-form
           .hass=${this.hass}
           .data=${data}
-          .schema=${SCHEMA}
-          .computeLabel=${(s) => LABELS[s.name] || s.name}
+          .schema=${schema()}
+          .computeLabel=${(s) => t(labels()[s.name] || s.name)}
           @value-changed=${this._valueChanged}
         ></ha-form>
         <div class="color">
-          <label for="tl-color">Timeline color</label>
+          <label for="tl-color">${t('Timeline color')}</label>
           <input id="tl-color" type="color"
                  .value=${/^#[0-9a-f]{6}$/i.test(this._config.timeline_color || '') ? this._config.timeline_color : '#ff9800'}
                  @input=${this._colorChanged} />
-          <ha-button @click=${this._colorCleared}>Use theme accent color</ha-button>
+          <ha-button @click=${this._colorCleared}>${t('Use theme accent color')}</ha-button>
         </div>
       </div>
     `;
