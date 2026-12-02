@@ -14,6 +14,10 @@ Toutes les cartes ont une VF, cartes **et éditeurs** (CLAUDE.md, **Conventions*
 - Les tables de libellés (`STATUS_LABELS`, `LABELS`) restent en anglais et se traduisent **à l'affichage** : `t(STATUS_LABELS[s])`, `computeLabel` → `t(LABELS[name], { value: DEFAULTS[name] })`. Jamais de table construite au chargement du module (`LANG` vaut encore `en`).
 - ha-form n'envoie pas les `title` des blocs `expandable` (ni les `label` des options de `select`) à `computeLabel` : `SCHEMA` devient `schema = () => [...]` avec `t()` dedans, `.schema=${schema()}`.
 
+- Une carte avec un `shouldUpdate` qui ignore un changement de `hass` seul (sky) : appelle `setLanguage` dans `shouldUpdate` et redessine quand `LANG` change.
+- Des noms calculés par des méthodes statiques que les tests lisent en anglais (événements de sky) : garde le texte anglais et ajoute la clé à traduire à côté (`{ name, tr: [key, vars] }`), traduite à l'affichage (#139). Des noms en double dans des données (constellations) : un tableau français parallèle plutôt qu'un dictionnaire.
+- Un éditeur dont le `computeLabel` lit déjà `s.label` (multistatus) : `t(s.label || s.name)` suffit.
+
 ## Pièges
 
 - Valeur dans un texte : `{value}` dans la clé et `t(key, { value })` ; jamais une clé construite avec `${}` (elle change avec la valeur et n'est jamais trouvée).
@@ -30,5 +34,6 @@ Toutes les cartes ont une VF, cartes **et éditeurs** (CLAUDE.md, **Conventions*
 
 - Carte : `S.fr = { ...T.hass(), locale: { ...T.hass().locale, language: 'fr' } }; S.c.hass = S.fr; await S.c.updateComplete;` puis 1–2 textes français.
 - Éditeur : `T.card.editorRenders` force le hass anglais ; crée-le à la main : `S.ed = await customElements.get('<type>').getConfigElement(); S.ed.hass = S.fr; S.ed.setConfig(S.c.config); S.c.parentNode.append(S.ed); await S.ed.updateComplete;` puis `ha-form.computeLabel({ name })` / `JSON.stringify(ha-form.schema)` ou le texte de l'éditeur sur mesure.
-- `finally` : `S.ed.remove()`, `S.c.hass = T.hass()`. Dans le JSON : `\\s` et `\"`.
+- `finally` : `S.ed.remove()`, `S.c.hass = T.hass()`. Dans le JSON : `\\s` et `\"`. `cards-smoke.json` est du JSONC (commentaires `//` en tête) : ne le valide pas avec `json.load`.
+- Un texte de la carte qui n'apparaît que dans un cas de repli (entité introuvable, onglet vide) : force ce cas dans le test (`setConfig` avec une entité absente, `hass.states` surchargé) plutôt que de ne tester que l'éditeur.
 - Docs : une section `## Language` courte dans `docs/<carte>.md` (voir `docs/pc.md`).
