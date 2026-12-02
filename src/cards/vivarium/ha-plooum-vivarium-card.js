@@ -31,6 +31,122 @@ const TRIGGER_SERVICES = {
 };
 
 /* ==========================================================================
+   LANGUAGES: English, French when Home Assistant's language is French
+   ========================================================================== */
+
+// English text -> French. A missing key shows the English text.
+const FR = {
+  // Roles
+  Temperature: 'Température',
+  Humidity: 'Humidité',
+  Conductivity: 'Conductivité',
+  'Water level': "Niveau d'eau",
+  Light: 'Lumière',
+  Filter: 'Filtre',
+  Heater: 'Chauffage',
+  Cooling: 'Refroidissement',
+  Mister: 'Brumisateur',
+  Pump: 'Pompe',
+  Feeder: 'Nourrisseur',
+  Custom: 'Personnalisé',
+  // Vivarium types
+  Aquarium: 'Aquarium',
+  Pond: 'Bassin',
+  Terrarium: 'Terrarium',
+  Paludarium: 'Paludarium',
+  // Severity words
+  'Too warm': 'Trop chaud',
+  'Too cold': 'Trop froid',
+  'Too humid': 'Trop humide',
+  'Too dry': 'Trop sec',
+  'pH too high': 'pH trop élevé',
+  'pH too low': 'pH trop bas',
+  'Conductivity high': 'Conductivité élevée',
+  'Conductivity low': 'Conductivité basse',
+  'Level high': 'Niveau élevé',
+  'Level low': 'Niveau bas',
+  '{label} high': '{label} : trop haut',
+  '{label} low': '{label} : trop bas',
+  // Strip and items
+  '{label} unavailable': '{label} indisponible',
+  'Close to limit': 'Proche de la limite',
+  '{label} close to limit': '{label} proche de la limite',
+  '{label} off': '{label} : éteint',
+  Night: 'Nuit',
+  Off: 'Éteint',
+  'All good': 'Tout va bien',
+  'No items': 'Aucun élément',
+  '{message} · since {time}': '{message} · depuis {time}',
+  'Not found': 'Introuvable',
+  'Unfold {name}': 'Déplier {name}',
+  'Fold {name}': 'Replier {name}',
+  '{label}: {value}': '{label} : {value}',
+  '{label}: {value}, target {range}': '{label} : {value}, cible {range}',
+  // Editor
+  Name: 'Nom',
+  'Vivarium type': 'Type de vivarium',
+  Icon: 'Icône',
+  'Strip style': 'Style du bandeau',
+  Fold: 'Repli',
+  'Fold below this width (px)': 'Replier sous cette largeur (px)',
+  Role: 'Rôle',
+  Entity: 'Entité',
+  Kind: 'Nature',
+  'Color (CSS, e.g. #ff9800)': 'Couleur (CSS, ex. #ff9800)',
+  Unit: 'Unité',
+  'Target min': 'Cible min',
+  'Target max': 'Cible max',
+  'Warn margin (close to limit)': 'Marge d’alerte (proche de la limite)',
+  'Main measure (shown big)': 'Mesure principale (en grand)',
+  'Critical (off or unavailable is an alert)': 'Critique (éteint ou indisponible = alerte)',
+  'Tap action': 'Action au toucher',
+  'Hold action': 'Action au maintien',
+  'Quiet (only a problem is colored)': 'Discret (seul un problème est coloré)',
+  Tinted: 'Teinté',
+  'Solid (wall tablets)': 'Plein (tablettes murales)',
+  'Auto (fold when small)': 'Auto (replié quand petit)',
+  Folded: 'Replié',
+  Unfolded: 'Déplié',
+  'Measure (numeric value)': 'Mesure (valeur numérique)',
+  'Actuator (on/off)': 'Actionneur (marche/arrêt)',
+  'Toggle / run': 'Basculer / lancer',
+  'More info': "Plus d'infos",
+  Nothing: 'Aucune',
+  Advanced: 'Avancé',
+  'Default: {value}': 'Par défaut : {value}',
+  "Default: the entity's unit, else {value}": "Par défaut : l'unité de l'entité, sinon {value}",
+  "Default: the entity's unit": "Par défaut : l'unité de l'entité",
+  'Default for this vivarium type: {value}': 'Par défaut pour ce type de vivarium : {value}',
+  'Default: none': 'Par défaut : aucune',
+  'Default: toggle / run': 'Par défaut : basculer / lancer',
+  'Default: more info': "Par défaut : plus d'infos",
+  Items: 'Éléments',
+  'Add an item': 'Ajouter un élément',
+  '{entity} (not found)': '{entity} (introuvable)',
+  'No entity: pick one': 'Aucune entité : choisissez-en une',
+  ' · main': ' · principale',
+  ' · critical': ' · critique',
+  'Move up': 'Monter',
+  'Move down': 'Descendre',
+  Remove: 'Retirer',
+  measure: 'mesure',
+  actuator: 'actionneur',
+};
+
+let LANG = 'en';
+
+/** Follow Home Assistant's language (the user's profile setting). */
+function setLanguage(hass) {
+  const lang = (hass && ((hass.locale && hass.locale.language) || hass.language)) || 'en';
+  LANG = lang.toLowerCase().startsWith('fr') ? 'fr' : 'en';
+}
+
+function t(text, vars = {}) {
+  const out = (LANG === 'fr' && FR[text]) || text;
+  return out.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
+}
+
+/* ==========================================================================
    ROLE REGISTRY
    Adding a sensor or equipment type = one entry here. Rendering, severity,
    editor choices, default icons and ranges all read from this table.
@@ -243,7 +359,7 @@ function resolveItem(item, index, vivariumType) {
     role: item.role,
     kind: itemKind(item),
     entity: item.entity,
-    label: item.name || role.label,
+    label: item.name || t(role.label),
     icon: item.icon || role.icon,
     color: item.color || role.color,
     // An item that sets one limit doesn't inherit the other one.
@@ -486,7 +602,7 @@ class HaPlooumVivariumCard extends LitElement {
       result.value = value;
       result.status = value === undefined ? 'na' : 'value';
       if (value === undefined) {
-        this._setLevel(result, spec.critical ? 'alert' : 'warn', `${spec.label} unavailable`);
+        this._setLevel(result, spec.critical ? 'alert' : 'warn', t('{label} unavailable', { label: spec.label }));
       } else if (spec.max !== undefined && value > spec.max) {
         result.out = true;
         this._setLevel(result, 'alert', this._word(spec, 'high'));
@@ -499,14 +615,14 @@ class HaPlooumVivariumCard extends LitElement {
           (spec.min !== undefined && value - spec.min < spec.warnMargin))
       ) {
         result.near = true;
-        this._setLevel(result, 'warn', spec.main ? 'Close to limit' : `${spec.label} close to limit`);
+        this._setLevel(result, 'warn', spec.main ? t('Close to limit') : t('{label} close to limit', { label: spec.label }));
         result.noSince = true; // drifting is not an event
       }
     } else {
       const domain = spec.entity.split('.')[0];
       if (unavailable) {
         result.status = 'na';
-        this._setLevel(result, spec.critical ? 'alert' : 'warn', `${spec.label} unavailable`);
+        this._setLevel(result, spec.critical ? 'alert' : 'warn', t('{label} unavailable', { label: spec.label }));
       } else if (spec.trigger && TRIGGER_SERVICES[domain]) {
         result.status = 'ready';
       } else {
@@ -515,9 +631,9 @@ class HaPlooumVivariumCard extends LitElement {
         result.status = on ? 'on' : 'off';
         if (on && level !== undefined && spec.dimmable) result.percent = level;
         if (!on && spec.critical) {
-          this._setLevel(result, 'alert', `${spec.label} off`);
+          this._setLevel(result, 'alert', t('{label} off', { label: spec.label }));
         } else if (!on && spec.night) {
-          this._setLevel(result, 'info', 'Night');
+          this._setLevel(result, 'info', t('Night'));
           result.icon = 'mdi:weather-night';
           result.noSince = true;
         }
@@ -541,8 +657,8 @@ class HaPlooumVivariumCard extends LitElement {
   }
 
   _word(spec, side) {
-    if (spec.words && spec.words[side]) return spec.words[side];
-    return `${spec.label} ${side}`;
+    if (spec.words && spec.words[side]) return t(spec.words[side]);
+    return t(`{label} ${side}`, { label: spec.label });
   }
 
   // Dimmable level in %, or undefined when the entity doesn't provide one.
@@ -571,13 +687,13 @@ class HaPlooumVivariumCard extends LitElement {
       const actuators = results.filter((r) => r.spec.kind === 'actuator' && r.status !== 'ready');
       const measures = results.filter((r) => r.spec.kind === 'measure');
       if (!measures.length && actuators.length && actuators.every((r) => r.status === 'off')) {
-        return { level: 'info', icon: 'mdi:power', message: 'Off' };
+        return { level: 'info', icon: 'mdi:power', message: t('Off') };
       }
-      return { level: 'ok', icon: null, message: results.length ? 'All good' : 'No items' };
+      return { level: 'ok', icon: null, message: results.length ? t('All good') : t('No items') };
     }
     let message = top.message;
     if (top.since && !top.noSince && levelRank(top.level) >= levelRank('warn')) {
-      message += ` · since ${this._formatSince(top.since)}`;
+      message = t('{message} · since {time}', { message, time: this._formatSince(top.since) });
     }
     const others = causes.length - 1 - causes.filter((r) => r !== top && r.level === 'info').length;
     if (others > 0) message += ` · +${others}`;
@@ -656,7 +772,7 @@ class HaPlooumVivariumCard extends LitElement {
 
   _stateText(result) {
     const { stateObj } = result;
-    if (!stateObj) return 'Not found';
+    if (!stateObj) return t('Not found');
     if (this.hass.formatEntityState) return this.hass.formatEntityState(stateObj);
     return stateObj.state;
   }
@@ -740,6 +856,10 @@ class HaPlooumVivariumCard extends LitElement {
 
   /* --- Rendering --- */
 
+  willUpdate() {
+    if (this.hass) setLanguage(this.hass);
+  }
+
   render() {
     if (!this.hass || !this.config) return nothing;
     const specs = this._specs;
@@ -752,7 +872,7 @@ class HaPlooumVivariumCard extends LitElement {
     const folded = this._folded;
     const style = this.config.strip_style || 'quiet';
     const vivariumType = VIVARIUM_TYPES[this._vivariumType];
-    const name = this.config.name || vivariumType.label;
+    const name = this.config.name || t(vivariumType.label);
     const icon = summary.icon || (summary.level === 'ok' ? this.config.icon || vivariumType.icon : LEVEL_ICONS[summary.level]);
     const nameTarget = (mainSpec || specs[0] || {}).entity;
 
@@ -765,7 +885,7 @@ class HaPlooumVivariumCard extends LitElement {
           ${folded ? this._renderFoldedTail(main, actuators) : nothing}
           <button
             class="fold"
-            aria-label=${folded ? `Unfold ${name}` : `Fold ${name}`}
+            aria-label=${folded ? t('Unfold {name}', { name }) : t('Fold {name}', { name })}
             aria-expanded=${folded ? 'false' : 'true'}
             @click=${() => this._toggleFold()}
           >
@@ -809,7 +929,10 @@ class HaPlooumVivariumCard extends LitElement {
     const range = this._formatRange(spec);
     const value = this._formatValue(result);
     const valueClass = result.out ? 'out' : result.status === 'na' ? 'na' : '';
-    const label = `${spec.label}: ${result.status === 'na' ? this._stateText(result) : value}${range ? `, target ${range}` : ''}`;
+    const shown = result.status === 'na' ? this._stateText(result) : value;
+    const label = range
+      ? t('{label}: {value}, target {range}', { label: spec.label, value: shown, range })
+      : t('{label}: {value}', { label: spec.label, value: shown });
     return html`
       <button
         class="measure ${isMain ? 'main' : 'small'}"
@@ -865,7 +988,7 @@ class HaPlooumVivariumCard extends LitElement {
     const { spec, status } = result;
     const press = this._pressHandlers(spec);
     const percent = result.percent !== undefined ? ` ${result.percent} %` : '';
-    const label = `${spec.label}: ${this._stateText(result)}`;
+    const label = t('{label}: {value}', { label: spec.label, value: this._stateText(result) });
     return html`
       <button
         class="chip ${status}"
@@ -1277,7 +1400,7 @@ class HaPlooumVivariumCardEditor extends LitElement {
     const rest = Object.keys(ROLES).filter((r) => !suggested.includes(r) && r !== 'custom');
     return [...suggested, ...rest, 'custom'].map((r) => ({
       value: r,
-      label: `${ROLES[r].label}${ROLES[r].kind ? ` (${ROLES[r].kind})` : ''}`,
+      label: `${t(ROLES[r].label)}${ROLES[r].kind ? ` (${t(ROLES[r].kind)})` : ''}`,
     }));
   }
 
@@ -1295,7 +1418,7 @@ class HaPlooumVivariumCardEditor extends LitElement {
             selector: {
               select: {
                 mode: 'dropdown',
-                options: Object.entries(VIVARIUM_TYPES).map(([value, h]) => ({ value, label: h.label })),
+                options: Object.entries(VIVARIUM_TYPES).map(([value, h]) => ({ value, label: t(h.label) })),
               },
             },
           },
@@ -1307,9 +1430,9 @@ class HaPlooumVivariumCardEditor extends LitElement {
               select: {
                 mode: 'dropdown',
                 options: [
-                  { value: 'quiet', label: 'Quiet (only a problem is colored)' },
-                  { value: 'tinted', label: 'Tinted' },
-                  { value: 'solid', label: 'Solid (wall tablets)' },
+                  { value: 'quiet', label: t('Quiet (only a problem is colored)') },
+                  { value: 'tinted', label: t('Tinted') },
+                  { value: 'solid', label: t('Solid (wall tablets)') },
                 ],
               },
             },
@@ -1321,9 +1444,9 @@ class HaPlooumVivariumCardEditor extends LitElement {
               select: {
                 mode: 'dropdown',
                 options: [
-                  { value: 'auto', label: 'Auto (fold when small)' },
-                  { value: 'folded', label: 'Folded' },
-                  { value: 'unfolded', label: 'Unfolded' },
+                  { value: 'auto', label: t('Auto (fold when small)') },
+                  { value: 'folded', label: t('Folded') },
+                  { value: 'unfolded', label: t('Unfolded') },
                 ],
               },
             },
@@ -1357,8 +1480,8 @@ class HaPlooumVivariumCardEditor extends LitElement {
               select: {
                 mode: 'dropdown',
                 options: [
-                  { value: 'measure', label: 'Measure (numeric value)' },
-                  { value: 'actuator', label: 'Actuator (on/off)' },
+                  { value: 'measure', label: t('Measure (numeric value)') },
+                  { value: 'actuator', label: t('Actuator (on/off)') },
                 ],
               },
             },
@@ -1394,9 +1517,9 @@ class HaPlooumVivariumCardEditor extends LitElement {
       select: {
         mode: 'dropdown',
         options: [
-          { value: 'toggle', label: 'Toggle / run' },
-          { value: 'more-info', label: 'More info' },
-          { value: 'none', label: 'Nothing' },
+          { value: 'toggle', label: t('Toggle / run') },
+          { value: 'more-info', label: t('More info') },
+          { value: 'none', label: t('Nothing') },
         ],
       },
     };
@@ -1408,7 +1531,7 @@ class HaPlooumVivariumCardEditor extends LitElement {
         { name: 'hold_action', selector: actions },
       ],
     });
-    schema.push({ type: 'expandable', name: '', flatten: true, title: 'Advanced', schema: advanced });
+    schema.push({ type: 'expandable', name: '', flatten: true, title: t('Advanced'), schema: advanced });
     return schema;
   }
 
@@ -1419,20 +1542,24 @@ class HaPlooumVivariumCardEditor extends LitElement {
     const spec = resolveItem({ ...item, role: ROLES[item.role] ? item.role : 'custom' }, 0, this._vivariumType);
     switch (field) {
       case 'name':
-        return item.role === 'custom' ? undefined : `Default: ${role.label}`;
+        return item.role === 'custom' ? undefined : t('Default: {value}', { value: t(role.label) });
       case 'color':
-        return `Default: ${role.color}`;
+        return t('Default: {value}', { value: role.color });
       case 'unit':
-        return role.unit ? `Default: the entity's unit, else ${role.unit}` : "Default: the entity's unit";
+        return role.unit
+          ? t("Default: the entity's unit, else {value}", { value: role.unit })
+          : t("Default: the entity's unit");
       case 'min':
       case 'max':
-        return spec[field] !== undefined ? `Default for this vivarium type: ${spec[field]}` : 'Default: none';
+        return spec[field] !== undefined
+          ? t('Default for this vivarium type: {value}', { value: spec[field] })
+          : t('Default: none');
       case 'warn_margin':
-        return `Default: ${role.warn_margin || 0}`;
+        return t('Default: {value}', { value: role.warn_margin || 0 });
       case 'tap_action':
-        return `Default: ${spec.kind === 'actuator' ? 'toggle / run' : 'more info'}`;
+        return spec.kind === 'actuator' ? t('Default: toggle / run') : t('Default: more info');
       case 'hold_action':
-        return 'Default: more info';
+        return t('Default: more info');
       default:
         return undefined;
     }
@@ -1546,6 +1673,7 @@ class HaPlooumVivariumCardEditor extends LitElement {
 
   render() {
     if (!this.hass || !this._config) return nothing;
+    setLanguage(this.hass);
     const data = { vivarium_type: 'aquarium', strip_style: 'quiet', fold: 'auto', ...this._config };
     if (data.fold === 'auto' && data.fold_below_width === undefined) data.fold_below_width = DEFAULT_FOLD_WIDTH;
     return html`
@@ -1553,11 +1681,11 @@ class HaPlooumVivariumCardEditor extends LitElement {
         .hass=${this.hass}
         .data=${data}
         .schema=${this._topSchema()}
-        .computeLabel=${(s) => TOP_LABELS[s.name] || s.name}
+        .computeLabel=${(s) => (TOP_LABELS[s.name] ? t(TOP_LABELS[s.name]) : s.name)}
         @value-changed=${this._topChanged}
       ></ha-form>
 
-      <div class="items-header">Items</div>
+      <div class="items-header">${t('Items')}</div>
       <div class="items">${this._items.map((item, i) => this._renderItem(item, i))}</div>
 
       <div class="add">
@@ -1566,7 +1694,7 @@ class HaPlooumVivariumCardEditor extends LitElement {
           html`<ha-selector
             .hass=${this.hass}
             .selector=${{ select: { mode: 'dropdown', options: this._roleOptions() } }}
-            .label=${'Add an item'}
+            .label=${t('Add an item')}
             .required=${false}
             .value=${''}
             @value-changed=${this._addItem}
@@ -1579,13 +1707,13 @@ class HaPlooumVivariumCardEditor extends LitElement {
   _renderItem(item, index) {
     const role = ROLES[item.role] || ROLES.custom;
     const open = this._open === index;
-    const name = item.name || role.label;
+    const name = item.name || t(role.label);
     const stateObj = item.entity && this.hass.states[item.entity];
     const entityText = item.entity
       ? stateObj
         ? `${stateObj.attributes.friendly_name || item.entity} · ${item.entity}`
-        : `${item.entity} (not found)`
-      : 'No entity: pick one';
+        : t('{entity} (not found)', { entity: item.entity })
+      : t('No entity: pick one');
     return html`
       <div class="item ${open ? 'open' : ''}">
         <div
@@ -1603,20 +1731,20 @@ class HaPlooumVivariumCardEditor extends LitElement {
         >
           <ha-icon class="item-icon" .icon=${item.icon || role.icon} style="color: ${item.color || role.color}"></ha-icon>
           <div class="item-title">
-            <span class="item-name">${name}${item.main ? ' · main' : ''}${item.critical ? ' · critical' : ''}</span>
+            <span class="item-name">${name}${item.main ? t(' · main') : ''}${item.critical ? t(' · critical') : ''}</span>
             <span class="item-entity ${item.entity && stateObj ? '' : 'missing'}">${entityText}</span>
           </div>
-          <button title="Move up" ?disabled=${index === 0} @click=${(ev) => this._moveItem(ev, index, -1)}>
+          <button title=${t('Move up')}?disabled=${index === 0} @click=${(ev) => this._moveItem(ev, index, -1)}>
             <ha-icon icon="mdi:arrow-up"></ha-icon>
           </button>
           <button
-            title="Move down"
+            title=${t('Move down')}
             ?disabled=${index === this._items.length - 1}
             @click=${(ev) => this._moveItem(ev, index, 1)}
           >
             <ha-icon icon="mdi:arrow-down"></ha-icon>
           </button>
-          <button title="Remove" @click=${(ev) => this._removeItem(ev, index)}>
+          <button title=${t('Remove')}@click=${(ev) => this._removeItem(ev, index)}>
             <ha-icon icon="mdi:delete-outline"></ha-icon>
           </button>
           <ha-icon class="chevron" .icon=${open ? 'mdi:chevron-up' : 'mdi:chevron-down'}></ha-icon>
@@ -1627,7 +1755,7 @@ class HaPlooumVivariumCardEditor extends LitElement {
                 .hass=${this.hass}
                 .data=${item}
                 .schema=${this._itemSchema(item)}
-                .computeLabel=${(s) => ITEM_LABELS[s.name] || s.title || s.name}
+                .computeLabel=${(s) => (ITEM_LABELS[s.name] ? t(ITEM_LABELS[s.name]) : s.title || s.name)}
                 .computeHelper=${(s) => this._itemHelper(item, s.name)}
                 @value-changed=${(ev) => this._itemChanged(index, ev)}
               ></ha-form>
