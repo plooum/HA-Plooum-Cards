@@ -5,7 +5,7 @@
 [![hacs_badge](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://github.com/hacs/default)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
-A collection of custom Lovelace cards for Home Assistant, packaged as **a single HACS plugin**. One install, one JavaScript resource, and each card is then available on its own in the Lovelace editor's card picker. Every card and its visual editor speak English or French, following Home Assistant's language.
+A collection of custom Lovelace cards for Home Assistant, packaged as **a single HACS plugin**. One install, one JavaScript resource, and each card is then available on its own in the Lovelace editor's card picker. Every card and its visual editor speak English or French, following Home Assistant's language. On every card, an unavailable or missing device looks the same: greyed, struck through, with a red dot, and a tap opens its details instead of sending it an order.
 
 ## Included cards
 

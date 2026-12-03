@@ -36,6 +36,7 @@ const TRIGGER_SERVICES = {
 
 // English text -> French. A missing key shows the English text.
 const FR = {
+  '{name}: {state}': '{name} : {state}',
   // Roles
   Temperature: 'Température',
   Humidity: 'Humidité',
@@ -144,6 +145,27 @@ function setLanguage(hass) {
 function t(text, vars = {}) {
   const out = (LANG === 'fr' && FR[text]) || text;
   return out.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
+}
+
+/* Unavailable or missing entity: the look shared by every Plooum card (greyed, struck through, red dot). */
+const STATELESS_DOMAINS = ['button', 'input_button', 'scene', 'event'];
+
+/** 'missing', 'unavailable', or null when the entity is fine (or none is configured). */
+function downReason(hass, entityId) {
+  if (!entityId || !hass) return null;
+  const s = hass.states[entityId];
+  if (!s) return 'missing';
+  if (s.state === 'unavailable') return 'unavailable';
+  // Buttons, scenes and events stay 'unknown' until first used: that isn't a failure.
+  return s.state === 'unknown' && !STATELESS_DOMAINS.includes(entityId.split('.')[0]) ? 'unavailable' : null;
+}
+
+/** The tooltip of an unavailable or missing entity. */
+function downTitle(hass, entityId, reason) {
+  if (reason === 'missing') return t('{entity}: entity not found', { entity: entityId });
+  const s = hass.states[entityId];
+  const name = (s.attributes && s.attributes.friendly_name) || entityId;
+  return t('{name}: {state}', { name, state: hass.formatEntityState ? hass.formatEntityState(s) : s.state });
 }
 
 /* ==========================================================================
@@ -928,7 +950,8 @@ class HaPlooumVivariumCard extends LitElement {
     const press = this._pressHandlers(spec);
     const range = this._formatRange(spec);
     const value = this._formatValue(result);
-    const valueClass = result.out ? 'out' : result.status === 'na' ? 'na' : '';
+    const down = downReason(this.hass, spec.entity);
+    const valueClass = result.out ? 'out' : result.status === 'na' ? `na ${down && isMain ? 'plooum-down-text struck' : ''}` : '';
     const shown = result.status === 'na' ? this._stateText(result) : value;
     const label = range
       ? t('{label}: {value}, target {range}', { label: spec.label, value: shown, range })
@@ -947,7 +970,7 @@ class HaPlooumVivariumCard extends LitElement {
         @click=${press.click}
       >
         <span class="line">
-          ${isMain ? nothing : html`<ha-icon class="m-icon" .icon=${spec.icon}></ha-icon>`}
+          ${isMain ? nothing : html`<span class=${down ? 'plooum-down' : 'm-wrap'}><ha-icon class="m-icon" .icon=${spec.icon}></ha-icon></span>`}
           <span class="value ${valueClass}">${value}</span>
           ${range ? html`<span class="range">${range}</span>` : nothing}
         </span>
@@ -989,9 +1012,10 @@ class HaPlooumVivariumCard extends LitElement {
     const press = this._pressHandlers(spec);
     const percent = result.percent !== undefined ? ` ${result.percent} %` : '';
     const label = t('{label}: {value}', { label: spec.label, value: this._stateText(result) });
+    const down = downReason(this.hass, spec.entity);
     return html`
       <button
-        class="chip ${status}"
+        class="chip ${status} ${down ? 'down' : ''}"
         style="--chip-color: ${spec.color}"
         aria-label=${label}
         title=${label}
@@ -1003,15 +1027,58 @@ class HaPlooumVivariumCard extends LitElement {
         @contextmenu=${(ev) => ev.preventDefault()}
         @click=${press.click}
       >
-        ${status === 'na' ? '? ' : nothing}${status === 'ready'
+        ${down
+          ? html`<span class="plooum-down"><ha-icon class="c-icon" .icon=${spec.icon}></ha-icon></span>`
+          : status === 'na' ? '? ' : nothing}${status === 'ready' && !down
           ? html`<ha-icon class="c-icon" .icon=${spec.icon}></ha-icon>`
-          : nothing}${spec.label}${percent}
+          : nothing}<span class=${down ? 'plooum-down-text struck' : ''}>${spec.label}</span>${percent}
       </button>
     `;
   }
 
   static get styles() {
     return css`
+      /* Unavailable or missing entity, the Plooum standard (same as the button card):
+         greyed, struck through with a diagonal line, a red dot on the corner. */
+      .plooum-down {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        line-height: 0;
+      }
+      .plooum-down > * { opacity: 0.5; color: var(--plooum-unavailable-color, #9e9e9e) !important; }
+      .plooum-down::after {
+        content: '';
+        position: absolute;
+        left: -8%;
+        top: calc(50% - 1px);
+        width: 116%;
+        height: 2px;
+        border-radius: 1px;
+        background: var(--plooum-unavailable-color, #bdbdbd);
+        box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.55);
+        transform: rotate(-45deg);
+        pointer-events: none;
+      }
+      .plooum-down::before {
+        content: '';
+        position: absolute;
+        top: -2px;
+        right: -3px;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--plooum-unavailable-dot-color, #ef5350);
+        box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.55);
+        z-index: 1;
+        pointer-events: none;
+      }
+      .plooum-down-text {
+        color: var(--plooum-unavailable-color, #9e9e9e) !important;
+        opacity: 0.7;
+      }
+      .plooum-down-text.struck { text-decoration: line-through; text-decoration-thickness: 2px; }
       :host {
         display: block;
         height: 100%;
@@ -1324,6 +1391,14 @@ class HaPlooumVivariumCard extends LitElement {
       }
       .c-icon {
         --mdc-icon-size: 16px;
+      }
+      .m-wrap {
+        display: flex;
+        align-self: center;
+      }
+      .plooum-down {
+        align-self: center;
+        margin-right: 2px;
       }
     `;
   }

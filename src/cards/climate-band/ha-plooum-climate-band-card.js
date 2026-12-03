@@ -20,6 +20,7 @@ const CARD_VERSION = '1.1.0';
 
 // English text -> French. A missing key shows the English text.
 const FR = {
+  '{entity}: entity not found': '{entity} : entité introuvable',
   '7 d': '7 j',
   '30 d': '30 j',
   'Temperature': 'Température',
@@ -63,6 +64,27 @@ function setLanguage(hass) {
 function t(text, vars = {}) {
   const out = (LANG === 'fr' && FR[text]) || text;
   return out.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
+}
+
+/* Unavailable or missing entity: the look shared by every Plooum card (greyed, struck through, red dot). */
+const STATELESS_DOMAINS = ['button', 'input_button', 'scene', 'event'];
+
+/** 'missing', 'unavailable', or null when the entity is fine (or none is configured). */
+function downReason(hass, entityId) {
+  if (!entityId || !hass) return null;
+  const s = hass.states[entityId];
+  if (!s) return 'missing';
+  if (s.state === 'unavailable') return 'unavailable';
+  // Buttons, scenes and events stay 'unknown' until first used: that isn't a failure.
+  return s.state === 'unknown' && !STATELESS_DOMAINS.includes(entityId.split('.')[0]) ? 'unavailable' : null;
+}
+
+/** The tooltip of an unavailable or missing entity. */
+function downTitle(hass, entityId, reason) {
+  if (reason === 'missing') return t('{entity}: entity not found', { entity: entityId });
+  const s = hass.states[entityId];
+  const name = (s.attributes && s.attributes.friendly_name) || entityId;
+  return t('{name}: {state}', { name, state: hass.formatEntityState ? hass.formatEntityState(s) : s.state });
 }
 
 const DEFAULTS = {
@@ -207,6 +229,8 @@ class HaPlooumClimateBandCard extends LitElement {
         humEntity: room.humidity,
         temp,
         hum,
+        tempDown: downReason(this.hass, room.temperature),
+        humDown: downReason(this.hass, room.humidity),
         tempText: temp === null ? '—' : `${temp.toFixed(decimals)}°`,
         humText: room.humidity ? (hum === null ? '—' : `${Math.round(hum)}%`) : '',
       };
@@ -629,17 +653,24 @@ class HaPlooumClimateBandCard extends LitElement {
         ${rooms.map((r, i) => {
           const x = (i + 0.5) * roomWidth;
           const alert = r.hum !== null && r.hum > threshold;
-          const humClass = `hum${alert ? ' alert' : ''}`;
+          const humClass = `hum${alert ? ' alert' : ''}${r.humDown ? ' down' : ''}`;
+          // Unavailable or missing sensor: its value greyed and struck through, with a red dot.
+          const dot = svg`<tspan class="down-dot" dx="2">●</tspan>`;
+          const tempVal = r.tempDown ? svg`<tspan class="down">${r.tempText}</tspan>${dot}` : r.tempText;
+          const humVal = r.humDown ? svg`${r.humText}${dot}` : r.humText;
+          const why = [[r.tempEntity, r.tempDown], [r.humEntity, r.humDown]]
+            .filter(([id, d]) => d).map(([id, d]) => downTitle(this.hass, id, d)).join('\n');
           const labels = stacked
             ? svg`
                 <text class="name" x=${x} y="15">${r.name}</text>
-                <text class="temp big" x=${x} y="31">${r.tempText}</text>
-                <text class=${humClass} x=${x} y="46">${r.humText}</text>`
+                <text class="temp big" x=${x} y="31">${tempVal}</text>
+                <text class=${humClass} x=${x} y="46">${humVal}</text>`
             : svg`
-                <text class="temp" x=${x} y="19">${r.name} ${r.tempText}</text>
-                <text class=${humClass} x=${x} y="34">${r.humText}</text>`;
+                <text class="temp" x=${x} y="19">${r.name} ${tempVal}</text>
+                <text class=${humClass} x=${x} y="34">${humVal}</text>`;
           return svg`
             <g class="room">
+              ${why ? svg`<title>${why}</title>` : nothing}
               ${labels}
               <rect class="hit" data-kind="temperature" data-room=${r.name} x=${i * roomWidth} y="0" width=${roomWidth} height=${split}
                 @click=${(e) => this._openHistory(e, r.index)}></rect>
@@ -676,6 +707,47 @@ class HaPlooumClimateBandCard extends LitElement {
 
   static get styles() {
     return css`
+      /* Unavailable or missing entity, the Plooum standard (same as the button card):
+         greyed, struck through with a diagonal line, a red dot on the corner. */
+      .plooum-down {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        line-height: 0;
+      }
+      .plooum-down > * { opacity: 0.5; color: var(--plooum-unavailable-color, #9e9e9e) !important; }
+      .plooum-down::after {
+        content: '';
+        position: absolute;
+        left: -8%;
+        top: calc(50% - 1px);
+        width: 116%;
+        height: 2px;
+        border-radius: 1px;
+        background: var(--plooum-unavailable-color, #bdbdbd);
+        box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.55);
+        transform: rotate(-45deg);
+        pointer-events: none;
+      }
+      .plooum-down::before {
+        content: '';
+        position: absolute;
+        top: -2px;
+        right: -3px;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--plooum-unavailable-dot-color, #ef5350);
+        box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.55);
+        z-index: 1;
+        pointer-events: none;
+      }
+      .plooum-down-text {
+        color: var(--plooum-unavailable-color, #9e9e9e) !important;
+        opacity: 0.7;
+      }
+      .plooum-down-text.struck { text-decoration: line-through; text-decoration-thickness: 2px; }
       :host {
         display: block;
       }
@@ -714,6 +786,16 @@ class HaPlooumClimateBandCard extends LitElement {
       }
       .temp.big {
         font-size: 13px;
+      }
+      text .down,
+      text.down {
+        fill: var(--plooum-unavailable-color, #9e9e9e);
+        text-decoration: line-through;
+      }
+      text .down-dot {
+        fill: var(--plooum-unavailable-dot-color, #ef5350);
+        font-size: 8px;
+        text-decoration: none;
       }
       .hum {
         fill: #e6f1fb;

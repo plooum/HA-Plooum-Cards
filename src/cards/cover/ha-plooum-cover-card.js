@@ -7,7 +7,8 @@ const CARD_VERSION = '1.1.0';
 // ==========================================
 // English text -> French. A missing key shows the English text.
 const FR = {
-  "Entity not found": "Entité introuvable",
+  '{entity}: entity not found': '{entity} : entité introuvable',
+  '{name}: {state}': '{name} : {state}',
   "Are you sure ?": "Êtes-vous sûr ?",
   "General settings": "Réglages généraux",
   "Enable lock": "Activer le verrouillage",
@@ -46,6 +47,27 @@ function setLanguage(hass) {
 function t(text, vars = {}) {
   const out = (LANG === 'fr' && FR[text]) || text;
   return out.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
+}
+
+/* Unavailable or missing entity: the look shared by every Plooum card (greyed, struck through, red dot). */
+const STATELESS_DOMAINS = ['button', 'input_button', 'scene', 'event'];
+
+/** 'missing', 'unavailable', or null when the entity is fine (or none is configured). */
+function downReason(hass, entityId) {
+  if (!entityId || !hass) return null;
+  const s = hass.states[entityId];
+  if (!s) return 'missing';
+  if (s.state === 'unavailable') return 'unavailable';
+  // Buttons, scenes and events stay 'unknown' until first used: that isn't a failure.
+  return s.state === 'unknown' && !STATELESS_DOMAINS.includes(entityId.split('.')[0]) ? 'unavailable' : null;
+}
+
+/** The tooltip of an unavailable or missing entity. */
+function downTitle(hass, entityId, reason) {
+  if (reason === 'missing') return t('{entity}: entity not found', { entity: entityId });
+  const s = hass.states[entityId];
+  const name = (s.attributes && s.attributes.friendly_name) || entityId;
+  return t('{name}: {state}', { name, state: hass.formatEntityState ? hass.formatEntityState(s) : s.state });
 }
 
 // ==========================================
@@ -707,15 +729,18 @@ class PlooumCoverCard extends LitElement {
 
   _renderCover(cover) {
     const stateObj = this.hass.states[cover.entity];
-    if (!stateObj) return html`<div class="cover-column">${t("Entity not found")}</div>`;
-
-    const realPosition = this._positionOf(stateObj);
-    const position = this._displayPosition(cover.entity, realPosition);
-    const unavailable = stateObj.state === "unavailable";
+    // Unavailable or missing: a greyed, struck-through shutter, the controls off; a tap opens its details.
+    const down = downReason(this.hass, cover.entity) || (cover.entity ? null : 'missing');
+    const realPosition = stateObj && !down ? this._positionOf(stateObj) : 0;
+    const position = down ? 0 : this._displayPosition(cover.entity, realPosition);
+    const unavailable = !!down;
+    const act = (service) => (down
+      ? () => { if (stateObj) this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: cover.entity }, bubbles: true, composed: true })); }
+      : () => this._callService('cover', service, cover.entity));
 
     let displayName = cover.name;
     if (!displayName) {
-      if (stateObj.attributes.friendly_name) {
+      if (stateObj && stateObj.attributes.friendly_name) {
         displayName = stateObj.attributes.friendly_name;
       } else {
         displayName = cover.entity;
@@ -758,16 +783,18 @@ class PlooumCoverCard extends LitElement {
     if (showName === undefined) showName = true;
 
     return html`
-      <div class="cover-column">
+      <div class="cover-column ${down ? 'down' : ''}" title=${down ? downTitle(this.hass, cover.entity || '?', down) : ''}>
 
-        <!-- Position in % -->
-        <div class="percentage" style="font-size: ${percentageFontSize}px;">${position}%</div>
+        <!-- Position in %, or the unavailable shutter -->
+        ${down
+          ? html`<div class="percentage"><span class="plooum-down"><ha-icon icon="mdi:window-shutter" style="--mdc-icon-size: ${percentageFontSize + 6}px;"></ha-icon></span></div>`
+          : html`<div class="percentage" style="font-size: ${percentageFontSize}px;">${position}%</div>`}
 
         <!-- Up button -->
         <ha-icon
           class="control-icon"
           .icon=${iconUp}
-          @click=${() => this._callService('cover', 'open_cover', cover.entity)}>
+          @click=${act('open_cover')}>
         </ha-icon>
 
         <!-- Slider (pointer events, touch-action: none => never scrolls the page) -->
@@ -796,19 +823,19 @@ class PlooumCoverCard extends LitElement {
         <ha-icon
           class="control-icon"
           .icon=${iconDown}
-          @click=${() => this._callService('cover', 'close_cover', cover.entity)}>
+          @click=${act('close_cover')}>
         </ha-icon>
 
         <!-- Stop button -->
         <ha-icon
           class="control-icon stop-icon"
           .icon=${iconStop}
-          @click=${() => this._callService('cover', 'stop_cover', cover.entity)}>
+          @click=${act('stop_cover')}>
         </ha-icon>
 
         <!-- Cover name -->
         ${showName ? html`
-          <div class="cover-name" style="color: ${textColor}; font-size:${nameFontSize}px;">
+          <div class="cover-name ${down ? 'plooum-down-text' : ''}" style="color: ${textColor}; font-size:${nameFontSize}px;">
             ${displayName}
           </div>
         ` : ""}
@@ -818,6 +845,47 @@ class PlooumCoverCard extends LitElement {
 
   static get styles() {
     return css`
+      /* Unavailable or missing entity, the Plooum standard (same as the button card):
+         greyed, struck through with a diagonal line, a red dot on the corner. */
+      .plooum-down {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        line-height: 0;
+      }
+      .plooum-down > * { opacity: 0.5; color: var(--plooum-unavailable-color, #9e9e9e) !important; }
+      .plooum-down::after {
+        content: '';
+        position: absolute;
+        left: -8%;
+        top: calc(50% - 1px);
+        width: 116%;
+        height: 2px;
+        border-radius: 1px;
+        background: var(--plooum-unavailable-color, #bdbdbd);
+        box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.55);
+        transform: rotate(-45deg);
+        pointer-events: none;
+      }
+      .plooum-down::before {
+        content: '';
+        position: absolute;
+        top: -2px;
+        right: -3px;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--plooum-unavailable-dot-color, #ef5350);
+        box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.55);
+        z-index: 1;
+        pointer-events: none;
+      }
+      .plooum-down-text {
+        color: var(--plooum-unavailable-color, #9e9e9e) !important;
+        opacity: 0.7;
+      }
+      .plooum-down-text.struck { text-decoration: line-through; text-decoration-thickness: 2px; }
       ha-card {
         padding: 20px 10px;
         background: var(--ha-card-background, var(--card-background-color));
@@ -873,6 +941,9 @@ class PlooumCoverCard extends LitElement {
       }
       .slider:focus-visible {
         box-shadow: 0 0 0 2px var(--primary-color, #03a9f4);
+      }
+      .cover-column.down .control-icon {
+        opacity: 0.3;
       }
       .slider.disabled {
         opacity: 0.4;

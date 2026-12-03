@@ -5,7 +5,7 @@
 [![hacs_badge](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://github.com/hacs/default)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
-Une collection de cartes Lovelace personnalisées pour Home Assistant, packagée comme **une seule extension HACS**. Une installation, une resource JavaScript, puis chaque carte est disponible indépendamment dans le sélecteur de cartes de l'éditeur Lovelace. Chaque carte et son éditeur visuel parlent français ou anglais, selon la langue de Home Assistant.
+Une collection de cartes Lovelace personnalisées pour Home Assistant, packagée comme **une seule extension HACS**. Une installation, une resource JavaScript, puis chaque carte est disponible indépendamment dans le sélecteur de cartes de l'éditeur Lovelace. Chaque carte et son éditeur visuel parlent français ou anglais, selon la langue de Home Assistant. Sur toutes les cartes, un appareil indisponible ou introuvable a le même aspect : grisé, barré, avec un point rouge, et un toucher ouvre son détail au lieu de lui envoyer un ordre.
 
 ## Cartes incluses
 
