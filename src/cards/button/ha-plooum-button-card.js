@@ -360,7 +360,8 @@ class HaPlooumButtonCard extends LitElement {
   }
 
   getGridOptions() {
-    return { columns: 6, rows: this._rows(), min_columns: 2, min_rows: 1 };
+    // Its height follows its content, as the older button cards did: a row of icons that wraps grows.
+    return { columns: 6, rows: 'auto', min_columns: 2, min_rows: 1 };
   }
 
   _rows() {
@@ -755,6 +756,7 @@ class HaPlooumButtonCard extends LitElement {
       'plooum-card', 'tile', clickable ? 'clickable' : '', down ? 'unavailable' : '', status,
       hasHead ? 'has-head' : '', items.length ? 'has-items' : '', c.badge ? 'has-badge' : '',
       condensed ? 'condensed' : '', condensed && this._titleAsBadge ? 'badge-title' : '',
+      showIcon && c.name && !hasValue ? 'button' : '',
       c.badge_position === 'right' ? 'badge-right' : '', fx,
     ].join(' ');
     const g = this._gestures('card');
@@ -763,14 +765,16 @@ class HaPlooumButtonCard extends LitElement {
     const nameEl = c.name ? html`<div class="name ${down && !showIcon ? 'struck' : ''}" style="font-size: ${fontSize}; ${textColor ? `color: ${textColor};` : ''}">${c.name}</div>` : nothing;
     const valueEl = hasValue ? html`<div class="value ${this._valueDown() ? 'down' : ''}" title=${this._valueDown() ? this._tooltip(c.value_entity, entityStatus(this.hass, c.value_entity)) : ''}>${this._valueText()}</div>` : nothing;
 
+    // A button (icon and name, no value): the name is centered over the whole tile, the icon on its left.
+    const overlay = showIcon && !!c.name && !hasValue;
     const head = hasHead ? html`
-      <div class="head">
+      <div class="head ${overlay ? 'overlay' : ''} ${showIcon && !c.name && !hasValue ? 'icon-only' : ''}">
         ${showIcon ? html`<span class="main-icon">${this._icon(c, status, iconSize, 'card')}</span>` : nothing}
         <div class="text ${condensed ? 'condensed' : 'stacked'}">
           ${nameEl}${valueEl}
           ${condensed && c.name ? html`<span class="name measure" aria-hidden="true" style="font-size: ${fontSize};">${c.name}</span>` : nothing}
         </div>
-        ${showIcon && (c.name || hasValue) && !condensed ? html`<span class="spacer" style="width: ${iconSize};"></span>` : nothing}
+        ${showIcon && hasValue && !condensed ? html`<span class="spacer" style="width: ${iconSize};"></span>` : nothing}
       </div>` : nothing;
 
     const itemsEl = items.length ? html`
@@ -915,11 +919,26 @@ class HaPlooumButtonCard extends LitElement {
         min-width: 0;
       }
       .tile.has-head:not(.has-items) .head { min-height: 44px; }
+      /* Button: the name over the whole tile, shifted right of the icon; narrow tiles keep whole words. */
+      .tile.button { padding-left: 8px; padding-right: 8px; }
+      .tile.button.has-badge { padding-right: 20px; }
+      .head.overlay { position: relative; }
+      /* An icon without a name: centered in the tile. */
+      .head.icon-only { justify-content: center; }
+      .head.icon-only .text { display: none; }
+      .head.overlay .main-icon { position: relative; z-index: 1; margin-left: -4px; }
+      .head.overlay .text {
+        position: absolute;
+        inset: 0;
+        padding-left: 24px;
+        justify-content: center;
+        pointer-events: none;
+      }
       /* Condensed: name and value on one line, the icons below, in a 56px tile. */
       .tile.condensed.has-items { padding-top: 4px; padding-bottom: 4px; }
       .tile.condensed .head, .tile.condensed .items { min-height: 22px; }
       .tile.condensed .items { gap: 2px 8px; }
-      .tile.condensed .item { padding: 1px; }
+      .tile.condensed .item { padding: 1px; margin: -1px; }
       .main-icon, .spacer { flex: none; display: flex; align-items: center; }
       .text {
         flex: 1;
@@ -935,7 +954,9 @@ class HaPlooumButtonCard extends LitElement {
         line-height: 1.2;
         letter-spacing: 0.3px;
         color: #ffffff;
-        overflow-wrap: anywhere;
+        overflow-wrap: normal;
+        word-break: normal;
+        hyphens: manual;
         transition: color 0.2s ease, opacity 0.2s ease;
       }
       .text.condensed .name, .text.condensed .value { white-space: nowrap; flex: none; line-height: 20px; }
@@ -982,7 +1003,9 @@ class HaPlooumButtonCard extends LitElement {
         align-items: center;
         justify-content: center;
         border-radius: 50%;
+        /* The halo of hover and press around the icon, without taking room in the row. */
         padding: 3px;
+        margin: -3px;
         -webkit-tap-highlight-color: transparent;
         transition: transform 0.35s var(--plooum-spring), background-color 0.2s ease;
       }
