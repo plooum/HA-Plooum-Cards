@@ -15,6 +15,8 @@ const CARD_VERSION = '1.0.0';
 const UNAVAILABLE_STATES = ['unavailable', 'unknown'];
 // States drawn with the inactive color. Every other state is "active".
 const INACTIVE_STATES = ['off', 'closed', 'idle', 'standby', 'not_home', 'docked', 'paused', 'locked'];
+// Domains whose entities stay 'unknown' until first used.
+const STATELESS_DOMAINS = ['button', 'input_button', 'scene', 'event'];
 // Domains the default tap toggles. Any other entity opens its more-info dialog.
 const TOGGLE_DOMAINS = ['light', 'switch', 'fan', 'input_boolean', 'automation', 'cover', 'group',
   'script', 'siren', 'humidifier', 'media_player', 'valve', 'lock'];
@@ -117,7 +119,9 @@ function entityStatus(hass, entityId) {
   if (!entityId) return 'none';
   const s = hass && hass.states[entityId];
   if (!s) return 'missing';
-  if (UNAVAILABLE_STATES.includes(s.state)) return 'unavailable';
+  if (s.state === 'unavailable') return 'unavailable';
+  // Buttons, scenes and events stay 'unknown' until first used: that isn't a failure.
+  if (s.state === 'unknown') return STATELESS_DOMAINS.includes(entityId.split('.')[0]) ? 'inactive' : 'unavailable';
   return INACTIVE_STATES.includes(s.state) ? 'inactive' : 'active';
 }
 
