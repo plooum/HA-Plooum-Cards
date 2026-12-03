@@ -90,6 +90,21 @@
       ]
     },
     {
+      "name": "button: a tap on a touch screen acts",
+      "path": "/plooum-test/button",
+      "steps": [
+        { "js": "S.cards = await T.card.rendered('ha-plooum-button-card', 9); S.touch = (el) => { const o = { bubbles: true, composed: true, pointerType: 'touch', isPrimary: true, clientX: 20, clientY: 20 }; el.dispatchEvent(new PointerEvent('pointerdown', o)); el.dispatchEvent(new PointerEvent('pointerup', o)); el.dispatchEvent(new PointerEvent('pointerout', o)); el.dispatchEvent(new PointerEvent('pointerleave', { ...o, bubbles: false })); el.click(); };" },
+        { "js": "S.s0 = T.hass().states['light.living_room_light'].state; S.touch(S.cards[0].shadowRoot.querySelector('ha-card'));" },
+        { "assert": "await T.card.waitState('light.living_room_light', (s) => s.state !== S.s0)", "msg": "a touch on the tile (down, up, leave, then click) toggles the light" },
+        { "js": "S.m0 = T.hass().states['input_boolean.mower'].state; S.touch(S.cards[6].shadowRoot.querySelectorAll('.item')[1]);" },
+        { "assert": "await T.card.waitState('input_boolean.mower', (s) => s.state !== S.m0)", "msg": "a touch on an icon toggles its entity" }
+      ],
+      "finally": [
+        { "js": "if (S.s0) await T.card.call('input_boolean', S.s0 === 'on' ? 'turn_on' : 'turn_off', { entity_id: 'input_boolean.living_room_light' }); if (S.m0) await T.card.call('input_boolean', S.m0 === 'on' ? 'turn_on' : 'turn_off', { entity_id: 'input_boolean.mower' });" },
+        { "assert": "await T.card.waitState('light.living_room_light', (s) => s.state === S.s0) && await T.card.waitState('input_boolean.mower', (s) => s.state === S.m0)", "msg": "states restored" }
+      ]
+    },
+    {
       "name": "button: narrow tiles keep the old compact layout",
       "path": "/plooum-test/button",
       "viewport": [900, 700],

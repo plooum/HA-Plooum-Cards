@@ -571,17 +571,23 @@ class HaPlooumButtonCard extends LitElement {
 
   _move(e) {
     const p = this._press;
-    if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 12) this._cancel();
+    if (p && !p.released && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 12) this._cancel();
   }
 
   _up() {
     clearTimeout(this._holdTimer);
-    if (this._press) this._press.el.classList.remove('pressed', 'holding');
+    if (!this._press) return;
+    this._press.el.classList.remove('pressed', 'holding');
+    this._press.released = true;
   }
 
+  // The finger slid away (scroll) or the press was taken over. On a touch screen, `pointerleave`
+  // also comes right after `pointerup`, before the click: a press already released is not cancelled.
   _cancel() {
+    const p = this._press;
+    if (!p || p.released) return;
     this._up();
-    if (this._press) this._press.cancelled = true;
+    p.cancelled = true;
   }
 
   _click(e, key) {
