@@ -35,7 +35,7 @@ The time as a Berlin clock (Mengenlehreuhr): 24 lamps read from top to bottom, w
 ![Berlin Clock preview](docs/previews/berlin-clock.png)
 
 ### Ha Plooum Button Card
-One card for every button: a button with an icon, a name and a corner badge, a row of icons that each act on their own, or a status tile with a main value (a temperature) above a few indicators. Each part has its own tap, hold and double tap actions, with an optional confirmation. A press is felt: the tile sinks and springs back with a ripple, the phone vibrates, a ring fills during a hold, and the icon pulses until the device has answered (it shakes if the order failed). An unavailable or missing device stands out: greyed, struck through, with a red dot, and a tap opens its details instead of sending it an order. It replaces the Button Badge, GridIcons and Multi Status cards, whose dashboards keep working: their editor offers to convert them.
+One card for every button: a button with an icon, a name and badges on its corners, a row of icons that each act on their own, or a status tile with a main value (a temperature) above a few indicators. Each part has its own tap, hold and double tap actions, with an optional confirmation. A press is felt: the tile sinks and springs back with a ripple, the phone vibrates, a ring fills during a hold, and the icon pulses until the device has answered (it shakes if the order failed). An unavailable or missing device stands out: greyed, struck through, with a red dot, and a tap opens its details instead of sending it an order. It replaces the Button Badge, GridIcons and Multi Status cards, whose dashboards keep working: their editor offers to convert them.
 
 ![Button preview](docs/previews/button.png)
 

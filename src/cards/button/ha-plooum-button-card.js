@@ -4,7 +4,7 @@ const CARD_VERSION = '1.0.0';
 
 /*
  * One button card for every Plooum button: a tile with an optional icon, name and main value,
- * a row of icons (each its own button or indicator) and a corner badge.
+ * a row of icons (each its own button or indicator) and badges on its corners.
  *
  * It replaces three older cards, which stay as aliases (bottom of this file): their config is
  * converted on the fly (convertButtonBadge / convertGridIcons / convertMultiStatus), so the
@@ -78,7 +78,12 @@ const FR = {
   'Center': 'Centré',
   'Left': 'Gauche',
   'Right': 'Droite',
-  'Badge': 'Pastille',
+  'Badges ({count})': 'Pastilles ({count})',
+  'Badge #{number}': 'Pastille n°{number}',
+  'Position': 'Position',
+  'Bottom right': 'En bas à droite',
+  'Bottom left': 'En bas à gauche',
+  '+ Add a badge': '+ Ajouter une pastille',
   'Badge size (e.g. 20px)': 'Taille de la pastille (ex. 20px)',
   'Icons ({count})': 'Icônes ({count})',
   'Icon #{number}': 'Icône n°{number}',
@@ -131,6 +136,14 @@ const isDown = (status) => status === 'missing' || status === 'unavailable';
 function defaultAction(entityId) {
   if (!entityId) return { action: 'none' };
   return { action: TOGGLE_DOMAINS.includes(entityId.split('.')[0]) ? 'toggle' : 'more-info' };
+}
+
+const BADGE_CORNERS = ['top-right', 'top-left', 'bottom-right', 'bottom-left'];
+
+/** Every badge of a card: `badge` (one, the older form) then the `badges` list. */
+function badgesOf(c) {
+  const one = c.badge && typeof c.badge === 'object' && Object.keys(c.badge).length ? [c.badge] : [];
+  return [...one, ...(Array.isArray(c.badges) ? c.badges.filter((b) => b && typeof b === 'object') : [])];
 }
 
 /** Light vibration on a tap, stronger on a hold, a double one on a failure. */
@@ -412,11 +425,11 @@ class HaPlooumButtonCard extends LitElement {
 
   /* ---------------------------------- actions ---------------------------------- */
 
-  /** The target's config: the card itself, its badge, or one of its icons. */
+  /** The target's config: the card itself, one of its badges, or one of its icons. */
   _target(key) {
     const c = this.config;
     if (key === 'card') return c;
-    if (key === 'badge') return c.badge || {};
+    if (key.startsWith('badge:')) return badgesOf(c)[Number(key.slice(6))] || {};
     return (c.items || [])[Number(key.slice(5))] || {};
   }
 
@@ -749,6 +762,8 @@ class HaPlooumButtonCard extends LitElement {
     const c = this.config;
     const status = entityStatus(this.hass, c.entity);
     const items = Array.isArray(c.items) ? c.items : [];
+    const badges = badgesOf(c);
+    const rightBadge = badges.some((b) => !b.position || b.position.endsWith('right'));
     const hasValue = this._hasValue;
     const condensed = c.layout === 'condensed' && hasValue;
     const hasHead = !!(c.icon || c.name || hasValue);
@@ -760,7 +775,7 @@ class HaPlooumButtonCard extends LitElement {
     const showIcon = !!c.icon || (!c.name && !hasValue && c.entity && items.length === 0);
     const cardClass = [
       'plooum-card', 'tile', clickable ? 'clickable' : '', down ? 'unavailable' : '', status,
-      hasHead ? 'has-head' : '', items.length ? 'has-items' : '', c.badge ? 'has-badge' : '',
+      hasHead ? 'has-head' : '', items.length ? 'has-items' : '', rightBadge ? 'has-badge' : '',
       condensed ? 'condensed' : '', condensed && this._titleAsBadge ? 'badge-title' : '',
       showIcon && c.name && !hasValue ? 'button' : '',
       c.badge_position === 'right' ? 'badge-right' : '', fx,
@@ -804,7 +819,10 @@ class HaPlooumButtonCard extends LitElement {
         @contextmenu=${(e) => { if (clickable) e.preventDefault(); }}>
         <span class="fx"></span>
         <div class="body">${head}${itemsEl}</div>
-        ${c.badge ? this._renderBadge(c.badge) : nothing}
+        ${BADGE_CORNERS.map((corner) => {
+          const here = badges.map((b, n) => [b, n]).filter(([b]) => (BADGE_CORNERS.includes(b.position) ? b.position : 'top-right') === corner);
+          return here.length ? html`<div class="badges ${corner}">${here.map(([b, n]) => this._renderBadge(b, n))}</div>` : nothing;
+        })}
       </ha-card>
     `;
   }
@@ -829,17 +847,18 @@ class HaPlooumButtonCard extends LitElement {
       </div>`;
   }
 
-  _renderBadge(badge) {
+  _renderBadge(badge, n) {
+    const key = `badge:${n}`;
     const status = entityStatus(this.hass, badge.entity);
     const size = badge.size || '20px';
     const bg = isDown(status)
       ? 'rgba(120, 120, 120, 0.55)'
       : status === 'active' ? (badge.active_color || DEFAULT_ACTIVE) : (badge.inactive_color || DEFAULT_BADGE_INACTIVE);
-    const interactive = this._interactive('badge');
-    const g = this._gestures('badge');
+    const interactive = this._interactive(key);
+    const g = this._gestures(key);
     const icon = { icon: badge.icon || (badge.entity ? '' : 'mdi:circle-small'), entity: badge.entity, active_color: '#ffffff', inactive_color: '#ffffff' };
     return html`
-      <div class="badge ${interactive ? 'clickable' : ''} ${isDown(status) ? 'unavailable' : ''} ${this._fx.badge || ''}"
+      <div class="badge ${interactive ? 'clickable' : ''} ${isDown(status) ? 'unavailable' : ''} ${this._fx[key] || ''}"
         style="background: ${bg};"
         title=${this._tooltip(badge.entity, status)}
         role=${interactive ? 'button' : nothing}
@@ -848,7 +867,7 @@ class HaPlooumButtonCard extends LitElement {
         @click=${g.click}
         @keydown=${g.keydown}
         @contextmenu=${(e) => { e.preventDefault(); e.stopPropagation(); }}>
-        ${this._icon(icon, isDown(status) ? status : 'active', size, 'badge')}
+        ${this._icon(icon, isDown(status) ? status : 'active', size, key)}
       </div>`;
   }
 
@@ -1078,11 +1097,20 @@ class HaPlooumButtonCard extends LitElement {
       .pending .ring { animation: pending 1s ease-in-out infinite; }
       .done .glyph { animation: pop 0.4s var(--plooum-spring); }
 
-      .badge {
+      /* Badges sit astride a corner; several in one corner line up along the edge, towards the middle. */
+      .badges {
         position: absolute;
-        top: -5px;
-        right: -5px;
         z-index: 3;
+        display: flex;
+        gap: 4px;
+      }
+      .badges.top-right { top: -5px; right: -5px; flex-direction: row-reverse; }
+      .badges.top-left { top: -5px; left: -5px; }
+      .badges.bottom-right { bottom: -5px; right: -5px; flex-direction: row-reverse; }
+      .badges.bottom-left { bottom: -5px; left: -5px; }
+      .badge {
+        position: relative;
+        flex: none;
         width: 30px;
         height: 30px;
         border-radius: 50%;
@@ -1225,6 +1253,12 @@ class HaPlooumButtonCardEditor extends LitElement {
         { name: 'icon', label: 'Icon', selector: { icon: {} } },
         { name: 'size', label: 'Badge size (e.g. 20px)', selector: { text: {} } },
       ] },
+      { name: 'position', label: 'Position', selector: { select: { mode: 'dropdown', options: [
+        { value: 'top-right', label: t('Top right') },
+        { value: 'top-left', label: t('Top left') },
+        { value: 'bottom-right', label: t('Bottom right') },
+        { value: 'bottom-left', label: t('Bottom left') },
+      ] } } },
       { name: 'tap_action', label: 'Tap action', selector: { ui_action: {} } },
       { name: 'hold_action', label: 'Hold action', selector: { ui_action: {} } },
     ];
@@ -1316,12 +1350,40 @@ class HaPlooumButtonCardEditor extends LitElement {
     }
   }
 
-  _setBadge(value) {
-    const badge = { ...(this._config.badge || {}), ...value };
-    Object.keys(badge).forEach((k) => { if (badge[k] === '' || badge[k] === undefined) delete badge[k]; });
-    const config = { ...this._config, badge };
-    if (!Object.keys(badge).length) delete config.badge;
+  /** Writes the badges as the `badges` list: the older single `badge` is moved into it. */
+  _setBadges(list) {
+    const badges = list.map((b) => {
+      const out = { ...b };
+      Object.keys(out).forEach((k) => { if (out[k] === '' || out[k] === undefined) delete out[k]; });
+      return out;
+    });
+    const config = { ...this._config };
+    delete config.badge;
+    if (badges.length) config.badges = badges;
+    else delete config.badges;
     this._emit(config);
+  }
+
+  _editBadge(n, value) {
+    this._setBadges(badgesOf(this._config).map((b, m) => (m === n ? value : b)));
+  }
+
+  _moveBadge(n, d) {
+    const list = badgesOf(this._config);
+    const m = n + d;
+    if (m < 0 || m >= list.length) return;
+    [list[n], list[m]] = [list[m], list[n]];
+    this._setBadges(list);
+  }
+
+  _removeBadge(n) {
+    this._setBadges(badgesOf(this._config).filter((b, m) => m !== n));
+  }
+
+  _addBadge() {
+    const list = badgesOf(this._config);
+    this._openBadge = { ...this._openBadge, [list.length]: true };
+    this._setBadges([...list, { icon: 'mdi:information' }]);
   }
 
   render() {
@@ -1329,7 +1391,8 @@ class HaPlooumButtonCardEditor extends LitElement {
     setLanguage(this.hass);
     const c = this._config;
     const items = c.items || [];
-    const badge = c.badge || {};
+    const badges = badgesOf(c);
+    const openBadge = this._openBadge || {};
     return html`
       ${this._isAlias() ? html`
         <div class="alias">
@@ -1342,12 +1405,29 @@ class HaPlooumButtonCardEditor extends LitElement {
       ${this._colorRow('Active color', c.active_color, DEFAULT_ACTIVE, (v) => this._emit({ ...c, active_color: v }))}
       ${this._colorRow('Inactive color', c.inactive_color, DEFAULT_INACTIVE, (v) => this._emit({ ...c, inactive_color: v }))}
 
-      <details class="section" ?open=${!!c.badge}>
-        <summary>${t('Badge')}</summary>
-        ${this._form(badge, this._schemaBadge(), (v) => this._setBadge(v))}
-        ${this._colorRow('Active color', badge.active_color, DEFAULT_ACTIVE, (v) => this._setBadge({ active_color: v }))}
-        ${this._colorRow('Inactive color', badge.inactive_color, DEFAULT_BADGE_INACTIVE, (v) => this._setBadge({ inactive_color: v }))}
-      </details>
+      <h3>${t('Badges ({count})', { count: badges.length })}</h3>
+      ${badges.map((badge, n) => html`
+        <details class="item" ?open=${!!openBadge[n]} @toggle=${(e) => { this._openBadge = { ...openBadge, [n]: e.target.open }; this.requestUpdate(); }}>
+          <summary>
+            <span class="item-title">
+              ${badge.icon ? html`<ha-icon icon=${badge.icon}></ha-icon>` : nothing}
+              ${t('Badge #{number}', { number: n + 1 })}${badge.entity ? ` · ${badge.entity}` : ''}
+            </span>
+            <span class="tools" @click=${(e) => e.preventDefault()}>
+              <button title=${t('Move up')} ?disabled=${n === 0} @click=${() => this._moveBadge(n, -1)}>▲</button>
+              <button title=${t('Move down')} ?disabled=${n === badges.length - 1} @click=${() => this._moveBadge(n, 1)}>▼</button>
+              <button class="danger" title=${t('Delete')} @click=${() => this._removeBadge(n)}>✕</button>
+            </span>
+          </summary>
+          ${openBadge[n] ? html`
+            ${this._form(badge, this._schemaBadge(), (v) => this._editBadge(n, { ...badge, ...v }))}
+            ${this._colorRow('Active color', badge.active_color, DEFAULT_ACTIVE, (v) => this._editBadge(n, { ...badge, active_color: v }))}
+            ${this._colorRow('Inactive color', badge.inactive_color, DEFAULT_BADGE_INACTIVE, (v) => this._editBadge(n, { ...badge, inactive_color: v }))}
+          ` : nothing}
+        </details>`)}
+      <div class="add">
+        <button @click=${() => this._addBadge()}>${t('+ Add a badge')}</button>
+      </div>
 
       <h3>${t('Icons ({count})', { count: items.length })}</h3>
       <p class="hint">${t('Without an action, a tap on the icon does the card\'s tap action.')}</p>
@@ -1450,7 +1530,7 @@ if (!window.customCards.some((card) => card.type === 'ha-plooum-button-card')) {
   window.customCards.push({
     type: 'ha-plooum-button-card',
     name: 'Ha Plooum Button Card',
-    description: 'A button, a row of icons or a status tile: icon, name, main value, icons and a corner badge, each with its own tap, hold and double tap actions.',
+    description: 'A button, a row of icons or a status tile: icon, name, main value, icons and badges on its corners, each with its own tap, hold and double tap actions.',
     preview: true,
   });
 }

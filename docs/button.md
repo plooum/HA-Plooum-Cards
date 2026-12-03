@@ -4,11 +4,11 @@
 
 One card for every button of your dashboard. Depending on what you give it, it is:
 
-- **a button**: an icon and a name, colored by the entity's state, with an optional **badge** in its top right corner (an entity of its own, with its own actions);
+- **a button**: an icon and a name, colored by the entity's state, with optional **badges** on its corners (each an entity of its own, with its own actions);
 - **a row of icons**: several entities side by side, each with its own actions (what the GridIcons card did);
 - **a status tile**: a name and a main value (a temperature…) above a few indicators (what the Multi Status card did).
 
-All three mix freely: a button can have a value, a row of icons and a badge.
+All three mix freely: a button can have a value, a row of icons and badges.
 
 ![Button preview](previews/button.png)
 
@@ -27,7 +27,7 @@ An entity that is `unavailable`, `unknown` or doesn't exist is drawn **greyed an
 
 - its icon turns grey, a diagonal line crosses it and a red dot sits on its corner;
 - a button's name fades; a button without an icon has its name struck through;
-- a badge turns grey;
+- a badge turns grey, its icon struck through;
 - the tooltip says why (`TV Plug: Unavailable`, `switch.tv: entity not found`).
 
 A tap on an unavailable device doesn't send it an order that would get lost: it opens its details (more-info) instead. On a missing entity, the icon shakes.
@@ -60,15 +60,19 @@ Every option is set in the visual editor.
 | `tap_action` | action | toggle (light, switch…) or more-info | What a tap does. |
 | `hold_action` | action | none | What a hold (half a second) does. |
 | `double_tap_action` | action | none | What a double tap does. Without it, a tap runs at once. |
-| `badge` | object | | The badge, see below. |
+| `badges` | list | | The badges, see below. |
+| `badge` | object | | One badge (the older form, still read): shown before the `badges`. The editor moves it into `badges`. |
 | `items` | list | | The row of icons, see below. |
 
 Actions are Home Assistant's standard ones (`toggle`, `more-info`, `navigate`, `url`, `perform-action`, `none`), with their `confirmation` (`true` or `{ text: … }`) that asks first. A `toggle` acts on `target.entity_id` when given, on the card's entity otherwise.
 
-### The badge (`badge`)
+### The badges (`badges`)
+
+Each badge sits astride a corner of the tile. Several badges in the same corner line up along the top or bottom edge, towards the middle: the first one in the corner.
 
 | Name | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
+| `position` | string | `top-right` | Its corner: `top-right`, `top-left`, `bottom-right` or `bottom-left`. |
 | `entity` | string | | Its entity: active, its background takes `active_color`. |
 | `icon` | string | | Its icon. |
 | `size` | string | `20px` | Size of its icon. |
@@ -95,7 +99,7 @@ A button with an icon and a name shows the name centered over the tile, beside t
 
 ## Examples
 
-A button with a badge:
+A button with three badges, two in the top right corner and one in the bottom right corner:
 
 ```yaml
 type: custom:ha-plooum-button-card
@@ -103,10 +107,15 @@ entity: light.living_room
 name: Living Room
 icon: mdi:ceiling-light
 hold_action: { action: more-info }
-badge:
-  entity: switch.tv_plug
-  icon: mdi:television
-  tap_action: { action: toggle }
+badges:
+  - entity: switch.tv_plug
+    icon: mdi:television
+    tap_action: { action: toggle }
+  - entity: binary_sensor.window
+    icon: mdi:window-open-variant
+  - entity: sensor.motion
+    icon: mdi:motion-sensor
+    position: bottom-right
 ```
 
 A row of icons:
