@@ -63,12 +63,52 @@
       ]
     },
     {
+      "name": "button: renders, unavailable, reacts, editor",
+      "path": "/plooum-test/button",
+      "steps": [
+        { "js": "S.cards = await T.card.rendered('ha-plooum-button-card', 9);" },
+        { "assert": "S.cards[2].shadowRoot.querySelector('ha-card').classList.contains('unavailable') && S.cards[2].shadowRoot.querySelector('.glyph.down')", "msg": "a missing entity: the tile is unavailable, its icon struck through" },
+        { "js": "await T.card.call('input_boolean', 'turn_off', { entity_id: 'input_boolean.tv_plug_available' });" },
+        { "assert": "await waitFor(() => S.cards[1].shadowRoot.querySelector('ha-card.unavailable .glyph.down') && S.cards[3].shadowRoot.querySelector('.name.struck'), 8000, 'tv plug unavailable')", "msg": "an unavailable entity: icon struck through, a name-only button struck" },
+        { "js": "S.mi = null; S.onMi = (e) => { S.mi = e.detail.entityId; e.stopPropagation(); }; S.cards[1].addEventListener('hass-more-info', S.onMi); S.cards[1].shadowRoot.querySelector('ha-card').click();" },
+        { "assert": "S.mi === 'switch.tv_plug'", "msg": "a tap on an unavailable button opens its more-info instead of acting" },
+        { "js": "await T.card.call('input_boolean', 'turn_on', { entity_id: 'input_boolean.tv_plug_available' }); S.s0 = T.hass().states['light.living_room_light'].state; S.cards[0].shadowRoot.querySelector('ha-card').click(); S.fx = S.cards[0]._fx.card;" },
+        { "assert": "S.fx === 'pending' && await T.card.waitState('light.living_room_light', (s) => s.state !== S.s0)", "msg": "a tap toggles the light, the tile pulses until it changes" },
+        { "js": "S.c = S.cards[0].shadowRoot.querySelector('ha-card'); S.s1 = T.hass().states['light.living_room_light'].state; S.c.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true, pointerType: 'mouse', button: 0 })); S.holding = S.c.classList.contains('holding'); await new Promise((r) => setTimeout(r, 650)); S.c.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, composed: true })); S.c.click(); await new Promise((r) => setTimeout(r, 400));" },
+        { "assert": "S.holding && S.mi === 'switch.tv_plug' && T.hass().states['light.living_room_light'].state === S.s1", "msg": "a hold shows its ring and does not toggle (it opens more-info, caught by the page)" },
+        { "js": "S.runs = +T.hass().states['counter.script_runs'].state; S.sc = S.cards[5].shadowRoot.querySelector('ha-card'); S.sc.click(); await new Promise((r) => setTimeout(r, 400)); S.ov = [...document.body.children].find((e) => e.style.zIndex === '99999');" },
+        { "assert": "S.ov && S.ov.textContent.includes('Run the test script?')", "msg": "a confirmed action asks first" },
+        { "js": "await new Promise((r) => setTimeout(r, 400)); S.ov.querySelectorAll('button')[1].click();" },
+        { "assert": "await T.card.waitState('counter.script_runs', (s) => +s.state === S.runs + 1)", "msg": "OK runs the script" },
+        { "js": "S.s2 = T.hass().states['light.living_room_light'].state; S.sc.click(); S.sc.click();" },
+        { "assert": "await T.card.waitState('light.living_room_light', (s) => s.state !== S.s2) && ![...document.body.children].some((e) => e.style.zIndex === '99999')", "msg": "a double tap toggles the light, without the tap's confirmation" },
+        { "js": "await T.card.editorRenders(S.cards[6]);" }
+      ],
+      "finally": [
+        { "js": "if (S.cards && S.onMi) S.cards[1].removeEventListener('hass-more-info', S.onMi); await T.card.call('input_boolean', 'turn_on', { entity_id: 'input_boolean.tv_plug_available' }); if (S.s0) await T.card.call('input_boolean', S.s0 === 'on' ? 'turn_on' : 'turn_off', { entity_id: 'input_boolean.living_room_light' });" },
+        { "assert": "await T.card.waitState('light.living_room_light', (s) => s.state === S.s0)", "msg": "light restored" }
+      ]
+    },
+    {
+      "name": "button: French",
+      "path": "/plooum-test/button",
+      "steps": [
+        { "js": "S.cards = await T.card.rendered('ha-plooum-button-card', 9); S.fr = { ...T.hass(), locale: { ...T.hass().locale, language: 'fr' } }; S.cards[2].hass = S.fr; await S.cards[2].updateComplete;" },
+        { "assert": "S.cards[2].shadowRoot.querySelector('ha-card').title === 'switch.does_not_exist : entité introuvable'", "msg": "the missing entity tooltip in French", "show": "S.cards[2].shadowRoot.querySelector('ha-card').title" },
+        { "js": "S.ed = await customElements.get('ha-plooum-button-card').getConfigElement(); S.ed.hass = S.fr; S.ed.setConfig(S.cards[6].config); S.cards[6].parentNode.append(S.ed); await S.ed.updateComplete;" },
+        { "assert": "(() => { const txt = S.ed.shadowRoot.textContent; return txt.includes('Icônes (4)') && txt.includes('Pastille') && !txt.includes('Convertir'); })()", "msg": "editor in French, no conversion offered for the new card", "show": "S.ed.shadowRoot.textContent.replace(/\\s+/g, ' ')" }
+      ],
+      "finally": [
+        { "js": "if (S.ed) S.ed.remove(); if (S.cards) S.cards[2].hass = T.hass();" }
+      ]
+    },
+    {
       "name": "gridicons: renders, reacts, editor",
       "path": "/plooum-test/gridicons",
       "steps": [
         { "js": "S.cards = await T.card.rendered('ha-plooum-gridicons-card', 1);" },
-        { "assert": "deep(S.cards[0].shadowRoot, '.icon-wrapper').length === 4", "msg": "on, off, unavailable and missing icons are all there" },
-        { "js": "S.s0 = T.hass().states['light.living_room_light'].state; S.tap = () => { const w = deep(S.cards[0].shadowRoot, '.icon-wrapper')[0]; w.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); w.dispatchEvent(new MouseEvent('mouseup', { bubbles: true })); }; S.tap();" },
+        { "assert": "deep(S.cards[0].shadowRoot, '.item').length === 4 && deep(S.cards[0].shadowRoot, '.item.unavailable').length >= 1", "msg": "on, off, unavailable and missing icons are all there, the missing one struck through" },
+        { "js": "S.s0 = T.hass().states['light.living_room_light'].state; deep(S.cards[0].shadowRoot, '.item')[0].click();" },
         { "assert": "await T.card.waitState('light.living_room_light', (s) => s.state !== S.s0)", "msg": "a tap toggles light.living_room_light" },
         { "js": "await T.card.editorRenders(S.cards[0]);" }
       ],
@@ -81,10 +121,10 @@
       "name": "gridicons: French",
       "path": "/plooum-test/gridicons",
       "steps": [
-        { "js": "S.cards = await T.card.rendered('ha-plooum-gridicons-card', 1); S.c = S.cards[0]; S.fr = { ...T.hass(), locale: { ...T.hass().locale, language: 'fr' } }; S.c.hass = S.fr; await S.c.updateComplete; S.msg = S.c._getConfirmationMessage({ tap_confirmation: true }, 'tap_action', {});" },
+        { "js": "S.cards = await T.card.rendered('ha-plooum-gridicons-card', 1); S.c = S.cards[0]; S.fr = { ...T.hass(), locale: { ...T.hass().locale, language: 'fr' } }; S.c.hass = S.fr; await S.c.updateComplete; S.msg = S.c._confirmation({ action: 'toggle', confirmation: true });" },
         { "assert": "S.msg === 'Êtes-vous sûr ?'", "msg": "the default confirmation message in French", "show": "S.msg" },
         { "js": "S.ed = await customElements.get('ha-plooum-gridicons-card').getConfigElement(); S.ed.hass = S.fr; S.ed.setConfig(S.c.config); S.c.parentNode.append(S.ed); await S.ed.updateComplete;" },
-        { "assert": "(() => { const txt = S.ed.shadowRoot.textContent.replace(/\\s+/g, ' '); return txt.includes('Réglages généraux') && txt.includes('+ Ajouter une icône') && txt.includes('Action au toucher (appui court)'); })()", "msg": "editor headings and buttons in French", "show": "S.ed.shadowRoot.textContent.replace(/\\s+/g, ' ')" }
+        { "assert": "(() => { const txt = S.ed.shadowRoot.textContent.replace(/\\s+/g, ' '); return txt.includes('Convertir en carte Plooum Bouton') && txt.includes('+ Ajouter une icône') && txt.includes('Icônes (4)'); })()", "msg": "editor headings and buttons in French", "show": "S.ed.shadowRoot.textContent.replace(/\\s+/g, ' ')" }
       ],
       "finally": [
         { "js": "if (S.ed) S.ed.remove(); if (S.c) S.c.hass = T.hass();" }
@@ -222,7 +262,7 @@
       "path": "/plooum-test/button-badge",
       "steps": [
         { "js": "S.cards = await T.card.rendered('ha-plooum-buttonbadge-card', 2);" },
-        { "js": "S.s0 = T.hass().states['light.living_room_light'].state; S.tap = () => { const c = deep(S.cards[0].shadowRoot, 'ha-card')[0]; c.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true })); c.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, composed: true })); }; S.tap();" },
+        { "js": "S.s0 = T.hass().states['light.living_room_light'].state; deep(S.cards[0].shadowRoot, 'ha-card')[0].click();" },
         { "assert": "await T.card.waitState('light.living_room_light', (s) => s.state !== S.s0)", "msg": "a tap toggles light.living_room_light" },
         { "js": "await T.card.editorRenders(S.cards[0]);" }
       ],
@@ -237,8 +277,8 @@
       "steps": [
         { "js": "S.cards = await T.card.rendered('ha-plooum-buttonbadge-card', 2); S.mk = async (card) => { const ed = await customElements.get(card.localName).getConfigElement(); const h = T.hass(); ed.hass = { ...h, locale: { ...h.locale, language: 'fr' } }; ed.setConfig(card.config); card.parentNode.append(ed); S.ed = ed; await ed.updateComplete; return ed; };" },
         {"js": "await S.mk(S.cards[0]);"},
-        {"assert": "S.ed.shadowRoot.textContent.includes('Bouton principal') && S.ed.shadowRoot.textContent.includes('Pastille (facultatif)') && S.ed.shadowRoot.textContent.includes('Couleur quand actif')", "msg": "editor headings in French", "show": "S.ed.shadowRoot.textContent.replace(/\\s+/g, ' ').slice(0, 400)"},
-        {"assert": "[...S.ed.shadowRoot.querySelectorAll('option')].some((o) => o.textContent === 'Aucune action') && S.ed.shadowRoot.querySelector('ha-icon-picker').label === 'Icône principale'", "msg": "options and picker label in French"}
+        {"assert": "S.ed.shadowRoot.textContent.includes('Bouton') && S.ed.shadowRoot.textContent.includes('Pastille') && S.ed.shadowRoot.textContent.includes('Couleur quand actif')", "msg": "editor headings in French", "show": "S.ed.shadowRoot.textContent.replace(/\\s+/g, ' ').slice(0, 400)"},
+        {"assert": "S.ed.shadowRoot.querySelector('ha-form').computeLabel({ name: 'icon', label: 'Icon' }) === 'Icône' && S.ed._config.badge && S.ed._config.badge.entity === 'switch.tv_plug'", "msg": "form labels in French, the old badge options converted"}
       ],
       "finally": [
         { "js": "if (S.ed) S.ed.remove(); if (S.g) S.g.hass = T.hass();" }
@@ -264,9 +304,9 @@
       "steps": [
         { "js": "S.cards = await T.card.rendered('ha-plooum-multi-status-card', 6); S.fr = { ...T.hass(), locale: { ...T.hass().locale, language: 'fr' } }; S.cards.forEach((c) => { c.hass = S.fr; }); await Promise.all(S.cards.map((c) => c.updateComplete)); S.tips = S.cards.flatMap((c) => deep(c.shadowRoot, '[title]').map((e) => e.getAttribute('title')));" },
         { "assert": "S.tips.some((t) => t.includes('entité introuvable'))", "msg": "the missing entity tooltip in French", "show": "JSON.stringify(S.tips)" },
-        { "js": "S.c = S.cards[0]; S.ed = await customElements.get('ha-plooum-multi-status-card').getConfigElement(); S.ed.hass = S.fr; S.ed.setConfig({ ...S.c.config, status_items: [{ entity: 'input_boolean.aquarium_pump' }] }); S.c.parentNode.append(S.ed); await S.ed.updateComplete;" },
-        { "assert": "(() => { const f = S.ed.shadowRoot.querySelector('ha-form'); return f.computeLabel({ name: 'title', label: 'Card title' }) === 'Titre de la carte' && JSON.stringify(f.schema).includes('Aucune action'); })()", "msg": "editor label and select options in French" },
-        { "assert": "S.ed.shadowRoot.textContent.includes('Ajouter un appareil') && S.ed.shadowRoot.textContent.includes('Couleur (allumé)')", "msg": "editor section texts in French", "show": "S.ed.shadowRoot.textContent.replace(/\\s+/g, ' ')" }
+        { "js": "S.c = S.cards[0]; S.ed = await customElements.get('ha-plooum-multi-status-card').getConfigElement(); S.ed.hass = S.fr; S.ed.setConfig({ ...S.c.config }); S.c.parentNode.append(S.ed); await S.ed.updateComplete;" },
+        { "assert": "(() => { const f = S.ed.shadowRoot.querySelector('ha-form'); return f.computeLabel({ name: 'name', label: 'Name' }) === 'Nom' && JSON.stringify(f.schema).includes('Empilée'); })()", "msg": "editor label and select options in French" },
+        { "assert": "S.ed.shadowRoot.textContent.includes('Ajouter une icône') && S.ed.shadowRoot.textContent.includes('Couleur quand actif')", "msg": "editor section texts in French", "show": "S.ed.shadowRoot.textContent.replace(/\\s+/g, ' ')" }
       ],
       "finally": [
         { "js": "if (S.ed) S.ed.remove(); if (S.cards) S.cards.forEach((c) => { c.hass = T.hass(); });" }
