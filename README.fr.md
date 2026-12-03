@@ -12,7 +12,7 @@ Une collection de cartes Lovelace personnalisées pour Home Assistant, packagée
 | Carte | Type Lovelace | Doc |
 | :--- | :--- | :--- |
 | Ha Plooum Berlin Clock Card | `custom:ha-plooum-berlin-clock-card` | [docs/berlin-clock.md](docs/berlin-clock.md) |
-| Ha Plooum Button Badge Card | `custom:ha-plooum-buttonbadge-card` | [docs/button-badge.md](docs/button-badge.md) |
+| Ha Plooum Button Card | `custom:ha-plooum-button-card` | [docs/button.md](docs/button.md) |
 | Ha Plooum Camera Card | `custom:ha-plooum-camera-card` | [docs/camera.md](docs/camera.md) |
 | Ha Plooum Climate Band Card | `custom:ha-plooum-climate-band-card` | [docs/climate-band.md](docs/climate-band.md) |
 | Ha Plooum Climate Schedule Card | `custom:ha-plooum-climate-schedule-card` | [docs/climate-schedule.md](docs/climate-schedule.md) |
@@ -20,9 +20,7 @@ Une collection de cartes Lovelace personnalisées pour Home Assistant, packagée
 | Ha Plooum D-Pad Card | `custom:ha-plooum-dpad-card` | [docs/dpad.md](docs/dpad.md) |
 | Ha Plooum Floorplan Card | `custom:ha-plooum-floorplan-card` | [docs/floorplan.md](docs/floorplan.md) |
 | Ha Plooum Gallery Card | `custom:ha-plooum-gallery-card` | [docs/gallery.md](docs/gallery.md) |
-| HA Plooum GridIcons Card | `custom:ha-plooum-gridicons-card` | [docs/gridicons.md](docs/gridicons.md) |
 | Ha Plooum Group Card | `custom:ha-plooum-group-card` | [docs/group.md](docs/group.md) |
-| HA Plooum Multi Status Card | `custom:ha-plooum-multi-status-card` | [docs/multistatus.md](docs/multistatus.md) |
 | Ha Plooum PC Card | `custom:ha-plooum-pc-card` | [docs/pc.md](docs/pc.md) |
 | Ha Plooum Sky Card | `custom:ha-plooum-sky-card` | [docs/sky.md](docs/sky.md) |
 | Ha Plooum Tabs Card | `custom:ha-plooum-tabs-card` | [docs/tabbed.md](docs/tabbed.md) |
@@ -36,10 +34,10 @@ L'heure sous forme d'horloge de Berlin (Mengenlehreuhr) : 24 lampes à lire de h
 
 ![Berlin Clock preview](docs/previews/berlin-clock.png)
 
-### Ha Plooum Button Badge Card
-Bouton combiné à un badge flottant, icône et texte personnalisables, actions tap/hold (toggle, navigate, script).
+### Ha Plooum Button Card
+Une seule carte pour tous les boutons : un bouton avec icône, nom et pastille dans le coin, une rangée d'icônes qui agissent chacune de leur côté, ou une tuile d'état avec une valeur principale (une température) au-dessus de quelques indicateurs. Chaque partie a ses actions au toucher, au maintien et au double toucher, avec une confirmation au besoin. Un appui se sent : la tuile s'enfonce et rebondit avec une onde, le téléphone vibre, un anneau se remplit pendant un maintien, et l'icône pulse jusqu'à la réponse de l'appareil (elle tremble si l'ordre a échoué). Un appareil indisponible ou introuvable saute aux yeux : grisé, barré, avec un point rouge, et un toucher ouvre son détail au lieu de lui envoyer un ordre. Elle remplace les cartes Button Badge, GridIcons et Multi Status, dont les tableaux de bord continuent de marcher : leur éditeur propose de les convertir.
 
-![Button Badge preview](docs/previews/button-badge.png)
+![Button preview](docs/previews/button.png)
 
 ### Ha Plooum Camera Card
 Une caméra en direct qui se lance dès l'affichage, avec un zoom numérique (molette, pincement, double appui) et un bouton pour couper ou rétablir le son. Des boutons photo et vidéo les enregistrent sur le serveur Home Assistant grâce à [Plooum CamRecorder](https://github.com/plooum/HA-Plooum-CamRecorder). Quand la caméra tombe en panne ou passe au noir, la carte affiche son flux de secours (SD), puis sa dernière bonne image ([Plooum CamPreview](https://github.com/plooum/HA-Plooum-CamPreview)) avec la raison, et revient d'elle-même à la caméra.
@@ -80,20 +78,10 @@ Parcourt les vidéos enregistrées par une caméra dans un dossier media : lecte
 
 ![Gallery preview](docs/previews/gallery.png)
 
-### HA Plooum GridIcons Card
-Rangée compacte d'icônes d'entités dans un pill container, avec couleurs d'état et actions tap/hold.
-
-![GridIcons preview](docs/previews/gridicons.png)
-
 ### Ha Plooum Group Card
 Un groupe de cartes sur un panneau de verre dépoli : un titre, puis n'importe quelles cartes (Plooum ou de Home Assistant) en grille, sur un fond flouté et teinté. Va avec le thème bleu canard Plooum Lagon, à installer avec HACS depuis [HA Plooum Themes](https://github.com/plooum/HA-Plooum-Themes).
 
 ![Group preview](docs/previews/group.png)
-
-### HA Plooum Multi Status Card
-Carte compacte pour suivre plusieurs entités booléennes (lumière, pompe, CO2...) autour d'une valeur principale (ex. température).
-
-![Multi Status preview](docs/previews/multistatus.png)
 
 ### Ha Plooum PC Card
 Un simple bouton pour un ordinateur géré par l'agent PC Plooum. Un tap ouvre une fenêtre avec les actions que permet son état : l'allumer (Wake on LAN) quand il est éteint, le redémarrer ou l'éteindre quand il est allumé. Des pastilles sur ses bords montrent les températures du CPU, du GPU et des disques que publie l'agent, en orange quand elles sont élevées ; la fenêtre les liste toutes. Une action peut demander d'abord une confirmation : un second appui, ou un code PIN.
@@ -157,7 +145,7 @@ src/
 ├── index.js                  # point d'entrée : importe toutes les cartes
 └── cards/
     ├── berlin-clock/
-    ├── button-badge/
+    ├── button/
     ├── camera/
     ├── climate-band/
     ├── climate-schedule/
@@ -165,9 +153,7 @@ src/
     ├── dpad/
     ├── floorplan/
     ├── gallery/
-    ├── gridicons/
     ├── group/
-    ├── multistatus/
     ├── pc/
     ├── sky/
     ├── tabbed/

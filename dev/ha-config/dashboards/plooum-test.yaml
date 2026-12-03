@@ -260,6 +260,88 @@ views:
           - input_boolean.tv_plug
           - input_boolean.tv_plug_available
 
+  - title: Button
+    path: button
+    type: sections
+    max_columns: 3
+    sections:
+      # Buttons: on / off / unavailable / missing, with a badge, icon only.
+      - type: grid
+        cards:
+          - type: custom:ha-plooum-button-card
+            entity: light.living_room_light
+            name: Living Room
+            icon: mdi:ceiling-light
+            hold_action: { action: more-info }
+            badge:
+              entity: switch.tv_plug
+              icon: mdi:television
+              tap_action: { action: toggle }
+          - type: custom:ha-plooum-button-card
+            entity: switch.tv_plug
+            name: TV plug
+            icon: mdi:television
+          - type: custom:ha-plooum-button-card
+            entity: switch.does_not_exist
+            name: Missing
+            icon: mdi:help-circle
+          - type: custom:ha-plooum-button-card
+            entity: switch.tv_plug
+            name: Name only
+          - type: custom:ha-plooum-button-card
+            entity: input_boolean.mower
+            icon: mdi:robot-mower
+            grid_options: { columns: 3 }
+          - type: custom:ha-plooum-button-card
+            name: Script, confirmed
+            icon: mdi:script-text-play
+            tap_action:
+              action: perform-action
+              perform_action: script.test_script
+              confirmation: { text: Run the test script? }
+            double_tap_action: { action: toggle, target: { entity_id: light.living_room_light } }
+            grid_options: { columns: 9 }
+      # Icon rows and status tiles.
+      - type: grid
+        cards:
+          - type: custom:ha-plooum-button-card
+            icon_size: 28px
+            grid_options: { columns: full }
+            items:
+              - { entity: light.living_room_light, icon: mdi:ceiling-light, tap_action: { action: toggle } }
+              - { entity: input_boolean.mower, icon: mdi:robot-mower, active_color: "#66bb6a", tap_action: { action: toggle }, hold_action: { action: more-info } }
+              - { entity: switch.tv_plug, icon: mdi:television, tap_action: { action: toggle } }
+              - { entity: switch.does_not_exist, icon: mdi:help-circle, tap_action: { action: toggle } }
+          - type: custom:ha-plooum-button-card
+            name: Aquarium
+            value_entity: sensor.aquarium_temperature
+            tap_action: { action: navigate, navigation_path: /plooum-test/vivarium }
+            items:
+              - { entity: light.aquarium_light, icon: mdi:lightbulb, icon_off: mdi:lightbulb-off, active_color: "#fdd835", tap_action: { action: none } }
+              - { entity: input_boolean.aquarium_co2, icon: mdi:molecule-co2, active_color: "#29b6f6", tap_action: { action: toggle } }
+              - { entity: switch.tv_plug, icon: mdi:television, icon_off: mdi:television-off, tap_action: { action: none } }
+          - type: custom:ha-plooum-button-card
+            name: Aquarium condensed
+            value_entity: sensor.aquarium_ph
+            value_unit: ''
+            value_decimals: 2
+            layout: condensed
+            items:
+              - { entity: input_boolean.aquarium_pump, icon: mdi:pump, icon_off: mdi:pump-off, size: 20px }
+              - { entity: switch.terrarium_uvb, icon: mdi:sun-wireless, size: 20px }
+      - type: grid
+        cards:
+          - type: entities
+            title: Test controls
+            entities:
+              - input_boolean.living_room_light
+              - input_boolean.tv_plug
+              - input_boolean.tv_plug_available
+              - input_boolean.mower
+              - input_boolean.aquarium_ph_calibrating
+              - input_boolean.terrarium_uvb_available
+              - counter.script_runs
+
   - title: Multi Status
     path: multistatus
     cards:
