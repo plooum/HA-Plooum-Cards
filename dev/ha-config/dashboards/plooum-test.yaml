@@ -301,6 +301,17 @@ views:
               confirmation: { text: Run the test script? }
             double_tap_action: { action: toggle, target: { entity_id: light.living_room_light } }
             grid_options: { columns: 9 }
+          # Several badges: two top right, one top left, one bottom right (one of them unavailable).
+          - type: custom:ha-plooum-button-card
+            entity: light.living_room_light
+            name: Many badges
+            icon: mdi:ceiling-light
+            grid_options: { columns: 12 }
+            badges:
+              - { entity: switch.tv_plug, icon: mdi:television, tap_action: { action: toggle } }
+              - { entity: input_boolean.mower, icon: mdi:robot-mower, active_color: "#66bb6a", tap_action: { action: toggle } }
+              - { entity: input_boolean.aquarium_pump, icon: mdi:pump, position: top-left }
+              - { entity: switch.does_not_exist, icon: mdi:help, position: bottom-right }
       # Narrow tiles, four per row, with the old types (regression: names cut letter by letter).
       - type: grid
         column_span: 3
