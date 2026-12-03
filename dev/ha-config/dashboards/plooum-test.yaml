@@ -301,6 +301,48 @@ views:
               confirmation: { text: Run the test script? }
             double_tap_action: { action: toggle, target: { entity_id: light.living_room_light } }
             grid_options: { columns: 9 }
+      # Narrow tiles, four per row, with the old types (regression: names cut letter by letter).
+      - type: grid
+        column_span: 3
+        cards:
+          - type: custom:ha-plooum-buttonbadge-card
+            entity: light.living_room_light
+            name: Entrée
+            icon: mdi:outdoor-lamp
+            badge_icon: mdi:home-clock
+            grid_options: { columns: 3 }
+          - type: custom:ha-plooum-buttonbadge-card
+            entity: input_boolean.mower
+            name: Terrasse
+            icon: mdi:fan
+            grid_options: { columns: 3 }
+          - type: custom:ha-plooum-buttonbadge-card
+            entity: switch.does_not_exist
+            name: Vanne
+            icon: mdi:pipe-valve
+            badge_icon: mdi:cog
+            grid_options: { columns: 3 }
+          # Icon-only buttons (the old icon_align: center): the icon is centered.
+          - type: custom:ha-plooum-buttonbadge-card
+            entity: light.living_room_light
+            icon: mdi:string-lights
+            icon_align: center
+            grid_options: { columns: 4 }
+          - type: custom:ha-plooum-buttonbadge-card
+            entity: light.kitchen_light
+            icon: mdi:lamps
+            grid_options: { columns: 4 }
+          - type: custom:ha-plooum-buttonbadge-card
+            entity: switch.does_not_exist
+            icon: mdi:led-strip
+            grid_options: { columns: 4 }
+          - type: custom:ha-plooum-gridicons-card
+            grid_options: { columns: 3 }
+            icon_size: 24px
+            icons:
+              - { entity: switch.does_not_exist, icon: mdi:robot-mower }
+              - { entity: switch.tv_plug, icon: mdi:fan }
+              - { entity: input_boolean.aquarium_pump, icon: mdi:waves }
       # Icon rows and status tiles.
       - type: grid
         cards:

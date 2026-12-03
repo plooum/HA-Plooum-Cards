@@ -91,7 +91,7 @@ Actions are Home Assistant's standard ones (`toggle`, `more-info`, `navigate`, `
 
 An icon can also be written as a bare entity id (`- switch.pump`): it then shows the entity's own icon.
 
-Like any card, its size in a sections view is set with Home Assistant's `grid_options`.
+A button with an icon and a name shows the name centered over the tile, beside the icon; a button with an icon only shows it centered. Like any card, its size in a sections view is set with Home Assistant's `grid_options`; its height follows its content (a row of icons that wraps makes it taller).
 
 ## Examples
 

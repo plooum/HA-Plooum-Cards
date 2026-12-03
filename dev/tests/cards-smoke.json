@@ -90,6 +90,17 @@
       ]
     },
     {
+      "name": "button: narrow tiles keep the old compact layout",
+      "path": "/plooum-test/button",
+      "viewport": [900, 700],
+      "steps": [
+        { "js": "S.bb = await T.card.rendered('ha-plooum-buttonbadge-card', 6); S.grid = (await T.card.rendered('ha-plooum-gridicons-card', 1))[0]; S.by = (n) => S.bb.find((c) => c.config.name === n);" },
+        { "assert": "['Entrée', 'Terrasse', 'Vanne'].every((n) => S.by(n).shadowRoot.querySelector('.name:not(.measure)').getBoundingClientRect().height < 20)", "msg": "names in narrow tiles stay on one line", "show": "['Entrée', 'Terrasse', 'Vanne'].map((n) => S.by(n).shadowRoot.querySelector('.name').getBoundingClientRect().height).join()" },
+        { "assert": "S.bb.filter((c) => !c.config.name).every((c) => { const t = c.shadowRoot.querySelector('ha-card').getBoundingClientRect(); const i = c.shadowRoot.querySelector('.main-icon').getBoundingClientRect(); return Math.abs((t.left + t.right) / 2 - (i.left + i.right) / 2) < 3; })", "msg": "an icon without a name is centered" },
+        { "assert": "(() => { const it = [...S.grid.shadowRoot.querySelectorAll('.item')].map((e) => Math.round(e.getBoundingClientRect().top)); return it.length === 3 && new Set(it).size === 1; })()", "msg": "three icons in a narrow tile stay on one row", "show": "JSON.stringify([...S.grid.shadowRoot.querySelectorAll('.item')].map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width)]; }).concat([Math.round(S.grid.getBoundingClientRect().width)]))" }
+      ]
+    },
+    {
       "name": "button: French",
       "path": "/plooum-test/button",
       "steps": [
