@@ -751,13 +751,16 @@ class HaPlooumCameraCard extends LitElement {
     const url = picture && picture.url;
     const st = picture && !picture.still && this.hass.states[picture.id];
     const when = st && Date.parse(st.state);
+    // The camera unavailable or missing: the struck-through camera of every Plooum card.
+    const reason = this._faults.main && this._faults.main.reason;
+    const down = reason === 'unavailable' || reason === 'missing';
     const age = when && !Number.isNaN(when)
       ? new Date(when).toLocaleTimeString(this.hass.locale?.language || [], { hour: '2-digit', minute: '2-digit' }) : null;
     return html`
       ${url ? html`<img class="preview" src=${url} alt="" @error=${this._pictureError} style="object-fit: ${this.config.fit === 'cover' ? 'cover' : 'contain'}" />`
-        : html`<div class="nothing"><ha-icon icon="mdi:cctv-off"></ha-icon></div>`}
+        : html`<div class="nothing">${down ? html`<span class="plooum-down"><ha-icon icon="mdi:cctv"></ha-icon></span>` : html`<ha-icon icon="mdi:cctv-off"></ha-icon>`}</div>`}
       <div class="banner">
-        <ha-icon icon="mdi:alert-circle-outline"></ha-icon>
+        ${down ? html`<span class="plooum-down"><ha-icon icon="mdi:cctv"></ha-icon></span>` : html`<ha-icon icon="mdi:alert-circle-outline"></ha-icon>`}
         <span>${this._reason || t(REASONS.error)}${age ? html` · ${t('picture from {time}', { time: age })}` : ''}</span>
       </div>
     `;
@@ -926,6 +929,47 @@ class HaPlooumCameraCard extends LitElement {
         pointer-events: none;
         z-index: -1;
       }
+      /* Unavailable or missing entity, the Plooum standard (same as the button card):
+         greyed, struck through with a diagonal line, a red dot on the corner. */
+      .plooum-down {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        line-height: 0;
+      }
+      .plooum-down > * { opacity: 0.5; color: var(--plooum-unavailable-color, #9e9e9e) !important; }
+      .plooum-down::after {
+        content: '';
+        position: absolute;
+        left: -8%;
+        top: calc(50% - 1px);
+        width: 116%;
+        height: 2px;
+        border-radius: 1px;
+        background: var(--plooum-unavailable-color, #bdbdbd);
+        box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.55);
+        transform: rotate(-45deg);
+        pointer-events: none;
+      }
+      .plooum-down::before {
+        content: '';
+        position: absolute;
+        top: -2px;
+        right: -3px;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--plooum-unavailable-dot-color, #ef5350);
+        box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.55);
+        z-index: 1;
+        pointer-events: none;
+      }
+      .plooum-down-text {
+        color: var(--plooum-unavailable-color, #9e9e9e) !important;
+        opacity: 0.7;
+      }
+      .plooum-down-text.struck { text-decoration: line-through; text-decoration-thickness: 2px; }
       .nothing {
         display: flex;
         align-items: center;

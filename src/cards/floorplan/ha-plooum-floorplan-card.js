@@ -147,6 +147,8 @@ const TILT_MAX = 88;
 
 // English text -> French. A missing key shows the English text. Shared by the card and its editor.
 const FR = {
+  '{entity}: entity not found': '{entity} : entité introuvable',
+  '{name}: {state}': '{name} : {state}',
   // card
   'Free view': 'Vue libre',
   'Setup view': 'Vue de réglage',
@@ -393,6 +395,27 @@ function t(text, vars = {}) {
   return out.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
 }
 
+/* Unavailable or missing entity: the look shared by every Plooum card (greyed, struck through, red dot). */
+const STATELESS_DOMAINS = ['button', 'input_button', 'scene', 'event'];
+
+/** 'missing', 'unavailable', or null when the entity is fine (or none is configured). */
+function downReason(hass, entityId) {
+  if (!entityId || !hass) return null;
+  const s = hass.states[entityId];
+  if (!s) return 'missing';
+  if (s.state === 'unavailable') return 'unavailable';
+  // Buttons, scenes and events stay 'unknown' until first used: that isn't a failure.
+  return s.state === 'unknown' && !STATELESS_DOMAINS.includes(entityId.split('.')[0]) ? 'unavailable' : null;
+}
+
+/** The tooltip of an unavailable or missing entity. */
+function downTitle(hass, entityId, reason) {
+  if (reason === 'missing') return t('{entity}: entity not found', { entity: entityId });
+  const s = hass.states[entityId];
+  const name = (s.attributes && s.attributes.friendly_name) || entityId;
+  return t('{name}: {state}', { name, state: hass.formatEntityState ? hass.formatEntityState(s) : s.state });
+}
+
 
 // -------------------------------------------------------------------------
 // Pure helpers (shared by the card and its editor)
@@ -410,7 +433,9 @@ const rgba = (c, a = 1) => `rgba(${c[0]}, ${c[1]}, ${c[2]}, ${a})`;
 const domainOf = (entityId) => (entityId || '').split('.')[0];
 
 function isUnavailable(st) {
-  return !st || UNAVAILABLE_STATES.includes(st.state);
+  if (!st) return true;
+  // Buttons, scenes and events stay 'unknown' until first used: that isn't a failure.
+  return st.state === 'unavailable' || (st.state === 'unknown' && !STATELESS_DOMAINS.includes(domainOf(st.entity_id)));
 }
 
 // A loaded snapshot read through a canvas: `black` when it is (almost) all black (a camera that
@@ -3909,7 +3934,7 @@ class HaPlooumFloorplanCard extends LitElement {
     if (!item.st) {
       return html`<button class="marker missing ${dim}" style=${pos} title="${t('{id}: entity not found', { id: item.id })}"
         @click=${(ev) => ev.stopPropagation()}>
-        <ha-icon icon="mdi:help-circle-outline"></ha-icon>
+        <span class="plooum-down"><ha-icon icon=${(item.conf && item.conf.icon) || 'mdi:help-circle-outline'}></ha-icon></span>
       </button>`;
     }
 
@@ -3918,7 +3943,7 @@ class HaPlooumFloorplanCard extends LitElement {
       return html`<button class="badge ${isUnavailable(item.st) ? 'unavailable' : ''} ${dim}" style=${pos} title=${title}
         @pointerdown=${events.down} @pointerup=${events.up} @pointerleave=${events.up} @click=${events.click}
         @contextmenu=${(ev) => ev.preventDefault()}>
-        ${this._icon(item)}<span>${formatState(this.hass, item.st)}</span>
+        ${isUnavailable(item.st) ? html`<span class="plooum-down">${this._icon(item)}</span>` : this._icon(item)}<span class=${isUnavailable(item.st) ? 'plooum-down-text' : ''}>${formatState(this.hass, item.st)}</span>
       </button>`;
     }
 
@@ -3942,7 +3967,7 @@ class HaPlooumFloorplanCard extends LitElement {
         if (camera) this._previewLeave(ev);
       }}
       @contextmenu=${(ev) => ev.preventDefault()}>
-      ${this._icon(item)}
+      ${isUnavailable(item.st) ? html`<span class="plooum-down">${this._icon(item)}</span>` : this._icon(item)}
     </button>`;
   }
 
@@ -4304,7 +4329,7 @@ class HaPlooumFloorplanCard extends LitElement {
     const name = item.name || friendlyName(this.hass, item.id);
     if (!st) {
       return html`<div class="row missing">
-        <ha-icon icon="mdi:help-circle-outline"></ha-icon>
+        <span class="plooum-down"><ha-icon icon="mdi:help-circle-outline"></ha-icon></span>
         <span class="row-name">${item.id}</span>
         <span class="row-state">${t('Entity not found')}</span>
       </div>`;
@@ -4337,7 +4362,7 @@ class HaPlooumFloorplanCard extends LitElement {
     }
     return html`<div class="row ${unavailable ? 'unavailable' : ''} ${isActive(st) ? 'active' : ''}">
         <button class="row-main" @click=${() => this._moreInfo(item.id)}>
-          ${this._icon(item)}
+          ${unavailable ? html`<span class="plooum-down">${this._icon(item)}</span>` : this._icon(item)}
           <span class="row-name">${name}</span>
         </button>
         ${control}
@@ -6181,16 +6206,54 @@ class HaPlooumFloorplanCard extends LitElement {
         box-shadow: 0 0 0 2px var(--c), 0 0 12px var(--c);
       }
       .marker.unavailable,
-      .badge.unavailable {
-        color: var(--disabled-text-color, #6f6f6f);
-        animation: blink 1.6s ease-in-out infinite;
+      .badge.unavailable,
+      .marker.missing {
+        color: var(--plooum-unavailable-color, #9e9e9e);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
       }
       /* A placed entity that doesn't exist (renamed or deleted): a config error to fix, kept visible. */
-      .marker.missing {
-        color: var(--warning-color, #ffa600);
-        border: 1px dashed var(--warning-color, #ffa600);
-        box-shadow: none;
+
+      /* Unavailable or missing entity, the Plooum standard (same as the button card):
+         greyed, struck through with a diagonal line, a red dot on the corner. */
+      .plooum-down {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        line-height: 0;
       }
+      .plooum-down > * { opacity: 0.5; color: var(--plooum-unavailable-color, #9e9e9e) !important; }
+      .plooum-down::after {
+        content: '';
+        position: absolute;
+        left: -8%;
+        top: calc(50% - 1px);
+        width: 116%;
+        height: 2px;
+        border-radius: 1px;
+        background: var(--plooum-unavailable-color, #bdbdbd);
+        box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.55);
+        transform: rotate(-45deg);
+        pointer-events: none;
+      }
+      .plooum-down::before {
+        content: '';
+        position: absolute;
+        top: -2px;
+        right: -3px;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--plooum-unavailable-dot-color, #ef5350);
+        box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.55);
+        z-index: 1;
+        pointer-events: none;
+      }
+      .plooum-down-text {
+        color: var(--plooum-unavailable-color, #9e9e9e) !important;
+        opacity: 0.7;
+      }
+      .plooum-down-text.struck { text-decoration: line-through; text-decoration-thickness: 2px; }
       @keyframes blink {
         0%, 100% { opacity: 1; }
         50% { opacity: 0.35; }

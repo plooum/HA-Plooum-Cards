@@ -56,6 +56,8 @@ const STATUS_LABELS = {
 
 // English text -> French. A missing key shows the English text.
 const FR = {
+  '{entity}: entity not found': '{entity} : entité introuvable',
+  '{name}: {state}': '{name} : {state}',
   'On': 'Allumé',
   'Off': 'Éteint',
   'Starting…': 'Démarrage…',
@@ -139,6 +141,27 @@ function setLanguage(hass) {
 function t(text, vars = {}) {
   const out = (LANG === 'fr' && FR[text]) || text;
   return out.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
+}
+
+/* Unavailable or missing entity: the look shared by every Plooum card (greyed, struck through, red dot). */
+const STATELESS_DOMAINS = ['button', 'input_button', 'scene', 'event'];
+
+/** 'missing', 'unavailable', or null when the entity is fine (or none is configured). */
+function downReason(hass, entityId) {
+  if (!entityId || !hass) return null;
+  const s = hass.states[entityId];
+  if (!s) return 'missing';
+  if (s.state === 'unavailable') return 'unavailable';
+  // Buttons, scenes and events stay 'unknown' until first used: that isn't a failure.
+  return s.state === 'unknown' && !STATELESS_DOMAINS.includes(entityId.split('.')[0]) ? 'unavailable' : null;
+}
+
+/** The tooltip of an unavailable or missing entity. */
+function downTitle(hass, entityId, reason) {
+  if (reason === 'missing') return t('{entity}: entity not found', { entity: entityId });
+  const s = hass.states[entityId];
+  const name = (s.attributes && s.attributes.friendly_name) || entityId;
+  return t('{name}: {state}', { name, state: hass.formatEntityState ? hass.formatEntityState(s) : s.state });
 }
 
 // Action -> verb and default messages (English keys, translated at display).
@@ -718,6 +741,7 @@ class HaPlooumPcCard extends LitElement {
     const status = this._status;
     const color = this._color(status);
     const busy = status === 'starting' || status === 'stopping' || status === 'restarting';
+    const down = status === 'unavailable' || status === 'missing';
     const [top, ...bottom] = this._badgeTemps(this._temps);
     return html`
       <ha-card
@@ -725,14 +749,12 @@ class HaPlooumPcCard extends LitElement {
         tabindex="0"
         role="button"
         aria-label=${`${this._name}: ${t(STATUS_LABELS[status])}`}
+        title=${down ? downTitle(this.hass, this.config.entity || '?', downReason(this.hass, this.config.entity) || 'missing') : ''}
         @click=${() => this._openDialog()}
         @keydown=${(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this._openDialog(); } }}
       >
-        <ha-icon class="icon ${busy ? 'busy' : ''}" icon=${this._icon} style="color: ${color}"></ha-icon>
-        ${status === 'unavailable' || status === 'missing'
-          ? html`<ha-icon class="alert" icon="mdi:alert-circle"></ha-icon>`
-          : nothing}
-        ${this.config.show_name ? html`<div class="name" style="color: ${color}">${this._name}</div>` : nothing}
+        <span class=${down ? 'plooum-down' : 'icon-wrap'}><ha-icon class="icon ${busy ? 'busy' : ''}" icon=${this._icon} style="color: ${color}"></ha-icon></span>
+        ${this.config.show_name ? html`<div class="name ${down ? 'plooum-down-text' : ''}" style="color: ${color}">${this._name}</div>` : nothing}
         ${top ? html`<div class="temps top">${this._badge(top)}</div>` : nothing}
         ${bottom.length ? html`<div class="temps bottom">${bottom.map((t) => this._badge(t))}</div>` : nothing}
       </ha-card>
@@ -741,6 +763,47 @@ class HaPlooumPcCard extends LitElement {
 
   static get styles() {
     return css`
+      /* Unavailable or missing entity, the Plooum standard (same as the button card):
+         greyed, struck through with a diagonal line, a red dot on the corner. */
+      .plooum-down {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        line-height: 0;
+      }
+      .plooum-down > * { opacity: 0.5; color: var(--plooum-unavailable-color, #9e9e9e) !important; }
+      .plooum-down::after {
+        content: '';
+        position: absolute;
+        left: -8%;
+        top: calc(50% - 1px);
+        width: 116%;
+        height: 2px;
+        border-radius: 1px;
+        background: var(--plooum-unavailable-color, #bdbdbd);
+        box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.55);
+        transform: rotate(-45deg);
+        pointer-events: none;
+      }
+      .plooum-down::before {
+        content: '';
+        position: absolute;
+        top: -2px;
+        right: -3px;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--plooum-unavailable-dot-color, #ef5350);
+        box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.55);
+        z-index: 1;
+        pointer-events: none;
+      }
+      .plooum-down-text {
+        color: var(--plooum-unavailable-color, #9e9e9e) !important;
+        opacity: 0.7;
+      }
+      .plooum-down-text.struck { text-decoration: line-through; text-decoration-thickness: 2px; }
       .pc {
         position: relative;
         display: flex;
@@ -777,19 +840,9 @@ class HaPlooumPcCard extends LitElement {
         width: 26px;
         height: 26px;
       }
-      .pc.unavailable .icon,
-      .pc.missing .icon {
-        opacity: 0.45;
-      }
+      .icon-wrap { display: flex; }
       .icon.busy {
         animation: pulse 1.2s ease-in-out infinite;
-      }
-      .alert {
-        position: absolute;
-        top: 8px;
-        right: 12px;
-        --mdc-icon-size: 18px;
-        color: var(--error-color, #db4437);
       }
       .name {
         font-size: 13px;

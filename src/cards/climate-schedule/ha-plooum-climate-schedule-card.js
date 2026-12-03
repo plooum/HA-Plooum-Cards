@@ -162,6 +162,27 @@ function t(text, vars = {}) {
   return out.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
 }
 
+/* Unavailable or missing entity: the look shared by every Plooum card (greyed, struck through, red dot). */
+const STATELESS_DOMAINS = ['button', 'input_button', 'scene', 'event'];
+
+/** 'missing', 'unavailable', or null when the entity is fine (or none is configured). */
+function downReason(hass, entityId) {
+  if (!entityId || !hass) return null;
+  const s = hass.states[entityId];
+  if (!s) return 'missing';
+  if (s.state === 'unavailable') return 'unavailable';
+  // Buttons, scenes and events stay 'unknown' until first used: that isn't a failure.
+  return s.state === 'unknown' && !STATELESS_DOMAINS.includes(entityId.split('.')[0]) ? 'unavailable' : null;
+}
+
+/** The tooltip of an unavailable or missing entity. */
+function downTitle(hass, entityId, reason) {
+  if (reason === 'missing') return t('{entity}: entity not found', { entity: entityId });
+  const s = hass.states[entityId];
+  const name = (s.attributes && s.attributes.friendly_name) || entityId;
+  return t('{name}: {state}', { name, state: hass.formatEntityState ? hass.formatEntityState(s) : s.state });
+}
+
 const dayName = (i) => DAYS_I18N[LANG].names[i];
 const dayShort = (i) => DAYS_I18N[LANG].short[i];
 const dayLetter = (i) => DAYS_I18N[LANG].letter[i];
@@ -599,6 +620,12 @@ class HaPlooumClimateScheduleCard extends LitElement {
             <ha-icon icon="mdi:hand-back-right"></ha-icon>
             <span>${this._overrideText(entity, o)}</span>
             <button class="link" @click=${() => this._resume(program.id, entity)}>${t('Resume')}</button>
+          </div>`)}
+        ${(program.entities || []).filter((e) => downReason(this.hass, e)).map((entity) => html`
+          <div class="override down-entity" data-entity=${entity}
+            @click=${() => this.hass.states[entity] && this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: entity }, bubbles: true, composed: true }))}>
+            <span class="plooum-down"><ha-icon icon="mdi:thermostat"></ha-icon></span>
+            <span class="plooum-down-text">${downTitle(this.hass, entity, downReason(this.hass, entity))}</span>
           </div>`)}
       </div>
     `;
@@ -1486,6 +1513,47 @@ class HaPlooumClimateScheduleCard extends LitElement {
 
   static get styles() {
     return css`
+      /* Unavailable or missing entity, the Plooum standard (same as the button card):
+         greyed, struck through with a diagonal line, a red dot on the corner. */
+      .plooum-down {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        line-height: 0;
+      }
+      .plooum-down > * { opacity: 0.5; color: var(--plooum-unavailable-color, #9e9e9e) !important; }
+      .plooum-down::after {
+        content: '';
+        position: absolute;
+        left: -8%;
+        top: calc(50% - 1px);
+        width: 116%;
+        height: 2px;
+        border-radius: 1px;
+        background: var(--plooum-unavailable-color, #bdbdbd);
+        box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.55);
+        transform: rotate(-45deg);
+        pointer-events: none;
+      }
+      .plooum-down::before {
+        content: '';
+        position: absolute;
+        top: -2px;
+        right: -3px;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--plooum-unavailable-dot-color, #ef5350);
+        box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.55);
+        z-index: 1;
+        pointer-events: none;
+      }
+      .plooum-down-text {
+        color: var(--plooum-unavailable-color, #9e9e9e) !important;
+        opacity: 0.7;
+      }
+      .plooum-down-text.struck { text-decoration: line-through; text-decoration-thickness: 2px; }
       ha-card {
         padding: 12px 16px 8px;
       }
@@ -1626,6 +1694,12 @@ class HaPlooumClimateScheduleCard extends LitElement {
       }
       .override span {
         flex: 1;
+      }
+      .down-entity {
+        cursor: pointer;
+      }
+      .down-entity .plooum-down {
+        flex: none;
       }
       .link {
         padding: 0;

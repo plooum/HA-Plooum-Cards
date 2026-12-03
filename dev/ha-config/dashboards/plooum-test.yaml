@@ -457,6 +457,12 @@ views:
             temp_entity: sensor.living_room_temperature
             humidity_entity: sensor.living_room_humidity
           - type: heading
+            heading: Unavailable (missing temperature, the TV plug as humidity)
+          - type: custom:ha-plooum-temp-humidity-card
+            title: Unavailable
+            temp_entity: sensor.does_not_exist
+            humidity_entity: switch.tv_plug
+          - type: heading
             heading: Condensed (one grid row)
           - type: custom:ha-plooum-temp-humidity-card
             title: Living Room

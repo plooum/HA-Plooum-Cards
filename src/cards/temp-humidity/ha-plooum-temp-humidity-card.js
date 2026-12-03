@@ -8,6 +8,8 @@ const CARD_VERSION = '1.1.0';
 
 // English text -> French. A missing key shows the English text.
 const FR = {
+  '{entity}: entity not found': '{entity} : entité introuvable',
+  '{name}: {state}': '{name} : {state}',
   'N/A': 'N/D',
   // editor
   'General Settings': 'Paramètres généraux',
@@ -72,6 +74,27 @@ function setLanguage(hass) {
 function t(text, vars = {}) {
   const out = (LANG === 'fr' && FR[text]) || text;
   return out.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
+}
+
+/* Unavailable or missing entity: the look shared by every Plooum card (greyed, struck through, red dot). */
+const STATELESS_DOMAINS = ['button', 'input_button', 'scene', 'event'];
+
+/** 'missing', 'unavailable', or null when the entity is fine (or none is configured). */
+function downReason(hass, entityId) {
+  if (!entityId || !hass) return null;
+  const s = hass.states[entityId];
+  if (!s) return 'missing';
+  if (s.state === 'unavailable') return 'unavailable';
+  // Buttons, scenes and events stay 'unknown' until first used: that isn't a failure.
+  return s.state === 'unknown' && !STATELESS_DOMAINS.includes(entityId.split('.')[0]) ? 'unavailable' : null;
+}
+
+/** The tooltip of an unavailable or missing entity. */
+function downTitle(hass, entityId, reason) {
+  if (reason === 'missing') return t('{entity}: entity not found', { entity: entityId });
+  const s = hass.states[entityId];
+  const name = (s.attributes && s.attributes.friendly_name) || entityId;
+  return t('{name}: {state}', { name, state: hass.formatEntityState ? hass.formatEntityState(s) : s.state });
 }
 
 /* ==========================================================================
@@ -428,6 +451,8 @@ class HaPlooumTempHumidityCard extends LitElement {
         ? humidity_unit
         : humStateObj?.attributes?.unit_of_measurement || "%";
 
+    const tempDown = downReason(this.hass, temp_entity);
+    const humDown = downReason(this.hass, humidity_entity);
     const hasMainIcon = Boolean(main_icon && main_icon.trim() !== "");
     const shouldCenter = center_values || !hasMainIcon;
 
@@ -459,20 +484,21 @@ class HaPlooumTempHumidityCard extends LitElement {
         <div
           class="value-row clickable"
           style="color: ${temp_color}; font-size:${this._formatCssUnit(temp_font_size, "13px")}; gap: ${formattedIconTextGap};"
+          title=${tempDown ? downTitle(this.hass, temp_entity, tempDown) : ""}
           @pointerdown=${(e) => this._handlePointerDown(e, "temp")}
           @pointermove=${this._handlePointerMove}
           @pointerup=${this._handlePointerUp}
           @pointercancel=${this._handlePointerCancel}
         >
           ${show_temp_icon && temp_icon
-            ? html`<ha-icon
+            ? html`<span class="${tempDown ? "plooum-down" : "val-icon-wrap"}"><ha-icon
                 class="val-icon"
                 icon="${temp_icon}"
                 style="--mdc-icon-size: ${temp_icon_size}; width: ${temp_icon_size}; height: ${temp_icon_size};"
-              ></ha-icon>`
+              ></ha-icon></span>`
             : ""}
-          <span class="value-text"
-            >${tempFormattedVal}<span class="unit">${tempUnit}</span></span
+          <span class="value-text ${tempDown ? `plooum-down-text ${show_temp_icon && temp_icon ? "" : "struck"}` : ""}"
+            >${tempDown ? "--" : tempFormattedVal}<span class="unit">${tempUnit}</span></span
           >
         </div>
 
@@ -480,20 +506,21 @@ class HaPlooumTempHumidityCard extends LitElement {
         <div
           class="value-row clickable"
           style="color: ${humidity_color}; font-size:${this._formatCssUnit(humidity_font_size, "13px")}; gap: ${formattedIconTextGap};"
+          title=${humDown ? downTitle(this.hass, humidity_entity, humDown) : ""}
           @pointerdown=${(e) => this._handlePointerDown(e, "humidity")}
           @pointermove=${this._handlePointerMove}
           @pointerup=${this._handlePointerUp}
           @pointercancel=${this._handlePointerCancel}
         >
           ${show_humidity_icon && humidity_icon
-            ? html`<ha-icon
+            ? html`<span class="${humDown ? "plooum-down" : "val-icon-wrap"}"><ha-icon
                 class="val-icon"
                 icon="${humidity_icon}"
                 style="--mdc-icon-size: ${humidity_icon_size}; width: ${humidity_icon_size}; height: ${humidity_icon_size};"
-              ></ha-icon>`
+              ></ha-icon></span>`
             : ""}
-          <span class="value-text"
-            >${humFormattedVal}<span class="unit">${humUnit}</span></span
+          <span class="value-text ${humDown ? `plooum-down-text ${show_humidity_icon && humidity_icon ? "" : "struck"}` : ""}"
+            >${humDown ? "--" : humFormattedVal}<span class="unit">${humUnit}</span></span
           >
         </div>
       </div>
@@ -558,6 +585,47 @@ class HaPlooumTempHumidityCard extends LitElement {
 
   static get styles() {
     return css`
+      /* Unavailable or missing entity, the Plooum standard (same as the button card):
+         greyed, struck through with a diagonal line, a red dot on the corner. */
+      .plooum-down {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        line-height: 0;
+      }
+      .plooum-down > * { opacity: 0.5; color: var(--plooum-unavailable-color, #9e9e9e) !important; }
+      .plooum-down::after {
+        content: '';
+        position: absolute;
+        left: -8%;
+        top: calc(50% - 1px);
+        width: 116%;
+        height: 2px;
+        border-radius: 1px;
+        background: var(--plooum-unavailable-color, #bdbdbd);
+        box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.55);
+        transform: rotate(-45deg);
+        pointer-events: none;
+      }
+      .plooum-down::before {
+        content: '';
+        position: absolute;
+        top: -2px;
+        right: -3px;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--plooum-unavailable-dot-color, #ef5350);
+        box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.55);
+        z-index: 1;
+        pointer-events: none;
+      }
+      .plooum-down-text {
+        color: var(--plooum-unavailable-color, #9e9e9e) !important;
+        opacity: 0.7;
+      }
+      .plooum-down-text.struck { text-decoration: line-through; text-decoration-thickness: 2px; }
       .plooum-th-card {
         background: rgba(0, 0, 0, 0.35);
         border-radius: 20px;
@@ -617,6 +685,9 @@ class HaPlooumTempHumidityCard extends LitElement {
       }
       .value-row.clickable:active {
         background-color: rgba(255, 255, 255, 0.15);
+      }
+      .val-icon-wrap {
+        display: flex;
       }
       .val-icon {
         display: flex;
