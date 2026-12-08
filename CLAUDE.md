@@ -125,6 +125,7 @@ dev/.venv/bin/python dev/shot.py /plooum-test/multistatus -e ha-plooum-multi-sta
 | `cover.living_room_cover` / `cover.bedroom_cover` | volets à position (open/close/stop/set_position) | `input_number.*_cover_position` |
 | `cover.kitchen_cover` / `cover.hallway_cover` | volets à position sur les murs extérieurs que voit la caméra du jardin (mur est de la cuisine, mur sud du couloir) ; dessinés dans sa fausse image (`WINDOWS` dans `camera.py`) | `input_number.kitchen_cover_position` / `input_number.hallway_cover_position` |
 | `button.ptz_up/down/left/right` | `press` du D-Pad | chaque appui incrémente `counter.ptz_presses` |
+| `select.ptz_preset` | préréglages de caméra : reste à `unknown` comme le `move_to_preset` d'une caméra ONVIF / Tapo, mais accepte `select_option` | chaque choix incrémente `counter.ptz_presses` |
 | `script.test_script` | actions de script | chaque exécution incrémente `counter.script_runs` |
 | `input_boolean.aquarium_pump/co2/uv`, `input_boolean.mower` | booléens simples | eux-mêmes |
 | `light.kitchen_light` / `light.bedroom_light` | cibles de bascule | `input_boolean.kitchen_light` / `input_boolean.bedroom_light` |

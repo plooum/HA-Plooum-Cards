@@ -382,6 +382,16 @@ views:
             items:
               - { entity: input_boolean.aquarium_pump, icon: mdi:pump, icon_off: mdi:pump-off, size: 20px }
               - { entity: switch.terrarium_uvb, icon: mdi:sun-wireless, size: 20px }
+          # Camera presets: icons without an entity aimed at a select that stays `unknown`
+          # (regression: the taps opened its more-info instead of moving the camera).
+          - type: custom:ha-plooum-gridicons-card
+            icons:
+              - entity: ""
+                icon: mdi:door
+                tap_action: { action: perform-action, perform_action: select.select_option, target: { entity_id: select.ptz_preset }, data: { option: door } }
+              - entity: ""
+                icon: mdi:car
+                tap_action: { action: perform-action, perform_action: select.select_option, target: { entity_id: [select.ptz_preset] }, data: { option: parking } }
       - type: grid
         cards:
           - type: entities
@@ -394,6 +404,8 @@ views:
               - input_boolean.aquarium_ph_calibrating
               - input_boolean.terrarium_uvb_available
               - counter.script_runs
+              - select.ptz_preset
+              - counter.ptz_presses
 
   - title: Multi Status
     path: multistatus

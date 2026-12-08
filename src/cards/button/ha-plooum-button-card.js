@@ -464,8 +464,11 @@ class HaPlooumButtonCard extends LitElement {
     const acts = ['perform-action', 'call-service'].includes(action.action);
     const status = entityStatus(this.hass, entity);
     // An unavailable device can't obey: show what's wrong instead of sending an order into the void.
+    // An `unknown` one is there and obeys (a camera's preset select never knows the current preset):
+    // it is drawn as down, but its actions still go through.
     const aimsAtEntity = action.action === 'toggle' || (acts && action.target);
-    if (aimsAtEntity && entity && isDown(status)) {
+    const unknown = this.hass.states[entity]?.state === 'unknown';
+    if (aimsAtEntity && entity && isDown(status) && !unknown) {
       if (status === 'unavailable') {
         haptic('light');
         this._fire('hass-more-info', { entityId: entity });
