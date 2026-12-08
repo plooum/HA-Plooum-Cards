@@ -122,6 +122,17 @@ const FR = {
   'Videos': 'Vidéos',
   'Photo': 'Photo',
   'Video': 'Vidéo',
+  'Download': 'Télécharger',
+  'Delete': 'Supprimer',
+  'Cancel': 'Annuler',
+  'Delete this photo ({label})? It cannot be undone.': 'Supprimer cette photo ({label}) ? Ce sera définitif.',
+  'Delete this video ({label})? It cannot be undone.': 'Supprimer cette vidéo ({label}) ? Ce sera définitif.',
+  'Photo deleted': 'Photo supprimée',
+  'Video deleted': 'Vidéo supprimée',
+  'Delete failed: {error}': 'Échec de la suppression : {error}',
+  'Download failed: {error}': 'Échec du téléchargement : {error}',
+  'Show the download button': 'Afficher le bouton de téléchargement',
+  'Show the delete button (administrators only)': 'Afficher le bouton de suppression (administrateurs seulement)',
   'Loading…': 'Chargement…',
   'Could not browse the recordings: {error}': 'Impossible de parcourir les enregistrements : {error}',
   'No recordings': 'Aucun enregistrement',
@@ -176,6 +187,7 @@ class HaPlooumGalleryCard extends LitElement {
       _thumbs: { state: true },     // media_content_id -> data URL
       _cams: { state: true },       // CamRecorder cameras [{ key, name }] by name, null for a plain folder
       _hidden: { state: true },     // filters turned off: 'cam:<key>', 'kind:photo', 'kind:video'
+      _notice: { state: true },     // short message over the player (download / delete result)
     };
   }
 
@@ -269,7 +281,7 @@ class HaPlooumGalleryCard extends LitElement {
     const changed = this.config && ['media_source', 'filename_format', 'folder_format'].some((k) => this.config[k] !== config[k]);
     this._fileFormats = fileFormats;
     this._folderFormat = folderFormat;
-    this.config = { autoplay: false, muted: true, thumb_size: 140, show_timeline: true, ...config };
+    this.config = { autoplay: false, muted: true, thumb_size: 140, show_timeline: true, show_download: true, show_delete: true, ...config };
     if (changed) {
       this._hidden = new Set();
       this._dayCache.clear();
@@ -296,6 +308,8 @@ class HaPlooumGalleryCard extends LitElement {
     super.disconnectedCallback();
     this._io?.disconnect();
     this._io = null;
+    clearTimeout(this._noticeTimer);
+    this._confirmOverlay?.close();
   }
 
   updated(changed) {
@@ -326,7 +340,7 @@ class HaPlooumGalleryCard extends LitElement {
         entry(folderDate).sources.push({ id: c.media_content_id, cam, kind });
       } else if (c.can_play) {
         const p = HaPlooumGalleryCard.parseClip(title, tz, this._fileFormats);
-        if (p?.date) entry(p.date).flat.push({ id: c.media_content_id, ...p, cam, kind: kind || kindOf(c) });
+        if (p?.date) entry(p.date).flat.push({ id: c.media_content_id, ...p, file: title, cam, kind: kind || kindOf(c) });
       }
     }
   }
@@ -405,8 +419,9 @@ class HaPlooumGalleryCard extends LitElement {
         .filter((c) => c.can_play)
         .map((c) => ({ c, p: HaPlooumGalleryCard.parseClip(c.title, tz, this._fileFormats) }))
         .filter((x) => x.p)
-        .map((x) => ({ id: x.c.media_content_id, ...x.p, cam: s.cam, kind: s.kind || kindOf(x.c) })))
+        .map((x) => ({ id: x.c.media_content_id, ...x.p, file: x.c.title, cam: s.cam, kind: s.kind || kindOf(x.c) })))
       .concat(day.flat)
+      .map((c) => ({ ...c, day: day.date }))
       .sort((a, b) => a.start - b.start || a.end - b.end);
     this._dayCache.set(day.date, clips);
     return clips;
@@ -473,6 +488,111 @@ class HaPlooumGalleryCard extends LitElement {
     } catch (e) {
       if (token === this._selToken) this._playError = true;
     }
+  }
+
+  /* ---------- download / delete ---------- */
+
+  // Name of a downloaded file: <camera>_<YYYY-MM-DD>_<HH-MM-SS>.<ext> (no camera for a plain folder).
+  static downloadName(clip) {
+    const ext = (String(clip.file || clip.id).match(/\.([A-Za-z0-9]+)$/) || [])[1] || (clip.kind === 'photo' ? 'jpg' : 'mp4');
+    const time = String(clip.label || '').slice(0, 8).replace(/:/g, '-');
+    return [clip.cam, clip.day || clip.date, time].filter(Boolean).join('_') + `.${ext}`;
+  }
+
+  _notify(text) {
+    this._notice = text;
+    clearTimeout(this._noticeTimer);
+    this._noticeTimer = setTimeout(() => { this._notice = null; }, 4000);
+  }
+
+  // The file itself, through a signed URL (no login header needed: works in the companion app too).
+  async _download(clip) {
+    if (!clip) return;
+    try {
+      const res = await this.hass.callWS({ type: 'media_source/resolve_media', media_content_id: clip.id });
+      const a = document.createElement('a');
+      a.href = this.hass.hassUrl ? this.hass.hassUrl(res.url) : res.url;
+      a.download = HaPlooumGalleryCard.downloadName(clip);
+      a.rel = 'noopener';
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    } catch (e) {
+      this._notify(t('Download failed: {error}', { error: e?.message || e }));
+    }
+  }
+
+  _canDelete() {
+    return this.config.show_delete !== false && !!this.hass?.user?.is_admin;
+  }
+
+  // Asks first, in a dialog over the page (a browser confirm() does nothing in the companion app).
+  _askDelete(clip) {
+    if (!clip || this._confirmOverlay) return;
+    const openedAt = Date.now();
+    const overlay = document.createElement('div');
+    overlay.className = 'plooum-gallery-confirm';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;'
+      + 'background:rgba(0,0,0,0.5);padding:16px;box-sizing:border-box;';
+    const dialog = document.createElement('div');
+    dialog.style.cssText = 'background:var(--card-background-color,#fff);color:var(--primary-text-color,#000);'
+      + 'border-radius:var(--ha-card-border-radius,16px);padding:20px 20px 12px;max-width:400px;width:100%;'
+      + 'box-sizing:border-box;box-shadow:0 8px 32px rgba(0,0,0,0.4);font-family:inherit;';
+    const text = document.createElement('div');
+    text.textContent = t(clip.kind === 'photo' ? 'Delete this photo ({label})? It cannot be undone.' : 'Delete this video ({label})? It cannot be undone.', { label: clip.label });
+    text.style.cssText = 'font-size:16px;line-height:1.4;margin-bottom:16px;';
+    const buttons = document.createElement('div');
+    buttons.style.cssText = 'display:flex;justify-content:flex-end;gap:8px;';
+    const button = (label, color) => {
+      const b = document.createElement('button');
+      b.textContent = label;
+      b.style.cssText = `background:transparent;border:none;cursor:pointer;padding:10px 16px;border-radius:8px;font-size:14px;font-weight:500;text-transform:uppercase;color:${color};`;
+      return b;
+    };
+    const cancel = button(t('Cancel'), 'var(--secondary-text-color,#727272)');
+    const ok = button(t('Delete'), 'var(--error-color,#db4437)');
+    ok.className = 'delete';
+    const close = () => {
+      document.removeEventListener('keydown', onKey, true);
+      overlay.remove();
+      this._confirmOverlay = null;
+    };
+    const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+    // Ignore a click right after opening (the ghost click of the touch that opened it).
+    const guarded = (fn) => (e) => { e.stopPropagation(); if (Date.now() - openedAt >= 350) fn(); };
+    cancel.addEventListener('click', guarded(close));
+    ok.addEventListener('click', guarded(() => { close(); this._delete(clip); }));
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) guarded(close)(e); });
+    buttons.append(cancel, ok);
+    dialog.append(text, buttons);
+    overlay.append(dialog);
+    document.addEventListener('keydown', onKey, true);
+    document.body.appendChild(overlay);
+    this._confirmOverlay = { close };
+  }
+
+  async _delete(clip) {
+    try {
+      await this.hass.callWS({ type: 'media_source/local_source/remove', media_content_id: clip.id });
+    } catch (e) {
+      this._notify(t('Delete failed: {error}', { error: e?.message || e }));
+      return;
+    }
+    this._notify(t(clip.kind === 'photo' ? 'Photo deleted' : 'Video deleted'));
+    const i = this._clips.indexOf(clip);
+    const clips = this._clips.filter((c) => c !== clip);
+    this._thumbCache.delete(clip.id);
+    if (!clips.length) {
+      // The day is empty now: back to the list of days.
+      this._dayCache.clear();
+      this._firstOpen = false;
+      await this._start();
+      return;
+    }
+    this._clips = clips;
+    this._dayCache.set(clip.day, clips);
+    if (this._sel === clip) this._select(clips[Math.max(i - 1, 0)], false);
   }
 
   /* ---------- thumbnails ---------- */
@@ -664,10 +784,22 @@ class HaPlooumGalleryCard extends LitElement {
         @error=${() => { this._playError = true; }}></video>`;
     }
     const cam = this._sel?.cam && this._cams?.find((c) => c.key === this._sel.cam);
+    const sel = this._sel;
+    const download = sel && this.config.show_download !== false;
+    const del = sel && this._canDelete();
     return html`
       <div class="stage">
         ${player}
-        ${cam ? html`<div class="caption">${cam.name} · ${this._sel.label}</div>` : nothing}
+        ${cam ? html`<div class="caption">${cam.name} · ${sel.label}</div>` : nothing}
+        ${download || del ? html`
+          <div class="actions">
+            ${download ? html`<button class="act download" title=${t('Download')} aria-label=${t('Download')}
+                @click=${() => this._download(sel)}><ha-icon icon="mdi:download"></ha-icon></button>` : nothing}
+            ${del ? html`<button class="act delete" title=${t('Delete')} aria-label=${t('Delete')}
+                @click=${() => this._askDelete(sel)}><ha-icon icon="mdi:delete"></ha-icon></button>` : nothing}
+          </div>
+        ` : nothing}
+        ${this._notice ? html`<div class="notice">${this._notice}</div>` : nothing}
       </div>
     `;
   }
@@ -728,9 +860,21 @@ class HaPlooumGalleryCard extends LitElement {
       .player { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 8px; }
       .player.msg { display: flex; align-items: center; justify-content: center; color: #ccc; }
       .player.photo { object-fit: contain; }
+      .actions { position: absolute; top: 8px; right: 8px; display: flex; gap: 6px; }
+      .act {
+        display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0;
+        border-radius: 50%; color: #fff; background: rgba(0, 0, 0, 0.55);
+      }
+      .act:hover { background: rgba(0, 0, 0, 0.75); }
+      .act.delete:hover { color: var(--error-color, #db4437); }
+      .act ha-icon { --mdc-icon-size: 20px; }
+      .notice {
+        position: absolute; left: 50%; bottom: 56px; transform: translateX(-50%); max-width: calc(100% - 32px);
+        padding: 6px 12px; border-radius: 8px; font-size: 0.9em; color: #fff; background: rgba(0, 0, 0, 0.75); pointer-events: none;
+      }
       .stage { position: relative; }
       .caption {
-        position: absolute; top: 8px; left: 8px; max-width: calc(100% - 16px); padding: 2px 8px;
+        position: absolute; top: 8px; left: 8px; max-width: calc(100% - 104px); padding: 2px 8px;
         border-radius: 6px; font-size: 0.85em; color: #fff; background: rgba(0, 0, 0, 0.55);
         white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
       }
@@ -797,6 +941,8 @@ const schema = () => [
   { name: 'muted', selector: { boolean: {} } },
   { name: 'show_timeline', selector: { boolean: {} } },
   { name: 'thumb_size', selector: { number: { min: 60, max: 400, step: 10, mode: 'box', unit_of_measurement: 'px' } } },
+  { name: 'show_download', selector: { boolean: {} } },
+  { name: 'show_delete', selector: { boolean: {} } },
 ];
 const labels = () => ({
   media_source: 'Media source folder (media-source://…)',
@@ -806,6 +952,8 @@ const labels = () => ({
   muted: 'Muted',
   show_timeline: 'Show the 24 h timeline',
   thumb_size: 'Thumbnail width',
+  show_download: 'Show the download button',
+  show_delete: 'Show the delete button (administrators only)',
 });
 
 class HaPlooumGalleryCardEditor extends LitElement {
@@ -849,7 +997,7 @@ class HaPlooumGalleryCardEditor extends LitElement {
   render() {
     if (!this.hass || !this._config) return nothing;
     setLanguage(this.hass);
-    const data = { folder_format: DEFAULT_FOLDER_FORMAT, autoplay: false, muted: true, thumb_size: 140, show_timeline: true, ...this._config };
+    const data = { folder_format: DEFAULT_FOLDER_FORMAT, autoplay: false, muted: true, thumb_size: 140, show_timeline: true, show_download: true, show_delete: true, ...this._config };
     return html`
       <div class="editor">
         <ha-form

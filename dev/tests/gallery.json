@@ -127,6 +127,25 @@
         { "js": "S.P = customElements.get('ha-plooum-gallery-card'); S.p = S.P.parseClip('09-30-05.jpg', 'Europe/Paris', 'auto');" },
         { "assert": "S.p && S.p.start === 34205 && S.p.end === 34205 && S.p.date === null && S.p.label === '09:30:05' && S.p.time === '09:30'", "msg": "start = end, date from the folder, label = the time", "show": "JSON.stringify(S.p)" }
       ]
+    },
+    {
+      "name": "CamRecorder: download and delete the shown photo",
+      "path": "/plooum-test/gallery",
+      "steps": [
+        { "js": "S.cards = await T.card.rendered('ha-plooum-gallery-card', 4); S.c = S.cards.find((c) => c.config.media_source.endsWith('/camrecorder')); S.root = () => S.c.shadowRoot; S.btn = (sel) => deep(S.root(), sel)[0]; S.day = new Date().toLocaleDateString('en-CA'); S.folder = `media-source://media_source/rec_cam_entree/camrecorder/garden_camera/photos/${S.day}`; S.id = `${S.folder}/23-59-58.jpg`; const cv = document.createElement('canvas'); cv.width = 64; cv.height = 36; cv.getContext('2d').fillRect(0, 0, 64, 36); const blob = await new Promise((r) => cv.toBlob(r, 'image/jpeg')); const fd = new FormData(); fd.append('media_content_id', S.folder); fd.append('file', new File([blob], '23-59-58.jpg', { type: 'image/jpeg' })); S.up = await T.hass().fetchWithAuth('/api/media_source/local_source/upload', { method: 'POST', body: fd }); S.has = async () => (await T.hass().callWS({ type: 'media_source/browse_media', media_content_id: S.folder })).children.some((c) => c.media_content_id === S.id); await S.c._today(); S.thumb = () => deep(S.root(), '.thumb').find((t) => t.dataset.id === S.id); await waitFor(() => S.thumb(), 10000, 'uploaded photo listed'); S.thumb().click(); await waitFor(() => S.btn('img.player')?.getAttribute('src'), 8000, 'photo shown');" },
+        { "assert": "S.up.ok && S.btn('.act.download') && S.btn('.act.delete')", "msg": "a test photo is uploaded; the player shows download and delete for an administrator" },
+        { "js": "S.saved = HTMLAnchorElement.prototype.click; S.got = null; HTMLAnchorElement.prototype.click = function () { S.got = { href: this.href, name: this.download }; }; S.btn('.act.download').click(); await waitFor(() => S.got, 8000, 'download link'); HTMLAnchorElement.prototype.click = S.saved; S.res = await fetch(S.got.href);" },
+        { "assert": "S.got.name === `garden_camera_${S.day}_23-59-58.jpg` && S.res.ok && S.res.headers.get('content-type').startsWith('image/jpeg')", "msg": "download: a signed URL to the file, named <camera>_<day>_<time>.jpg", "show": "JSON.stringify(S.got)" },
+        { "js": "S.btn('.act.delete').click(); S.ov = () => document.querySelector('.plooum-gallery-confirm'); await new Promise((r) => setTimeout(r, 400)); S.text = S.ov()?.textContent || ''; [...S.ov().querySelectorAll('button')][0].click(); await new Promise((r) => setTimeout(r, 300));" },
+        { "assert": "S.text.includes('Delete this photo (23:59:58)? It cannot be undone.') && !S.ov() && await S.has() && S.thumb()", "msg": "delete asks first; Cancel keeps the photo" },
+        { "js": "S.btn('.act.delete').click(); await new Promise((r) => setTimeout(r, 400)); S.ov().querySelector('button.delete').click(); await waitFor(() => !S.thumb(), 8000, 'photo deleted');" },
+        { "assert": "!(await S.has()) && !S.thumb() && S.btn('.notice')?.textContent.trim() === 'Photo deleted' && !S.btn('img.player[alt=\"23:59:58\"]')", "msg": "Delete removes the file and its thumbnail, says so, and shows another recording" },
+        { "js": "S.c.hass = { ...T.hass(), user: { ...T.hass().user, is_admin: false } }; await S.c.updateComplete;" },
+        { "assert": "S.btn('.act.download') && !S.btn('.act.delete')", "msg": "no delete button for a user who is not an administrator" }
+      ],
+      "finally": [
+        { "js": "if (S.saved) HTMLAnchorElement.prototype.click = S.saved; document.querySelector('.plooum-gallery-confirm')?.remove(); if (S.c) S.c.hass = T.hass(); if (S.id && await S.has().catch(() => false)) await T.hass().callWS({ type: 'media_source/local_source/remove', media_content_id: S.id });" }
+      ]
     }
   ]
 }

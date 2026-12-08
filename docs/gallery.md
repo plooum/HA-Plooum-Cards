@@ -87,6 +87,11 @@ To show only one camera, point `media_source` at its `videos` or `photos` folder
 4. A 24 h timeline with a mark every 6 h, one segment per clip (at least 4 px wide so that it stays clickable) and one dot per photo; one lane per camera for Plooum CamRecorder. The selected recording is solid, the others dimmed. Hover for its time; click to show it.
 5. The thumbnails, most recent first, with the start time (`HH:MM`), and a camera icon on photos (a video icon on videos too when the day has both). Click to show it.
 
+Over the player, two buttons act on the shown recording:
+
+- **Download** (`mdi:download`) saves the file on your computer or phone, named `<camera>_<YYYY-MM-DD>_<HH-MM-SS>.<ext>` (without the camera for a plain folder).
+- **Delete** (`mdi:delete`) removes the file from Home Assistant's media folder, after a confirmation: it cannot be undone. Only administrators see it (Home Assistant only lets them delete media). The card then shows the recording just before it, or the most recent day that still has recordings.
+
 Thumbnails are made in your browser when they come near the screen (a small copy of each photo, one frame of each video, two at a time) and kept in memory. A video that cannot be played shows "This video can't be played", a photo that cannot be shown "This photo can't be shown".
 
 ## Language
@@ -105,6 +110,8 @@ The card and its editor speak French when your Home Assistant profile's language
 | `muted` | boolean | `true` | Mute the player |
 | `thumb_size` | number | `140` | Width of the thumbnails, in px |
 | `show_timeline` | boolean | `true` | Show the 24 h timeline |
+| `show_download` | boolean | `true` | Show the download button over the player |
+| `show_delete` | boolean | `true` | Show the delete button over the player (administrators only) |
 | `timeline_color` | string | `var(--accent-color)` | Color of the timeline segments, of the selected thumbnail and of the active filters |
 
 ## Example

@@ -74,7 +74,7 @@ En **3D**, le même plan devient une maquette de la maison et du jardin, avec un
 ![3D view preview](docs/previews/floorplan-3d.png)
 
 ### Ha Plooum Gallery Card
-Parcourt les vidéos et photos enregistrées par une caméra dans un dossier media : lecteur, frise de 24 h et vignettes, jour par jour. Sur un dossier [Plooum CamRecorder](https://github.com/plooum/HA-Plooum-CamRecorder), elle montre les photos et vidéos de toutes les caméras, regroupées par caméra.
+Parcourt les vidéos et photos enregistrées par une caméra dans un dossier media : lecteur, frise de 24 h et vignettes, jour par jour. Sur un dossier [Plooum CamRecorder](https://github.com/plooum/HA-Plooum-CamRecorder), elle montre les photos et vidéos de toutes les caméras, regroupées par caméra. Chaque enregistrement peut être téléchargé ou supprimé.
 
 ![Gallery preview](docs/previews/gallery.png)
 

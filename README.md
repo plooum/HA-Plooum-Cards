@@ -74,7 +74,7 @@ In **3D**, the same plan becomes a model of the house and garden, with an automa
 ![3D view preview](docs/previews/floorplan-3d.png)
 
 ### Ha Plooum Gallery Card
-Browse the videos and photos a camera recorded into a media folder: player, 24 h timeline and thumbnails, day by day. Pointed at a [Plooum CamRecorder](https://github.com/plooum/HA-Plooum-CamRecorder) folder, it shows the photos and videos of all your cameras, grouped by camera.
+Browse the videos and photos a camera recorded into a media folder: player, 24 h timeline and thumbnails, day by day. Pointed at a [Plooum CamRecorder](https://github.com/plooum/HA-Plooum-CamRecorder) folder, it shows the photos and videos of all your cameras, grouped by camera. Each recording can be downloaded or deleted.
 
 ![Gallery preview](docs/previews/gallery.png)
 
