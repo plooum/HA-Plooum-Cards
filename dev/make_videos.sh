@@ -75,3 +75,50 @@ epoch_clip() { # <days ago> <HH:MM:SS> <duration in s>
 epoch_clip 0 "08:15:00" 90
 epoch_clip 0 "14:30:00" 6
 epoch_clip 3 "22:50:00" 1200
+
+# Plooum CamRecorder layout in rec_cam_entree/camrecorder/ (media-source://media_source/rec_cam_entree/camrecorder):
+#   <camera>/photos/<YYYY-MM-DD>/<HH-MM-SS>.jpg and <camera>/videos/<YYYY-MM-DD>/<start epoch>-<end epoch>.mp4
+#   garden_camera: today photos 09:30:00 and 16:45:10, video 10:00:00 + 60 s; D-2 photo 08:00:00.
+#   porch_camera:  today videos 07:05:00 + 30 s and 19:20:00 + 45 s, photo 19:21:00.
+#   attic_camera (no camera entity: its folder name is shown): D-1 video 13:00:00 + 20 s.
+CROOT="$(dirname "$ROOT")/camrecorder"
+for d in "$CROOT"/*/*/????-??-??; do
+  [[ -d "$d" ]] || continue
+  [[ "$(basename "$d")" < "$OLDEST" ]] && rm -rf "$d"
+done
+
+draw() { # drawtext filter for a label, empty without fontconfig
+  local text="${1//:/\\:}" font=""
+  command -v fc-match >/dev/null && font="fontfile=$(fc-match -f '%{file}' sans):"
+  echo "drawtext=${font}text='${text}':x=(w-tw)/2:y=h-40:fontsize=24:fontcolor=white:box=1:boxcolor=black@0.6"
+}
+
+cr_photo() { # <camera> <days ago> <HH:MM:SS>
+  local dir="$CROOT/$1/photos/$(day "$2")" f
+  f="$dir/${3//:/-}.jpg"
+  mkdir -p "$dir"
+  [[ -s "$f" ]] && return 0
+  ffmpeg -loglevel error -y -f lavfi -i "smptebars=size=320x180" -frames:v 1 -vf "$(draw "$1 $3")" "$f" 2>/dev/null \
+  || ffmpeg -loglevel error -y -f lavfi -i "smptebars=size=320x180" -frames:v 1 "$f"
+}
+
+cr_video() { # <camera> <days ago> <HH:MM:SS> <duration in s>
+  local dir="$CROOT/$1/videos/$(day "$2")" s f
+  s="$(date -d "$(day "$2") $3" +%s)"
+  f="$dir/$s-$((s + $4)).mp4"
+  mkdir -p "$dir"
+  [[ -s "$f" ]] && return 0
+  ffmpeg -loglevel error -y -f lavfi -i "testsrc=size=320x180:rate=15:duration=5" -vf "$(draw "$1 $3")" \
+    -c:v libx264 -pix_fmt yuv420p -movflags +faststart "$f" 2>/dev/null \
+  || ffmpeg -loglevel error -y -f lavfi -i "testsrc=size=320x180:rate=15:duration=5" \
+    -c:v libx264 -pix_fmt yuv420p -movflags +faststart "$f"
+}
+
+cr_photo garden_camera 0 "09:30:00"
+cr_photo garden_camera 0 "16:45:10"
+cr_video garden_camera 0 "10:00:00" 60
+cr_photo garden_camera 2 "08:00:00"
+cr_video porch_camera 0 "07:05:00" 30
+cr_video porch_camera 0 "19:20:00" 45
+cr_photo porch_camera 0 "19:21:00"
+cr_video attic_camera 1 "13:00:00" 20

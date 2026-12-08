@@ -983,6 +983,10 @@ views:
       - type: custom:ha-plooum-gallery-card
         media_source: media-source://media_source/rec_cam_entree/epoch
         filename_format: "{start:X}-{end:X}"
+      # Plooum CamRecorder layout (<camera>/photos|videos/<day>/…), grouped by camera. Today: garden 2 photos +
+      # 1 video, porch 2 videos + 1 photo; D-1: attic (no camera entity) 1 video; D-2: garden 1 photo.
+      - type: custom:ha-plooum-gallery-card
+        media_source: media-source://media_source/rec_cam_entree/camrecorder
 
   # Climate band: 7 rooms (one line on a wide screen, 4 + 3 centered when narrow). Outside (83 %), Terrarium (72 %) and
   # Bedroom (64 %) are above the 60 % threshold: their humidity pulses in red. A tap on a room opens its
