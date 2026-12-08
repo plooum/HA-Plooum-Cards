@@ -4,7 +4,7 @@
     {
       "name": "today: 3 thumbnails newest first, 3 timeline segments, player has a src",
       "steps": [
-        { "js": "S.cards = await T.card.rendered('ha-plooum-gallery-card', 3); S.root = () => S.cards[0].shadowRoot; S.times = () => deep(S.root(), '.thumb .time').map((e) => e.textContent.trim()).join();" },
+        { "js": "S.cards = await T.card.rendered('ha-plooum-gallery-card', 4); S.root = () => S.cards.find((c) => c.config.media_source.endsWith('/videos') && !c.config.filename_format).shadowRoot; S.times = () => deep(S.root(), '.thumb .time').map((e) => e.textContent.trim()).join();" },
         { "js": "await waitFor(() => deep(S.root(), '.thumb').length === 3 && deep(S.root(), 'video').length === 1, 10000, 'today loaded');" },
         { "assert": "S.times() === '18:40,12:05,07:20'", "msg": "thumbnails newest first", "show": "S.times()" },
         { "assert": "deep(S.root(), '.seg').length === 3", "msg": "3 timeline segments" },
@@ -18,11 +18,11 @@
     {
       "name": "previous day skips the empty folder; Today comes back",
       "steps": [
-        { "js": "S.cards = await T.card.rendered('ha-plooum-gallery-card', 3); S.root = () => S.cards[0].shadowRoot; S.btn = (c) => deep(S.root(), c)[0]; S.times = () => deep(S.root(), '.thumb .time').map((e) => e.textContent.trim()).join(); await waitFor(() => deep(S.root(), '.thumb').length === 3 && !S.btn('.prev').disabled, 10000, 'ready');" },
+        { "js": "S.cards = await T.card.rendered('ha-plooum-gallery-card', 4); S.root = () => S.cards.find((c) => c.config.media_source.endsWith('/videos') && !c.config.filename_format).shadowRoot; S.btn = (c) => deep(S.root(), c)[0]; S.times = () => deep(S.root(), '.thumb .time').map((e) => e.textContent.trim()).join(); await waitFor(() => deep(S.root(), '.thumb').length === 3 && !S.btn('.prev').disabled, 10000, 'ready');" },
         { "assert": "S.btn('.next').disabled === true", "msg": "next is disabled on the most recent day" },
         { "js": "S.btn('.prev').click(); await waitFor(() => S.times() === '21:15,09:00', 8000, 'day -2');" },
         { "assert": "deep(S.root(), '.thumb').length === 2", "msg": "D-2 shows 2 thumbnails (notes.txt ignored)", "show": "S.times()" },
-        { "assert": "S.cards[0]._days[S.cards[0]._dayIdx].date === (() => { const d = new Date(); d.setDate(d.getDate() - 2); return d.toLocaleDateString('en-CA'); })()", "msg": "the displayed day is D-2, D-1 skipped" },
+        { "assert": "S.root().host._days[S.root().host._dayIdx].date === (() => { const d = new Date(); d.setDate(d.getDate() - 2); return d.toLocaleDateString('en-CA'); })()", "msg": "the displayed day is D-2, D-1 skipped" },
         { "js": "await waitFor(() => !S.btn('.prev').disabled, 8000, 'prev enabled'); S.btn('.prev').click(); await waitFor(() => S.times() === '03:10', 8000, 'day -5');" },
         { "js": "await waitFor(() => S.btn('.prev').disabled, 8000, 'prev disabled');" },
         { "assert": "S.btn('.prev').disabled === true && S.btn('.next').disabled === false", "msg": "previous is disabled on the oldest day" },
@@ -33,7 +33,7 @@
     {
       "name": "clicking a thumbnail or a timeline segment selects the clip",
       "steps": [
-        { "js": "S.cards = await T.card.rendered('ha-plooum-gallery-card', 3); S.root = () => S.cards[0].shadowRoot; S.src = () => deep(S.root(), 'video')[0]?.getAttribute('src'); await waitFor(() => deep(S.root(), '.thumb').length === 3 && S.src(), 10000, 'ready'); S.src0 = S.src();" },
+        { "js": "S.cards = await T.card.rendered('ha-plooum-gallery-card', 4); S.root = () => S.cards.find((c) => c.config.media_source.endsWith('/videos') && !c.config.filename_format).shadowRoot; S.src = () => deep(S.root(), 'video')[0]?.getAttribute('src'); await waitFor(() => deep(S.root(), '.thumb').length === 3 && S.src(), 10000, 'ready'); S.src0 = S.src();" },
         { "js": "deep(S.root(), '.thumb')[2].click(); await waitFor(() => deep(S.root(), '.thumb')[2].classList.contains('sel') && S.src() && S.src() !== S.src0, 8000, 'third thumbnail selected');" },
         { "assert": "deep(S.root(), '.thumb.sel .time')[0].textContent.trim() === '07:20' && deep(S.root(), '.seg.sel').length === 1", "msg": "07:20 selected in the grid and the timeline" },
         { "js": "S.src1 = S.src(); deep(S.root(), '.seg').find((e) => e.getAttribute('title').startsWith('12:05:10')).click(); await waitFor(() => deep(S.root(), '.thumb.sel .time')[0]?.textContent.trim() === '12:05' && S.src() && S.src() !== S.src1, 8000, 'segment click');" },
@@ -43,7 +43,7 @@
     {
       "name": "thumbnails are extracted as JPEG data URLs",
       "steps": [
-        { "js": "S.cards = await T.card.rendered('ha-plooum-gallery-card', 3); S.root = () => S.cards[0].shadowRoot;" },
+        { "js": "S.cards = await T.card.rendered('ha-plooum-gallery-card', 4); S.root = () => S.cards.find((c) => c.config.media_source.endsWith('/videos') && !c.config.filename_format).shadowRoot;" },
         { "js": "await waitFor(() => deep(S.root(), '.thumb').some((e) => (e.getAttribute('style') || '').includes('data:image/jpeg')), 10000, 'a thumbnail image');" },
         { "assert": "deep(S.root(), '.thumb').some((e) => (e.getAttribute('style') || '').includes('data:image/jpeg'))", "msg": "at least one thumbnail has an extracted image" }
       ]
@@ -51,7 +51,7 @@
     {
       "name": "epoch-named flat files: today 2 clips newest first, D-3 has 22:50, previous then disabled",
       "steps": [
-        { "js": "S.cards = await T.card.rendered('ha-plooum-gallery-card', 3); S.root = () => S.cards[1].shadowRoot; S.btn = (c) => deep(S.root(), c)[0]; S.times = () => deep(S.root(), '.thumb .time').map((e) => e.textContent.trim()).join(); await waitFor(() => S.times() === '14:30,08:15' && !S.btn('.prev').disabled, 10000, 'epoch today loaded');" },
+        { "js": "S.cards = await T.card.rendered('ha-plooum-gallery-card', 4); S.root = () => S.cards.find((c) => c.config.media_source.endsWith('/epoch') && !c.config.filename_format).shadowRoot; S.btn = (c) => deep(S.root(), c)[0]; S.times = () => deep(S.root(), '.thumb .time').map((e) => e.textContent.trim()).join(); await waitFor(() => S.times() === '14:30,08:15' && !S.btn('.prev').disabled, 10000, 'epoch today loaded');" },
         { "assert": "S.times() === '14:30,08:15'", "msg": "thumbnails newest first", "show": "S.times()" },
         { "assert": "deep(S.root(), '.seg').length === 2", "msg": "2 timeline segments" },
         { "assert": "S.btn('.next').disabled === true", "msg": "next is disabled on the most recent day" },
@@ -77,8 +77,55 @@
     {
       "name": "explicit filename_format {start:X}-{end:X}: 2 thumbnails today",
       "steps": [
-        { "js": "S.cards = await T.card.rendered('ha-plooum-gallery-card', 3); S.root = () => S.cards[2].shadowRoot; S.times = () => deep(S.root(), '.thumb .time').map((e) => e.textContent.trim()).join(); await waitFor(() => S.times() === '14:30,08:15', 10000, 'explicit format loaded');" },
+        { "js": "S.cards = await T.card.rendered('ha-plooum-gallery-card', 4); S.root = () => S.cards.find((c) => c.config.media_source.endsWith('/epoch') && !!c.config.filename_format).shadowRoot; S.times = () => deep(S.root(), '.thumb .time').map((e) => e.textContent.trim()).join(); await waitFor(() => S.times() === '14:30,08:15', 10000, 'explicit format loaded');" },
         { "assert": "S.times() === '14:30,08:15'", "msg": "2 thumbnails today", "show": "S.times()" }
+      ]
+    },
+    {
+      "name": "CamRecorder folder: today grouped by camera, photos and videos",
+      "path": "/plooum-test/gallery",
+      "steps": [
+        { "js": "S.cards = await T.card.rendered('ha-plooum-gallery-card', 4); S.c = S.cards.find((c) => c.config.media_source.endsWith('/camrecorder')); S.root = () => S.c.shadowRoot; S.btn = (sel) => deep(S.root(), sel)[0]; S.groups = () => deep(S.root(), '.group').map((g) => g.dataset.cam + ':' + [...g.querySelectorAll('.thumb')].map((t) => (t.classList.contains('photo') ? 'p' : 'v') + t.textContent.trim()).join(' ')).join(' | '); S.today = 'garden_camera:p16:45 v10:00 p09:30 | porch_camera:p19:21 v19:20 v07:05'; await waitFor(() => S.groups() === S.today, 10000, 'CamRecorder today loaded');" },
+        { "assert": "S.groups() === S.today", "msg": "one group per camera, named after its camera entity, newest first, photos and videos together", "show": "S.groups()" },
+        { "assert": "deep(S.root(), '.group-name').map((e) => e.textContent.trim().replace(/\\s+/g, ' ')).join() === 'Garden Camera 3,Porch Camera 3'", "msg": "group titles: camera name and count" },
+        { "assert": "deep(S.root(), '.track').map((t) => t.dataset.cam + ':' + t.querySelectorAll('.seg').length + '/' + t.querySelectorAll('.seg.photo').length).join() === 'garden_camera:3/2,porch_camera:3/1'", "msg": "one timeline lane per camera, photos as dots" },
+        { "assert": "await waitFor(() => S.btn('img.player')?.getAttribute('src'), 8000, 'photo shown') && S.btn('.caption').textContent.trim() === 'Porch Camera · 19:21:00'", "msg": "the newest item (a photo) is shown in the player, with its camera" },
+        { "js": "S.c.scrollIntoView({ block: 'start' }); await new Promise((r) => setTimeout(r, 300)); for (const t of deep(S.root(), '.thumb')) { t.scrollIntoView({ block: 'center' }); await new Promise((r) => setTimeout(r, 150)); }" },
+        { "assert": "await waitFor(() => deep(S.root(), '.thumb').every((t) => t.style.backgroundImage.startsWith('url(\"data:image/jpeg')), 15000, 'thumbnails')", "msg": "photo and video thumbnails are JPEG data URLs" },
+        { "js": "deep(S.root(), '.group[data-cam=porch_camera] .thumb.video')[0].click(); await waitFor(() => deep(S.root(), 'video.player')[0]?.getAttribute('src'), 8000, 'video src');" },
+        { "assert": "S.btn('.caption').textContent.trim() === 'Porch Camera · 19:20:00 – 19:20:45' && !S.btn('img.player')", "msg": "a video thumbnail plays in the video player" }
+      ]
+    },
+    {
+      "name": "CamRecorder filters: a camera, the photos",
+      "path": "/plooum-test/gallery",
+      "steps": [
+        { "js": "S.cards = await T.card.rendered('ha-plooum-gallery-card', 4); S.c = S.cards.find((c) => c.config.media_source.endsWith('/camrecorder')); S.root = () => S.c.shadowRoot; S.btn = (sel) => deep(S.root(), sel)[0]; S.groups = () => deep(S.root(), '.group').map((g) => g.dataset.cam + ':' + [...g.querySelectorAll('.thumb')].map((t) => (t.classList.contains('photo') ? 'p' : 'v') + t.textContent.trim()).join(' ')).join(' | '); S.today = 'garden_camera:p16:45 v10:00 p09:30 | porch_camera:p19:21 v19:20 v07:05'; await waitFor(() => S.groups() === S.today, 10000, 'CamRecorder today loaded');" },
+        { "assert": "deep(S.root(), '.chip').map((c) => c.dataset.filter).join() === 'cam:garden_camera,cam:porch_camera,kind:photo,kind:video'", "msg": "a chip per camera of the day, photos and videos" },
+        { "js": "S.btn('.chip[data-filter=\"cam:garden_camera\"]').click(); await S.c.updateComplete;" },
+        { "assert": "S.groups() === 'porch_camera:p19:21 v19:20 v07:05' && deep(S.root(), '.track').length === 1 && S.btn('.chip[data-filter=\"cam:garden_camera\"]').getAttribute('aria-pressed') === 'false'", "msg": "hiding a camera hides its group and its lane" },
+        { "js": "S.btn('.chip[data-filter=\"kind:photo\"]').click(); await S.c.updateComplete;" },
+        { "assert": "S.groups() === 'porch_camera:v19:20 v07:05' && !deep(S.root(), '.seg.photo').length", "msg": "hiding photos leaves the videos" },
+        { "js": "S.btn('.chip[data-filter=\"cam:garden_camera\"]').click(); S.btn('.chip[data-filter=\"kind:photo\"]').click(); await S.c.updateComplete;" },
+        { "assert": "S.groups() === S.today", "msg": "both back" }
+      ]
+    },
+    {
+      "name": "CamRecorder previous days: a camera alone, by its folder name",
+      "path": "/plooum-test/gallery",
+      "steps": [
+        { "js": "S.cards = await T.card.rendered('ha-plooum-gallery-card', 4); S.c = S.cards.find((c) => c.config.media_source.endsWith('/camrecorder')); S.root = () => S.c.shadowRoot; S.btn = (sel) => deep(S.root(), sel)[0]; S.groups = () => deep(S.root(), '.group').map((g) => g.dataset.cam + ':' + [...g.querySelectorAll('.thumb')].map((t) => (t.classList.contains('photo') ? 'p' : 'v') + t.textContent.trim()).join(' ')).join(' | '); S.today = 'garden_camera:p16:45 v10:00 p09:30 | porch_camera:p19:21 v19:20 v07:05'; await waitFor(() => S.groups() === S.today, 10000, 'CamRecorder today loaded'); S.btn('.prev').click(); await waitFor(() => S.groups() === 'attic_camera:v13:00', 8000, 'D-1');" },
+        { "assert": "S.btn('.group-name').textContent.trim().replace(/\\s+/g, ' ') === 'attic camera 1' && !deep(S.root(), '.chip').length", "msg": "D-1: the camera without an entity is named after its folder; no chips for a single camera and kind" },
+        { "js": "S.btn('.prev').click(); await waitFor(() => S.groups() === 'garden_camera:p08:00', 8000, 'D-2');" },
+        { "assert": "await waitFor(() => S.btn('.prev').disabled, 8000, 'prev disabled') && S.btn('.next').disabled === false", "msg": "D-2 is the oldest day" }
+      ]
+    },
+    {
+      "name": "parseClip: a CamRecorder photo name (HH-MM-SS)",
+      "path": "/plooum-test/gallery",
+      "steps": [
+        { "js": "S.P = customElements.get('ha-plooum-gallery-card'); S.p = S.P.parseClip('09-30-05.jpg', 'Europe/Paris', 'auto');" },
+        { "assert": "S.p && S.p.start === 34205 && S.p.end === 34205 && S.p.date === null && S.p.label === '09:30:05' && S.p.time === '09:30'", "msg": "start = end, date from the folder, label = the time", "show": "JSON.stringify(S.p)" }
       ]
     }
   ]

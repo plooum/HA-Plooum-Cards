@@ -1,4 +1,5 @@
 import { LitElement, html, css, nothing } from "lit";
+import { repeat } from "lit/directives/repeat.js";
 
 const CARD_VERSION = '1.2.0';
 
@@ -11,7 +12,16 @@ const FMT_DIGITS = { X: '\\d{9,11}', x: '\\d{12,14}', YYYY: '\\d{4}', MM: '\\d{2
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const DEFAULT_FILE_FORMAT = 'auto';
 const DEFAULT_FOLDER_FORMAT = 'YYYY-MM-DD';
-const AUTO_FORMATS = ['{start:HH:mm:ss}-{end:HH:mm:ss}', '{start:X}-{end:X}'];
+// The last one is a Plooum CamRecorder photo (<HH-MM-SS>.jpg in a day folder).
+const AUTO_FORMATS = ['{start:HH:mm:ss}-{end:HH:mm:ss}', '{start:X}-{end:X}', '{start:HH-mm-ss}'];
+
+// Plooum CamRecorder layout: <root>/<camera>/photos|videos/<day folder>/<file>.
+const CAMRECORDER_KINDS = { photos: 'photo', videos: 'video' };
+const IMAGE_EXT_RE = /\.(jpe?g|png|webp|gif|bmp)$/i;
+
+// 'photo' for a still image, 'video' otherwise (a media browser item).
+const kindOf = (item) => (item.media_class === 'image' || String(item.media_content_type || '').startsWith('image/')
+  || IMAGE_EXT_RE.test(String(item.title || '')) ? 'photo' : 'video');
 
 // Pattern -> { re, groups: [{ role: 'start' | 'end', tok }] } (throws on an invalid pattern).
 function compileFormat(pattern) {
@@ -107,6 +117,11 @@ function localClock(t, timeZone) {
 // English text -> French. A missing key shows the English text.
 const FR = {
   "This video can't be played": 'Cette vidéo ne peut pas être lue',
+  "This photo can't be shown": 'Cette photo ne peut pas être affichée',
+  'Photos': 'Photos',
+  'Videos': 'Vidéos',
+  'Photo': 'Photo',
+  'Video': 'Vidéo',
   'Loading…': 'Chargement…',
   'Could not browse the recordings: {error}': 'Impossible de parcourir les enregistrements : {error}',
   'No recordings': 'Aucun enregistrement',
@@ -159,6 +174,8 @@ class HaPlooumGalleryCard extends LitElement {
       _loading: { state: true },
       _error: { state: true },
       _thumbs: { state: true },     // media_content_id -> data URL
+      _cams: { state: true },       // CamRecorder cameras [{ key, name }] by name, null for a plain folder
+      _hidden: { state: true },     // filters turned off: 'cam:<key>', 'kind:photo', 'kind:video'
     };
   }
 
@@ -231,6 +248,8 @@ class HaPlooumGalleryCard extends LitElement {
     this._loading = true;
     this._error = null;
     this._thumbs = {};
+    this._cams = null;
+    this._hidden = new Set();
     this._dayCache = new Map();   // date -> clips
     this._thumbCache = new Map(); // media_content_id -> data URL | false (failed)
     this._thumbQueue = [];
@@ -252,6 +271,7 @@ class HaPlooumGalleryCard extends LitElement {
     this._folderFormat = folderFormat;
     this.config = { autoplay: false, muted: true, thumb_size: 140, show_timeline: true, ...config };
     if (changed) {
+      this._hidden = new Set();
       this._dayCache.clear();
       this._started = false;
       this._firstOpen = true;
@@ -272,8 +292,15 @@ class HaPlooumGalleryCard extends LitElement {
     );
   }
 
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this._io?.disconnect();
+    this._io = null;
+  }
+
   updated(changed) {
     if (changed.has('hass') && this.hass && !this._started && this.config) this._start();
+    this._observeThumbs();
   }
 
   /* ---------- media browsing ---------- */
@@ -282,7 +309,43 @@ class HaPlooumGalleryCard extends LitElement {
     return this.hass.callWS({ type: 'media_source/browse_media', media_content_id: id });
   }
 
-  // Loads the day list, then opens the most recent day that has videos.
+  // Display name of a CamRecorder camera folder: its camera entity's name, else the folder name.
+  _camName(key) {
+    const st = this.hass?.states?.[`camera.${key}`];
+    return st?.attributes?.friendly_name || key.replace(/_/g, ' ');
+  }
+
+  // Sorts the children of a folder that holds day folders (and flat files) into `entry(date)`.
+  // `cam` / `kind` tag what comes from a CamRecorder camera folder (null for a plain folder).
+  _collect(children, entry, cam, kind) {
+    const tz = this._timeZone();
+    for (const c of children || []) {
+      const title = String(c.title || '').trim();
+      const folderDate = c.can_play ? null : HaPlooumGalleryCard.parseFolder(title, this._folderFormat);
+      if (folderDate) {
+        entry(folderDate).sources.push({ id: c.media_content_id, cam, kind });
+      } else if (c.can_play) {
+        const p = HaPlooumGalleryCard.parseClip(title, tz, this._fileFormats);
+        if (p?.date) entry(p.date).flat.push({ id: c.media_content_id, ...p, cam, kind: kind || kindOf(c) });
+      }
+    }
+  }
+
+  // The cameras of a Plooum CamRecorder folder: [{ key, folders: [{ id, kind }] }], empty when the
+  // folder is not laid out that way.
+  async _camRecorderCams(root) {
+    const dirs = (root.children || []).filter((c) => c.can_expand && !c.can_play);
+    const cams = await Promise.all(dirs.map(async (d) => {
+      const res = await this._browse(d.media_content_id).catch(() => ({ children: [] }));
+      const folders = (res.children || [])
+        .filter((c) => c.can_expand && CAMRECORDER_KINDS[String(c.title || '').trim().toLowerCase()])
+        .map((c) => ({ id: c.media_content_id, kind: CAMRECORDER_KINDS[String(c.title).trim().toLowerCase()] }));
+      return { key: String(d.title || '').trim(), folders };
+    }));
+    return cams.filter((c) => c.folders.length);
+  }
+
+  // Loads the day list, then opens the most recent day that has recordings.
   async _start() {
     this._started = true;
     const nav = ++this._nav;
@@ -291,22 +354,28 @@ class HaPlooumGalleryCard extends LitElement {
     try {
       const root = await this._browse(this.config.media_source);
       if (nav !== this._nav) return;
-      const tz = this._timeZone();
       const byDate = new Map();
       const entry = (date) => {
-        if (!byDate.has(date)) byDate.set(date, { date, id: null, flat: [] });
+        if (!byDate.has(date)) byDate.set(date, { date, sources: [], flat: [] });
         return byDate.get(date);
       };
-      for (const c of root.children || []) {
-        const title = String(c.title || '').trim();
-        const folderDate = c.can_play ? null : HaPlooumGalleryCard.parseFolder(title, this._folderFormat);
-        if (folderDate) {
-          entry(folderDate).id = c.media_content_id;
-        } else if (c.can_play) {
-          const p = HaPlooumGalleryCard.parseClip(title, tz, this._fileFormats);
-          if (p?.date) entry(p.date).flat.push({ id: c.media_content_id, ...p });
+      this._collect(root.children, entry, null, null);
+      // Nothing dated at the top: maybe a Plooum CamRecorder folder (one folder per camera).
+      let cams = null;
+      if (!byDate.size) {
+        const found = await this._camRecorderCams(root);
+        if (nav !== this._nav) return;
+        if (found.length) {
+          const lists = await Promise.all(found.flatMap((cam) => cam.folders.map(async (f) => ({
+            cam: cam.key, kind: f.kind, res: await this._browse(f.id).catch(() => ({ children: [] })),
+          }))));
+          if (nav !== this._nav) return;
+          for (const { cam, kind, res } of lists) this._collect(res.children, entry, cam, kind);
+          cams = found.map((c) => ({ key: c.key, name: this._camName(c.key) }))
+            .sort((a, b) => a.name.localeCompare(b.name));
         }
       }
+      this._cams = cams;
       this._days = [...byDate.values()].sort((a, b) => (a.date < b.date ? -1 : 1));
       const idx = await this._scan(this._days.length, -1);
       if (nav !== this._nav) return;
@@ -330,12 +399,13 @@ class HaPlooumGalleryCard extends LitElement {
     const day = this._days[idx];
     if (this._dayCache.has(day.date)) return this._dayCache.get(day.date);
     const tz = this._timeZone();
-    const res = day.id ? await this._browse(day.id) : { children: [] };
-    const clips = (res.children || [])
-      .filter((c) => c.can_play)
-      .map((c) => ({ c, p: HaPlooumGalleryCard.parseClip(c.title, tz, this._fileFormats) }))
-      .filter((x) => x.p)
-      .map((x) => ({ id: x.c.media_content_id, ...x.p }))
+    const lists = await Promise.all(day.sources.map(async (s) => ({ s, res: await this._browse(s.id) })));
+    const clips = lists
+      .flatMap(({ s, res }) => (res.children || [])
+        .filter((c) => c.can_play)
+        .map((c) => ({ c, p: HaPlooumGalleryCard.parseClip(c.title, tz, this._fileFormats) }))
+        .filter((x) => x.p)
+        .map((x) => ({ id: x.c.media_content_id, ...x.p, cam: s.cam, kind: s.kind || kindOf(x.c) })))
       .concat(day.flat)
       .sort((a, b) => a.start - b.start || a.end - b.end);
     this._dayCache.set(day.date, clips);
@@ -356,7 +426,7 @@ class HaPlooumGalleryCard extends LitElement {
     this._dayIdx = idx;
     this._clips = clips;
     this._thumbQueue = [];
-    this._queueThumbs();
+    if (typeof IntersectionObserver === 'undefined') this._queueThumbs();
     const play = this._firstOpen ? this.config.autoplay : false;
     this._firstOpen = false;
     this._select(clips[clips.length - 1], play);
@@ -407,6 +477,28 @@ class HaPlooumGalleryCard extends LitElement {
 
   /* ---------- thumbnails ---------- */
 
+  // Thumbnails are made when they come near the screen (all at once without IntersectionObserver).
+  _observeThumbs() {
+    if (typeof IntersectionObserver === 'undefined') return;
+    if (!this._io) {
+      this._observed = new WeakSet();
+      this._io = new IntersectionObserver((entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          this._io.unobserve(e.target);
+          const clip = this._clips.find((c) => c.id === e.target.dataset.id);
+          if (clip && !this._thumbCache.has(clip.id) && !this._thumbQueue.includes(clip)) this._thumbQueue.push(clip);
+        }
+        this._pumpThumbs();
+      }, { rootMargin: '200px' });
+    }
+    for (const el of this.renderRoot.querySelectorAll('.thumb[data-id]')) {
+      if (this._observed.has(el) || this._thumbCache.has(el.dataset.id)) continue;
+      this._observed.add(el);
+      this._io.observe(el);
+    }
+  }
+
   _queueThumbs() {
     for (const clip of [...this._clips].reverse()) {
       if (!this._thumbCache.has(clip.id) && !this._thumbQueue.includes(clip)) this._thumbQueue.push(clip);
@@ -430,10 +522,29 @@ class HaPlooumGalleryCard extends LitElement {
     }
   }
 
-  // A frame of the clip drawn in a canvas, off screen.
+  // A small copy of the photo, or a frame of the clip, drawn in a canvas off screen.
   async _extract(clip) {
     const res = await this.hass.callWS({ type: 'media_source/resolve_media', media_content_id: clip.id });
     const url = this.hass.hassUrl ? this.hass.hassUrl(res.url) : res.url;
+    const draw = (src, w, h) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 320;
+      canvas.height = Math.round(320 * ((h || 9) / (w || 16)));
+      canvas.getContext('2d').drawImage(src, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL('image/jpeg', 0.7);
+    };
+    if (clip.kind === 'photo') {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        const timer = setTimeout(() => { img.src = ''; reject(new Error('timeout')); }, THUMB_TIMEOUT_MS);
+        img.onload = () => {
+          clearTimeout(timer);
+          try { resolve(draw(img, img.naturalWidth, img.naturalHeight)); } catch (e) { reject(e); }
+        };
+        img.onerror = () => { clearTimeout(timer); reject(new Error('image error')); };
+        img.src = url;
+      });
+    }
     return new Promise((resolve, reject) => {
       const v = document.createElement('video');
       let done = false;
@@ -455,11 +566,7 @@ class HaPlooumGalleryCard extends LitElement {
       });
       v.addEventListener('seeked', () => {
         try {
-          const canvas = document.createElement('canvas');
-          canvas.width = 320;
-          canvas.height = Math.round(320 * ((v.videoHeight || 9) / (v.videoWidth || 16)));
-          canvas.getContext('2d').drawImage(v, 0, 0, canvas.width, canvas.height);
-          finish(resolve, canvas.toDataURL('image/jpeg', 0.7));
+          finish(resolve, draw(v, v.videoWidth, v.videoHeight));
         } catch (e) {
           finish(reject, e);
         }
@@ -481,18 +588,62 @@ class HaPlooumGalleryCard extends LitElement {
     }
   }
 
-  _renderTimeline() {
-    if (!this.config.show_timeline || !this._clips.length) return nothing;
+  // Clips the filters let through.
+  _visible() {
+    return this._clips.filter((c) => !this._hidden.has(`kind:${c.kind}`) && !(c.cam && this._hidden.has(`cam:${c.cam}`)));
+  }
+
+  // One group per camera that has recordings this day (a single unnamed group for a plain folder).
+  _groups(clips) {
+    if (!this._cams) return [{ key: null, name: null, clips }];
+    return this._cams
+      .map((cam) => ({ ...cam, clips: clips.filter((c) => c.cam === cam.key) }))
+      .filter((g) => g.clips.length);
+  }
+
+  _toggle(filter) {
+    const hidden = new Set(this._hidden);
+    if (hidden.has(filter)) hidden.delete(filter);
+    else hidden.add(filter);
+    this._hidden = hidden;
+  }
+
+  // Filter chips: the cameras (when several have recordings this day), photos / videos (when both).
+  _renderFilters() {
+    const kinds = new Set(this._clips.map((c) => c.kind));
+    const cams = this._cams ? this._cams.filter((cam) => this._clips.some((c) => c.cam === cam.key)) : [];
+    if (cams.length < 2 && kinds.size < 2) return nothing;
+    const chip = (filter, label, icon) => {
+      const on = !this._hidden.has(filter);
+      return html`<button class="chip ${on ? 'on' : ''}" data-filter=${filter} aria-pressed=${on ? 'true' : 'false'}
+          @click=${() => this._toggle(filter)}>${icon ? html`<ha-icon icon=${icon}></ha-icon>` : nothing}${label}</button>`;
+    };
+    return html`
+      <div class="filters">
+        ${cams.length > 1 ? cams.map((cam) => chip(`cam:${cam.key}`, cam.name)) : nothing}
+        ${kinds.size > 1 ? html`
+          ${chip('kind:photo', t('Photos'), 'mdi:camera')}
+          ${chip('kind:video', t('Videos'), 'mdi:video')}
+        ` : nothing}
+      </div>
+    `;
+  }
+
+  _renderTimeline(groups) {
+    if (!this.config.show_timeline || !groups.length) return nothing;
     return html`
       <div class="timeline">
-        <div class="track">
-          ${this._clips.map((c) => html`
-            <div class="seg ${this._sel === c ? 'sel' : ''}"
-                 style="left: ${(c.start / DAY_SECONDS) * 100}%; width: ${((Math.min(c.end, DAY_SECONDS) - c.start) / DAY_SECONDS) * 100}%"
-                 title=${c.label}
-                 @click=${() => this._select(c)}></div>
-          `)}
-        </div>
+        ${groups.map((g) => html`
+          ${g.name ? html`<div class="lane-name">${g.name}</div>` : nothing}
+          <div class="track" data-cam=${g.key || ''}>
+            ${g.clips.map((c) => html`
+              <div class="seg ${c.kind === 'photo' ? 'photo' : ''} ${this._sel === c ? 'sel' : ''}"
+                   style="left: ${(c.start / DAY_SECONDS) * 100}%; width: ${((Math.min(c.end, DAY_SECONDS) - c.start) / DAY_SECONDS) * 100}%"
+                   title=${c.label}
+                   @click=${() => this._select(c)}></div>
+            `)}
+          </div>
+        `)}
         <div class="ticks">
           ${[0, 6, 12, 18, 24].map((h) => html`<span style="left: ${(h / 24) * 100}%">${String(h).padStart(2, '0')}h</span>`)}
         </div>
@@ -501,18 +652,47 @@ class HaPlooumGalleryCard extends LitElement {
   }
 
   _renderPlayer() {
-    if (this._playError) return html`<div class="player msg">${t("This video can't be played")}</div>`;
-    if (!this._src) return html`<div class="player msg">${this._sel ? t('Loading…') : ''}</div>`;
-    return html`<video class="player" controls playsinline
+    const photo = this._sel?.kind === 'photo';
+    let player;
+    if (this._playError) player = html`<div class="player msg">${t(photo ? "This photo can't be shown" : "This video can't be played")}</div>`;
+    else if (!this._src) player = html`<div class="player msg">${this._sel ? t('Loading…') : ''}</div>`;
+    else if (photo) player = html`<img class="player photo" src=${this._src} alt=${this._sel.label} @error=${() => { this._playError = true; }} />`;
+    else {
+      player = html`<video class="player" controls playsinline
         .muted=${this.config.muted}
         src=${this._src}
         @error=${() => { this._playError = true; }}></video>`;
+    }
+    const cam = this._sel?.cam && this._cams?.find((c) => c.key === this._sel.cam);
+    return html`
+      <div class="stage">
+        ${player}
+        ${cam ? html`<div class="caption">${cam.name} · ${this._sel.label}</div>` : nothing}
+      </div>
+    `;
+  }
+
+  _renderThumbs(clips, mixed) {
+    return html`
+      <div class="grid" style="--thumb: ${Number(this.config.thumb_size) || 140}px">
+        ${repeat([...clips].reverse(), (c) => c.id, (c) => html`
+          <button class="thumb ${this._sel === c ? 'sel' : ''} ${c.kind}" data-id=${c.id} title=${c.label}
+                  aria-label=${`${t(c.kind === 'photo' ? 'Photo' : 'Video')} ${c.label}`}
+                  @click=${() => this._select(c)}
+                  style=${this._thumbs[c.id] ? `background-image: url(${this._thumbs[c.id]})` : ''}>
+            <span class="time">${mixed || c.kind === 'photo' ? html`<ha-icon icon=${c.kind === 'photo' ? 'mdi:camera' : 'mdi:video'}></ha-icon>` : nothing}${c.time}</span>
+          </button>
+        `)}
+      </div>
+    `;
   }
 
   render() {
     if (!this.config) return nothing;
     setLanguage(this.hass);
     const empty = this._days && this._dayIdx < 0 && !this._loading && !this._error;
+    const groups = this._dayIdx >= 0 ? this._groups(this._visible()) : [];
+    const mixed = new Set(this._clips.map((c) => c.kind)).size > 1;
     return html`
       <ha-card style="--tl-color: ${this.config.timeline_color || 'var(--accent-color)'}">
         ${this._error ? html`<div class="msg err">${t('Could not browse the recordings: {error}', { error: this._error })}</div>` : nothing}
@@ -527,15 +707,14 @@ class HaPlooumGalleryCard extends LitElement {
             <span class="date">${this._dayLabel()}</span>
             <button class="next" ?disabled=${this._nextIdx < 0} @click=${() => this._go(this._nextIdx)} aria-label=${t('Next day')}>›</button>
           </div>
-          ${this._renderTimeline()}
-          <div class="grid" style="--thumb: ${Number(this.config.thumb_size) || 140}px">
-            ${[...this._clips].reverse().map((c) => html`
-              <button class="thumb ${this._sel === c ? 'sel' : ''}" title=${c.label} @click=${() => this._select(c)}
-                      style=${this._thumbs[c.id] ? `background-image: url(${this._thumbs[c.id]})` : ''}>
-                <span class="time">${c.time}</span>
-              </button>
-            `)}
-          </div>
+          ${this._renderFilters()}
+          ${this._renderTimeline(groups)}
+          ${groups.map((g) => html`
+            <div class="group" data-cam=${g.key || ''}>
+              ${g.name ? html`<div class="group-name">${g.name} <span class="count">${g.clips.length}</span></div>` : nothing}
+              ${this._renderThumbs(g.clips, mixed)}
+            </div>
+          `)}
         ` : nothing}
       </ha-card>
     `;
@@ -548,6 +727,23 @@ class HaPlooumGalleryCard extends LitElement {
       .msg.err { color: var(--error-color); }
       .player { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 8px; }
       .player.msg { display: flex; align-items: center; justify-content: center; color: #ccc; }
+      .player.photo { object-fit: contain; }
+      .stage { position: relative; }
+      .caption {
+        position: absolute; top: 8px; left: 8px; max-width: calc(100% - 16px); padding: 2px 8px;
+        border-radius: 6px; font-size: 0.85em; color: #fff; background: rgba(0, 0, 0, 0.55);
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
+      }
+      .filters { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 0 6px; }
+      .chip {
+        display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 16px;
+        font-size: 0.85em; opacity: 0.5; border: 1px solid var(--divider-color);
+      }
+      .chip.on { opacity: 1; border-color: var(--tl-color); }
+      .chip ha-icon { --mdc-icon-size: 16px; }
+      .lane-name { font-size: 0.75em; color: var(--secondary-text-color); padding: 4px 0 2px; }
+      .group-name { font-weight: 500; padding: 12px 0 0; }
+      .group-name .count { font-weight: normal; font-size: 0.85em; color: var(--secondary-text-color); }
       .bar { display: flex; align-items: center; gap: 4px; padding: 10px 0 6px; }
       .spacer { flex: 1; }
       .date { min-width: 7em; text-align: center; font-weight: 500; }
@@ -568,6 +764,7 @@ class HaPlooumGalleryCard extends LitElement {
         background: var(--tl-color); opacity: 0.45; cursor: pointer;
       }
       .seg.sel { opacity: 1; }
+      .seg.photo { top: 4px; bottom: 4px; min-width: 10px; border-radius: 50%; transform: translateX(-50%); }
       .ticks { position: relative; height: 1.2em; font-size: 0.75em; color: var(--secondary-text-color); }
       .ticks span { position: absolute; transform: translateX(-50%); }
       .ticks span:first-child { transform: none; }
@@ -581,8 +778,10 @@ class HaPlooumGalleryCard extends LitElement {
       .thumb.sel { border-color: var(--tl-color); }
       .time {
         position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 6px; text-align: left;
+        display: flex; align-items: center; gap: 4px;
         font-size: 0.8em; color: #fff; background: linear-gradient(transparent, rgba(0, 0, 0, 0.7));
       }
+      .time ha-icon { --mdc-icon-size: 14px; }
     `;
   }
 }
@@ -695,7 +894,7 @@ if (!window.customCards.some(card => card.type === "ha-plooum-gallery-card")) {
   window.customCards.push({
     type: "ha-plooum-gallery-card",
     name: "Ha Plooum Gallery Card",
-    description: "Browse a camera's recorded videos by day: player, 24 h timeline and thumbnails.",
+    description: "Browse recorded videos and photos by day, grouped by camera for Plooum CamRecorder: player, 24 h timeline and thumbnails.",
     preview: false,
   });
 }
