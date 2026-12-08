@@ -715,6 +715,17 @@ template:
           - action: counter.increment
             target:
               entity_id: counter.ptz_presses
+    # Camera presets, like an ONVIF / Tapo "move to preset" select: it never knows the current
+    # preset, so it stays `unknown` while still taking orders.
+    select:
+      - name: PTZ Preset
+        unique_id: plooum_dev_ptz_preset
+        options: "{{ ['door', 'parking', 'gate'] }}"
+        state: "{{ none }}"
+        select_option:
+          - action: counter.increment
+            target:
+              entity_id: counter.ptz_presses
   # Floorplan 3D models.
   - sensor:
       - name: Car Battery

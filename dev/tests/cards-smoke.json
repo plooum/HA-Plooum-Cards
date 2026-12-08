@@ -122,6 +122,21 @@
       ]
     },
     {
+      "name": "button: an action on an unknown entity goes through",
+      "path": "/plooum-test/button",
+      "steps": [
+        { "js": "S.g = (await T.card.rendered('ha-plooum-gridicons-card', 2)).find((c) => (c.config.items || []).some((i) => i.icon === 'mdi:car')); S.items = S.g.shadowRoot.querySelectorAll('.item');" },
+        { "assert": "S.g && S.items.length === 2 && T.hass().states['select.ptz_preset'].state === 'unknown'", "msg": "two preset icons aimed at a select that stays unknown" },
+        { "js": "S.mi = null; S.onMi = (e) => { S.mi = e.detail.entityId; e.stopPropagation(); }; S.g.addEventListener('hass-more-info', S.onMi); S.n0 = +T.hass().states['counter.ptz_presses'].state; S.items[0].click();" },
+        { "assert": "await T.card.waitState('counter.ptz_presses', (s) => +s.state === S.n0 + 1) && !S.mi", "msg": "a tap selects the preset (target as a string) instead of opening the select's more-info" },
+        { "js": "S.items[1].click();" },
+        { "assert": "await T.card.waitState('counter.ptz_presses', (s) => +s.state === S.n0 + 2) && !S.mi", "msg": "the same with the target as a list" }
+      ],
+      "finally": [
+        { "js": "if (S.g && S.onMi) S.g.removeEventListener('hass-more-info', S.onMi);" }
+      ]
+    },
+    {
       "name": "button: narrow tiles keep the old compact layout",
       "path": "/plooum-test/button",
       "viewport": [900, 700],
