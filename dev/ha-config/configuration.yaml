@@ -49,6 +49,7 @@ logger:
   default: warning
   logs:
     custom_components.plooum_dev: info
+    custom_components.plooum_cover_scheduler: debug
 
 # Serves ../../ha-plooum-cards.js (and its sourcemap) without caching under /plooum_dev/:
 # `npm run build` + a page reload is enough to test.

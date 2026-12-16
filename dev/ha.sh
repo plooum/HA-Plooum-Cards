@@ -79,6 +79,7 @@ pick_port() {
 # `dev/.venv/bin/python dev/ui_test.py ...` and `npm run build` work there unchanged.
 cmd_setup() {
   link_climate_scheduler
+  link_cover_scheduler
   $IS_WORKTREE || { echo "Main checkout: nothing to set up (npm install, dev/ha.sh start)"; return 0; }
   if [[ ! -e "$DEV/.venv" && -x "$VENV/bin/python" ]]; then
     ln -s "$VENV" "$DEV/.venv"
@@ -100,6 +101,18 @@ link_climate_scheduler() {
     [[ "$(readlink "$dst" 2>/dev/null)" == "$src" ]] || ln -sfn "$src" "$dst"
   elif [[ ! -e "$dst" ]]; then
     echo "No Plooum Climate Scheduler (climate schedule card): git clone https://github.com/plooum/HA-Plooum-ClimateScheduler $(dirname "$MAIN")/HA-Plooum-ClimateScheduler" >&2
+  fi
+}
+
+# The cover schedule engine, the Plooum Cover Scheduler integration: linked the same way from a checkout of
+# plooum/HA-Plooum-CoverScheduler next to the main checkout (or COVER_SCHEDULER_DIR).
+link_cover_scheduler() {
+  local src="${COVER_SCHEDULER_DIR:-$(dirname "$MAIN")/HA-Plooum-CoverScheduler}/custom_components/plooum_cover_scheduler"
+  local dst="$CONF/custom_components/plooum_cover_scheduler"
+  if [[ -d "$src" ]]; then
+    [[ "$(readlink "$dst" 2>/dev/null)" == "$src" ]] || ln -sfn "$src" "$dst"
+  elif [[ ! -e "$dst" ]]; then
+    echo "No Plooum Cover Scheduler: git clone https://github.com/plooum/HA-Plooum-CoverScheduler $(dirname "$MAIN")/HA-Plooum-CoverScheduler" >&2
   fi
 }
 

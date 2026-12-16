@@ -280,6 +280,47 @@ async def ensure_climate_scheduler(session: aiohttp.ClientSession) -> None:
         await client.ws.close()
 
 
+async def ensure_cover_scheduler(session: aiohttp.ClientSession) -> None:
+    """Set up Plooum Cover Scheduler (linked by dev/ha.sh) with two groups, once."""
+    headers = auth_headers(TOKEN_FILE.read_text().strip())
+    async with session.get(f"{URL}/api/config/config_entries/entry?domain=plooum_cover_scheduler", headers=headers) as r:
+        entries = await r.json() if r.status == 200 else []
+    if not any(e.get("domain") == "plooum_cover_scheduler" for e in entries):
+        async with session.post(f"{URL}/api/config/config_entries/flow", headers=headers,
+                                json={"handler": "plooum_cover_scheduler"}) as r:
+            if r.status != 200:
+                print("Plooum Cover Scheduler not installed (see dev/ha.sh)")
+                return
+            flow = await r.json()
+        async with session.post(f"{URL}/api/config/config_entries/flow/{flow['flow_id']}", headers=headers, json={}) as r:
+            r.raise_for_status()
+    client = await WsClient.connect(session)
+    try:
+        config = (await client.call(type="plooum_cover_scheduler/get"))["config"]
+        if config["groups"]:
+            return
+        # Ground floor: up at 07:00 (09:00 on the weekend), down at the end of the civil dusk; the living
+        # room cover is held up while the front door is open.
+        await client.call(type="plooum_cover_scheduler/group/save", group={
+            "name": "Ground floor",
+            "covers": ["cover.living_room_cover", "cover.kitchen_cover", "cover.hallway_cover"],
+            "weekday": {"open": {"type": "time", "at": "07:00"}, "close": {"type": "sun", "sun": "civil"}},
+            "weekend": {"open": {"type": "time", "at": "09:00"}, "close": {"type": "sun", "sun": "civil"}},
+            "doors": {"cover.living_room_cover": ["binary_sensor.front_door"]},
+            "stagger": 2,
+        })
+        # Bedroom: at sunrise but not before 07:30, half open; down at sunset.
+        await client.call(type="plooum_cover_scheduler/group/save", group={
+            "name": "Bedroom",
+            "covers": ["cover.bedroom_cover"],
+            "weekday": {"open": {"type": "sun", "sun": "horizon", "not_before": "07:30", "position": 50},
+                        "close": {"type": "sun", "sun": "horizon"}},
+        })
+        print("Plooum Cover Scheduler: groups Ground floor and Bedroom created")
+    finally:
+        await client.ws.close()
+
+
 async def main() -> None:
     async with aiohttp.ClientSession() as session:
         if not await token_is_valid(session):
@@ -289,6 +330,7 @@ async def main() -> None:
         await ensure_english(session)
         await ensure_edit_dashboard(session)
         await ensure_climate_scheduler(session)
+        await ensure_cover_scheduler(session)
 
 
 if __name__ == "__main__":
