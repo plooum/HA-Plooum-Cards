@@ -561,6 +561,34 @@
       ]
     },
     {
+      "name": "cover-schedule: renders, opens the settings, editor",
+      "path": "/plooum-test/cover-schedule",
+      "steps": [
+        { "js": "S.c = (await T.card.rendered('ha-plooum-cover-schedule-card', 2))[0]; await waitFor(() => S.c._data && S.c.shadowRoot.querySelectorAll('.row').length >= 2, 5000, 'groups from the engine');" },
+        { "js": "S.c.shadowRoot.querySelector('.open').click();" },
+        { "assert": "S.c.dialogRoot.querySelectorAll('.event').length >= 4 && await waitFor(() => S.c.dialogRoot.querySelectorAll('.day').length === 7, 5000, 'preview')", "msg": "the settings show the group's events and the coming days" },
+        { "js": "S.c._closeDialog(true); await T.card.editorRenders(S.c);" }
+      ],
+      "finally": [
+        { "js": "if (S.c) S.c._closeDialog(true);" }
+      ]
+    },
+    {
+      "name": "cover-schedule: French",
+      "path": "/plooum-test/cover-schedule",
+      "steps": [
+        { "js": "S.c = (await T.card.rendered('ha-plooum-cover-schedule-card', 2))[0]; await waitFor(() => S.c._data, 5000, 'data'); S.fr = { ...T.hass(), locale: { ...T.hass().locale, language: 'fr' } }; S.c.hass = S.fr; await S.c.updateComplete;" },
+        { "assert": "S.c.shadowRoot.querySelector('.title').textContent === 'Volets' && S.c.shadowRoot.querySelector('.open').textContent.includes('Réglages')", "msg": "the card in French", "show": "S.c.shadowRoot.textContent.replace(/\\s+/g, ' ')" },
+        { "js": "S.c.shadowRoot.querySelector('.open').click();" },
+        { "assert": "S.c.dialogRoot.textContent.includes('Ouverture') && S.c.dialogRoot.textContent.includes('Plan différent le week-end')", "msg": "the settings in French" },
+        { "js": "S.c._closeDialog(true); S.ed = await customElements.get('ha-plooum-cover-schedule-card').getConfigElement(); S.ed.hass = S.fr; S.ed.setConfig(S.c.config); S.c.parentNode.append(S.ed); await S.ed.updateComplete;" },
+        { "assert": "S.ed.shadowRoot.querySelector('ha-form').computeLabel({ name: 'title' }) === 'Titre (Volets)' && S.ed.shadowRoot.textContent.includes('Réglages')", "msg": "editor label and hint in French" }
+      ],
+      "finally": [
+        { "js": "if (S.ed) S.ed.remove(); if (S.c) { S.c._closeDialog(true); S.c.hass = T.hass(); }" }
+      ]
+    },
+    {
       "name": "floorplan: renders, reacts, editor",
       "path": "/plooum-test/floorplan",
       "steps": [

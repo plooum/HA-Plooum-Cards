@@ -1,0 +1,93 @@
+// Cover schedule card (/plooum-test/cover-schedule), against the real Plooum Cover Scheduler engine
+// (linked by dev/ha.sh, seeded by dev/bootstrap.py: groups Ground floor and Bedroom).
+// Every test snapshots the engine's groups first and restores them in `finally`.
+// dev/.venv/bin/python dev/ui_test.py dev/tests/cover-schedule.json [--only <name substring>]
+{
+  "path": "/plooum-test/cover-schedule",
+  "viewport": [1400, 900],
+  "tests": [
+    {
+      "name": "card: rows, today's strip, groups option",
+      "steps": [
+        { "js": "S.ws = (t, d = {}) => T.hass().callWS({ type: 'plooum_cover_scheduler/' + t, ...d }); S.snap = (await S.ws('get')).config; S.cards = await T.card.rendered('ha-plooum-cover-schedule-card', 2); S.c = S.cards[0]; await waitFor(() => S.c._data && S.cards[1]._data, 5000, 'data');" },
+        { "assert": "S.c.shadowRoot.querySelectorAll('.row').length === 2 && S.cards[1].shadowRoot.querySelectorAll('.row').length === 1", "msg": "all groups on the first card, the Bedroom only on the second", "show": "[S.c.shadowRoot.querySelectorAll('.row').length, S.cards[1].shadowRoot.querySelectorAll('.row').length]" },
+        { "assert": "S.c.shadowRoot.querySelector('.strip span') && S.c.shadowRoot.querySelector('.strip i')", "msg": "today's open part of the day and the now mark" },
+        { "assert": "S.c.shadowRoot.querySelectorAll('.ev[data-action=open]').length === 2 && S.c.shadowRoot.querySelectorAll('.ev[data-action=close]').length === 2", "msg": "next opening and closing of each group" }
+      ],
+      "finally": [
+        { "js": "if (S.c) S.c._closeDialog(true);" }
+      ]
+    },
+    {
+      "name": "card: close now, a door holds the living room up",
+      "steps": [
+        { "js": "S.ws = (t, d = {}) => T.hass().callWS({ type: 'plooum_cover_scheduler/' + t, ...d }); S.c = (await T.card.rendered('ha-plooum-cover-schedule-card', 2))[0]; await waitFor(() => S.c._data, 5000, 'data'); for (const c of ['living_room', 'kitchen', 'hallway']) await T.card.call('cover', 'set_cover_position', { entity_id: `cover.${c}_cover`, position: 100 }); await T.card.call('input_boolean', 'turn_on', { entity_id: 'input_boolean.front_door_open' }); await T.card.waitState('binary_sensor.front_door', (s) => s.state === 'on');" },
+        { "js": "S.row = () => S.c.shadowRoot.querySelector('.row'); S.row().querySelector('[data-run=close]').click();" },
+        { "assert": "await T.card.waitState('cover.hallway_cover', (s) => s.attributes.current_position === 0, 10000)", "msg": "the button closes the group (staggered)" },
+        { "assert": "await waitFor(() => S.row().querySelector('.pending[data-entity=\"cover.living_room_cover\"]'), 5000, 'pending line')", "msg": "the living room cover is shown held up by the door" },
+        { "assert": "T.hass().states['cover.living_room_cover'].attributes.current_position === 100", "msg": "and stays up" },
+        { "js": "await T.card.call('input_boolean', 'turn_off', { entity_id: 'input_boolean.front_door_open' });" },
+        { "assert": "await T.card.waitState('cover.living_room_cover', (s) => s.attributes.current_position === 0, 5000)", "msg": "the door closed: it closes" },
+        { "assert": "await waitFor(() => !S.row().querySelector('.pending'), 5000, 'no pending')", "msg": "the line goes" }
+      ],
+      "finally": [
+        { "js": "await T.card.call('input_boolean', 'turn_off', { entity_id: 'input_boolean.front_door_open' }); for (const c of ['living_room', 'kitchen', 'hallway']) await T.card.call('cover', 'set_cover_position', { entity_id: `cover.${c}_cover`, position: 100 });" }
+      ]
+    },
+    {
+      "name": "card: the switch turns the automation off and on",
+      "steps": [
+        { "js": "S.c = (await T.card.rendered('ha-plooum-cover-schedule-card', 2))[0]; await waitFor(() => S.c._data, 5000, 'data'); S.sw = () => S.c.shadowRoot.querySelector('.row[data-group] ha-switch'); S.sw().checked = false; S.sw().dispatchEvent(new Event('change'));" },
+        { "assert": "await T.card.waitState('switch.ground_floor_automation', (s) => s.state === 'off')", "msg": "off" },
+        { "assert": "await waitFor(() => S.c.shadowRoot.querySelector('.row').textContent.includes('Automation off'), 3000, 'text')", "msg": "the row says so" },
+        { "js": "S.sw().checked = true; S.sw().dispatchEvent(new Event('change'));" },
+        { "assert": "await T.card.waitState('switch.ground_floor_automation', (s) => s.state === 'on')", "msg": "on again" }
+      ],
+      "finally": [
+        { "js": "await T.card.call('switch', 'turn_on', { entity_id: 'switch.ground_floor_automation' });" }
+      ]
+    },
+    {
+      "name": "dialog: closing at pitch dark, not after 18:00, preview, save",
+      "steps": [
+        { "js": "S.ws = (t, d = {}) => T.hass().callWS({ type: 'plooum_cover_scheduler/' + t, ...d }); S.snap = (await S.ws('get')).config; S.c = (await T.card.rendered('ha-plooum-cover-schedule-card', 2))[0]; await waitFor(() => S.c._data, 5000, 'data'); S.c._openDialog(S.snap.groups.find((g) => g.name === 'Bedroom').id); S.r = S.c.dialogRoot; S.ev = (a) => S.r.querySelector(`.event[data-plan=weekday][data-action=${a}]`); S.set = (el, v) => { el.value = v; el.dispatchEvent(new Event('change')); };" },
+        { "assert": "S.r.querySelector('.tab.on').textContent.includes('Bedroom') && S.r.querySelectorAll('.chip.on').length === 1", "msg": "the Bedroom tab, its one cover checked" },
+        { "assert": "await waitFor(() => S.r.querySelectorAll('.day').length === 7, 5000, 'preview')", "msg": "seven coming days computed by the engine" },
+        { "js": "S.before = S.r.querySelector('.day .down').textContent.trim(); S.set(S.ev('close').querySelector('[data-field=sun]'), 'astronomical');" },
+        { "assert": "S.ev('close').querySelector('[data-field=sun]').selectedOptions[0].textContent.includes('pitch dark')", "msg": "the closing's sun label says pitch dark" },
+        { "assert": "await waitFor(() => S.r.querySelector('.day .down').textContent.trim() !== S.before, 5000, 'new preview')", "msg": "the preview follows", "show": "[S.before, S.r.querySelector('.day .down').textContent.trim()]" },
+        { "js": "S.set(S.ev('close').querySelector('[data-field=not_after]'), '18:00');" },
+        { "assert": "await waitFor(() => S.r.querySelector('.day .down').textContent.includes('18:00'), 5000, 'bounded')", "msg": "not after 18:00 bounds it" },
+        { "assert": "S.r.querySelector('.tab.on .dot') && S.r.querySelector('[data-action=save]').textContent.includes('Save')", "msg": "marked unsaved" },
+        { "js": "S.r.querySelector('[data-action=save]').click();" },
+        { "assert": "await waitFor(async () => { const g = (await S.ws('get')).config.groups.find((x) => x.name === 'Bedroom'); return g.weekday.close.sun === 'astronomical' && g.weekday.close.not_after === '18:00'; }, 5000, 'saved')", "msg": "the engine has it" },
+        { "assert": "await waitFor(() => !S.r.querySelector('.tab.on .dot'), 3000, 'clean')", "msg": "no longer unsaved" }
+      ],
+      "finally": [
+        { "js": "if (S.c) S.c._closeDialog(true); for (const g of S.snap.groups) await S.ws('group/save', { group: g });" }
+      ]
+    },
+    {
+      "name": "dialog: weekend plan, door, new group, delete",
+      "steps": [
+        { "js": "S.ws = (t, d = {}) => T.hass().callWS({ type: 'plooum_cover_scheduler/' + t, ...d }); S.snap = (await S.ws('get')).config; S.c = (await T.card.rendered('ha-plooum-cover-schedule-card', 2))[0]; await waitFor(() => S.c._data, 5000, 'data'); S.c._openDialog(S.snap.groups.find((g) => g.name === 'Bedroom').id); S.r = S.c.dialogRoot; S.set = (el, v) => { el.value = v; el.dispatchEvent(new Event('change')); };" },
+        { "js": "const w = S.r.querySelector('[data-field=weekend]'); w.checked = true; w.dispatchEvent(new Event('change'));" },
+        { "assert": "S.r.querySelectorAll('.event[data-plan=weekend]').length === 2", "msg": "a weekend plan, copied from the weekdays" },
+        { "js": "S.set(S.r.querySelector('.event[data-plan=weekend][data-action=open] [data-field=type]'), 'time'); S.set(S.r.querySelector('.event[data-plan=weekend][data-action=open] [data-field=at]'), '10:15'); S.set(S.r.querySelector('.door[data-cover=\"cover.bedroom_cover\"] select'), 'binary_sensor.front_door'); S.r.querySelector('[data-action=save]').click();" },
+        { "assert": "await waitFor(async () => { const g = (await S.ws('get')).config.groups.find((x) => x.name === 'Bedroom'); return g.weekend && g.weekend.open.at === '10:15' && (g.doors['cover.bedroom_cover'] || [])[0] === 'binary_sensor.front_door'; }, 5000, 'saved')", "msg": "weekend opening at 10:15 and the door saved" },
+        { "js": "S.r.querySelector('.tab.new').click();" },
+        { "assert": "S.c._dlg.groupId === null && S.r.querySelector('.chip[data-entity=\"cover.bedroom_cover\"]').disabled", "msg": "a new group; covers of other groups cannot be taken" },
+        { "js": "const n = S.r.querySelector('[data-field=name]'); n.value = 'Test group'; n.dispatchEvent(new Event('input')); S.r.querySelector('[data-action=save]').click();" },
+        { "assert": "await waitFor(async () => (await S.ws('get')).config.groups.some((g) => g.name === 'Test group'), 5000, 'created')", "msg": "the group is created" },
+        { "assert": "await T.card.waitState('switch.test_group_automation', (s) => s.state === 'on', 5000)", "msg": "with its entities" },
+        { "assert": "await waitFor(() => [...S.r.querySelectorAll('.tab')].some((b) => b.textContent.includes('Test group')) && S.c._dlg.groupId, 3000, 'tab')", "msg": "it gets its tab" },
+        { "js": "S.confirm = window.confirm; window.confirm = () => true; S.r.querySelector('[data-action=delete]').click();" },
+        { "assert": "await waitFor(async () => !(await S.ws('get')).config.groups.some((g) => g.name === 'Test group'), 5000, 'deleted')", "msg": "deleted" },
+        { "assert": "await waitFor(() => !T.hass().states['switch.test_group_automation'], 5000, 'entities removed')", "msg": "its entities are gone" }
+      ],
+      "finally": [
+        { "js": "if (S.confirm) window.confirm = S.confirm; if (S.c) S.c._closeDialog(true); const cur = (await S.ws('get')).config; for (const g of cur.groups) if (!S.snap.groups.some((x) => x.id === g.id)) await S.ws('group/delete', { group_id: g.id }); for (const g of S.snap.groups) await S.ws('group/save', { group: g });" }
+      ]
+    }
+  ]
+}
