@@ -142,6 +142,7 @@ views:
             temperature: sensor.does_not_exist
             humidity: sensor.does_not_exist
       - type: custom:ha-plooum-climate-schedule-card
+      - type: custom:ha-plooum-cover-schedule-card
 
   - title: D-Pad
     path: dpad
@@ -1312,6 +1313,30 @@ views:
               - input_boolean.garage_camera_available
             type: entities
 
+  # Cover schedule card: needs the Plooum Cover Scheduler integration (linked by dev/ha.sh from
+  # ../HA-Plooum-CoverScheduler, seeded by dev/bootstrap.py: groups Ground floor and Bedroom). The living room
+  # cover is held up by binary_sensor.front_door (input_boolean.front_door_open).
+  - title: Cover schedule
+    path: cover-schedule
+    cards:
+      # All groups.
+      - type: custom:ha-plooum-cover-schedule-card
+      # One group (by name), own title.
+      - type: custom:ha-plooum-cover-schedule-card
+        title: Bedroom shutter
+        groups:
+          - Bedroom
+      - type: entities
+        title: Test controls
+        entities:
+          - input_boolean.front_door_open
+          - cover.living_room_cover
+          - cover.kitchen_cover
+          - cover.hallway_cover
+          - cover.bedroom_cover
+          - switch.ground_floor_automation
+          - sensor.ground_floor_next_opening
+          - sensor.ground_floor_next_closing
   # Climate schedule card: needs the Plooum Climate Scheduler integration (linked by dev/ha.sh from
   # ../HA-Plooum-ClimateScheduler, seeded by dev/bootstrap.py: programs Living room and Bedroom, profiles
   # Default and Holidays). Thermostats: generic_thermostat climate.living_room_thermostat /

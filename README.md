@@ -17,6 +17,7 @@ A collection of custom Lovelace cards for Home Assistant, packaged as **a single
 | Ha Plooum Climate Band Card | `custom:ha-plooum-climate-band-card` | [docs/climate-band.md](docs/climate-band.md) |
 | Ha Plooum Climate Schedule Card | `custom:ha-plooum-climate-schedule-card` | [docs/climate-schedule.md](docs/climate-schedule.md) |
 | Ha Plooum Cover Card | `custom:ha-plooum-cover-card` | [docs/cover.md](docs/cover.md) |
+| Ha Plooum Cover Schedule Card | `custom:ha-plooum-cover-schedule-card` | [docs/cover-schedule.md](docs/cover-schedule.md) |
 | Ha Plooum D-Pad Card | `custom:ha-plooum-dpad-card` | [docs/dpad.md](docs/dpad.md) |
 | Ha Plooum Floorplan Card | `custom:ha-plooum-floorplan-card` | [docs/floorplan.md](docs/floorplan.md) |
 | Ha Plooum Gallery Card | `custom:ha-plooum-gallery-card` | [docs/gallery.md](docs/gallery.md) |
@@ -58,6 +59,11 @@ Week schedules for your thermostats, with profiles shared by the whole house (De
 Controls several roller shutters side by side, with vertical sliders, action icons and a safety lock.
 
 ![Cover preview](docs/previews/cover.png)
+
+### Ha Plooum Cover Schedule Card
+Opens and closes groups of roller shutters at a time of day or with the sun: sunrise, sunset, the civil, nautical or astronomical twilight (pitch dark) or any sun elevation, with an offset and bounds (*not before 07:30*), a position, a weekend plan, doors that hold a cover up, and the times of the coming days as you edit. The card shows each group's next opening and closing on a strip of the day, with buttons to open or close now. In English or French, following Home Assistant's language. Needs the [Plooum Cover Scheduler](https://github.com/plooum/HA-Plooum-CoverScheduler) integration, which stores the groups and moves the covers.
+
+![Cover schedule preview](docs/previews/cover-schedule.png)
 
 ### Ha Plooum D-Pad Card
 A remote-control style directional pad, ideal for camera PTZ control.
@@ -150,6 +156,7 @@ src/
     ├── climate-band/
     ├── climate-schedule/
     ├── cover/
+    ├── cover-schedule/
     ├── dpad/
     ├── floorplan/
     ├── gallery/

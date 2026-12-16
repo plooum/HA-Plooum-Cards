@@ -17,6 +17,7 @@ Une collection de cartes Lovelace personnalisées pour Home Assistant, packagée
 | Ha Plooum Climate Band Card | `custom:ha-plooum-climate-band-card` | [docs/climate-band.md](docs/climate-band.md) |
 | Ha Plooum Climate Schedule Card | `custom:ha-plooum-climate-schedule-card` | [docs/climate-schedule.md](docs/climate-schedule.md) |
 | Ha Plooum Cover Card | `custom:ha-plooum-cover-card` | [docs/cover.md](docs/cover.md) |
+| Ha Plooum Cover Schedule Card | `custom:ha-plooum-cover-schedule-card` | [docs/cover-schedule.md](docs/cover-schedule.md) |
 | Ha Plooum D-Pad Card | `custom:ha-plooum-dpad-card` | [docs/dpad.md](docs/dpad.md) |
 | Ha Plooum Floorplan Card | `custom:ha-plooum-floorplan-card` | [docs/floorplan.md](docs/floorplan.md) |
 | Ha Plooum Gallery Card | `custom:ha-plooum-gallery-card` | [docs/gallery.md](docs/gallery.md) |
@@ -58,6 +59,11 @@ Programmation hebdomadaire de vos thermostats, avec des profils communs à toute
 Contrôle de plusieurs volets roulants côte à côte avec sliders verticaux, icônes d'action et verrouillage de sécurité.
 
 ![Cover preview](docs/previews/cover.png)
+
+### Ha Plooum Cover Schedule Card
+Ouvre et ferme des groupes de volets roulants à heure fixe ou selon le soleil : lever, coucher, crépuscule civil, nautique ou astronomique (nuit noire) ou n'importe quelle hauteur du soleil, avec un décalage et des bornes (*pas avant 7 h 30*), une position, un plan week-end, des portes qui retiennent un volet en haut, et les heures des prochains jours pendant le réglage. La carte montre la prochaine ouverture et la prochaine fermeture de chaque groupe sur une frise de la journée, avec des boutons pour ouvrir ou fermer tout de suite. En français ou en anglais, selon la langue de Home Assistant. Nécessite l'intégration [Plooum Cover Scheduler](https://github.com/plooum/HA-Plooum-CoverScheduler), qui garde les groupes et fait bouger les volets.
+
+![Cover schedule preview](docs/previews/cover-schedule.png)
 
 ### Ha Plooum D-Pad Card
 Pavé directionnel façon télécommande, idéal pour le contrôle PTZ de caméras.
@@ -150,6 +156,7 @@ src/
     ├── climate-band/
     ├── climate-schedule/
     ├── cover/
+    ├── cover-schedule/
     ├── dpad/
     ├── floorplan/
     ├── gallery/
