@@ -61,7 +61,7 @@ Controls several roller shutters side by side, with vertical sliders, action ico
 ![Cover preview](docs/previews/cover.png)
 
 ### Ha Plooum Cover Schedule Card
-Opens and closes groups of roller shutters at a time of day or with the sun: sunrise, sunset, the civil, nautical or astronomical twilight (pitch dark) or any sun elevation, with an offset and bounds (*not before 07:30*), a position, a weekend plan, doors that hold a cover up, and the times of the coming days as you edit. The card shows each group's next opening and closing on a strip of the day, with buttons to open or close now. In English or French, following Home Assistant's language. Needs the [Plooum Cover Scheduler](https://github.com/plooum/HA-Plooum-CoverScheduler) integration, which stores the groups and moves the covers.
+Opens and closes groups of roller shutters at a time of day or with the sun: sunrise, sunset, the civil, nautical or astronomical twilight (pitch dark) or any sun elevation, with an offset and bounds (*not before 07:30*), a position (for the group or a single cover), a weekend plan, doors that hold a cover up, covers picked room by room, and the times of the coming days as you edit. The card shows each group's next opening and closing on a strip of the day, with buttons to open or close now. In English or French, following Home Assistant's language. Needs the [Plooum Cover Scheduler](https://github.com/plooum/HA-Plooum-CoverScheduler) integration, which stores the groups and moves the covers.
 
 ![Cover schedule preview](docs/previews/cover-schedule.png)
 

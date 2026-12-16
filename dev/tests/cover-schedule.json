@@ -51,7 +51,7 @@
       "name": "dialog: closing at pitch dark, not after 18:00, preview, save",
       "steps": [
         { "js": "S.ws = (t, d = {}) => T.hass().callWS({ type: 'plooum_cover_scheduler/' + t, ...d }); S.snap = (await S.ws('get')).config; S.c = (await T.card.rendered('ha-plooum-cover-schedule-card', 2))[0]; await waitFor(() => S.c._data, 5000, 'data'); S.c._openDialog(S.snap.groups.find((g) => g.name === 'Bedroom').id); S.r = S.c.dialogRoot; S.ev = (a) => S.r.querySelector(`.event[data-plan=weekday][data-action=${a}]`); S.set = (el, v) => { el.value = v; el.dispatchEvent(new Event('change')); };" },
-        { "assert": "S.r.querySelector('.tab.on').textContent.includes('Bedroom') && S.r.querySelectorAll('.chip.on').length === 1", "msg": "the Bedroom tab, its one cover checked" },
+        { "assert": "S.r.querySelector('.tab.on').textContent.includes('Bedroom') && S.r.querySelectorAll('.cover-row').length === 1", "msg": "the Bedroom tab, its one cover" },
         { "assert": "await waitFor(() => S.r.querySelectorAll('.day').length === 7, 5000, 'preview')", "msg": "seven coming days computed by the engine" },
         { "js": "S.before = S.r.querySelector('.day .down').textContent.trim(); S.set(S.ev('close').querySelector('[data-field=sun]'), 'astronomical');" },
         { "assert": "S.ev('close').querySelector('[data-field=sun]').selectedOptions[0].textContent.includes('pitch dark')", "msg": "the closing's sun label says pitch dark" },
@@ -68,15 +68,39 @@
       ]
     },
     {
+      "name": "dialog: covers by room, search, cover of its own at 15 %",
+      "steps": [
+        { "js": "S.ws = (t, d = {}) => T.hass().callWS({ type: 'plooum_cover_scheduler/' + t, ...d }); S.snap = (await S.ws('get')).config; S.c = (await T.card.rendered('ha-plooum-cover-schedule-card', 2))[0]; await waitFor(() => S.c._data, 5000, 'data'); S.gf = S.snap.groups.find((g) => g.name === 'Ground floor'); S.c._openDialog(S.gf.id); S.r = S.c.dialogRoot; S.set = (el, v) => { el.value = v; el.dispatchEvent(new Event('change')); }; S.area = (k) => S.r.querySelector(`.area[data-area=\"${k}\"]`);" },
+        { "assert": "S.r.querySelector('.floor') && S.r.querySelector('.floor').textContent === 'Ground Floor' && S.area('living_room') && S.area('_none')", "msg": "covers by floor and room (Living Room on the Ground Floor, the others without a room)", "show": "S.r.querySelector('.tree').textContent.replace(/\\s+/g, ' ')" },
+        { "js": "S.area('_none').querySelector('.box').click();" },
+        { "assert": "S.c._dlg.draft.covers.join() === 'cover.living_room_cover' && S.area('_none').querySelector('.box.none')", "msg": "the room's box unticks its covers" },
+        { "js": "S.area('_none').querySelector('.box').click();" },
+        { "assert": "S.c._dlg.draft.covers.length === 3 && S.area('_none').querySelector('.box.all')", "msg": "and ticks them back" },
+        { "js": "const q = S.r.querySelector('[data-field=search]'); q.value = 'kitch'; q.dispatchEvent(new Event('input'));" },
+        { "assert": "S.r.querySelectorAll('.cover-pick').length === 1 && S.r.querySelector('.cover-pick').dataset.entity === 'cover.kitchen_cover'", "msg": "the search keeps the kitchen cover only" },
+        { "js": "const q = S.r.querySelector('[data-field=search]'); q.value = ''; q.dispatchEvent(new Event('input')); S.row = () => S.r.querySelector('.cover-row[data-cover=\"cover.kitchen_cover\"]'); S.row().querySelector('[data-action=settings]').click(); S.set(S.row().querySelector('[data-field=position-close]'), '15');" },
+        { "assert": "S.row().querySelector('.tag[data-tag=close]').textContent.includes('15')", "msg": "the line shows ↓ 15 %" },
+        { "js": "S.r.querySelector('[data-action=save]').click();" },
+        { "assert": "await waitFor(async () => { const g = (await S.ws('get')).config.groups.find((x) => x.id === S.gf.id); return g.positions['cover.kitchen_cover'] && g.positions['cover.kitchen_cover'].close === 15 && !('open' in g.positions['cover.kitchen_cover']); }, 5000, 'saved')", "msg": "the engine has the kitchen cover's own closing" },
+        { "js": "for (const c of S.gf.covers) await T.card.call('cover', 'set_cover_position', { entity_id: c, position: 100 }); S.c.shadowRoot.querySelector('.row[data-group] [data-run=close]').click();" },
+        { "assert": "await T.card.waitState('cover.kitchen_cover', (s) => s.attributes.current_position === 15, 10000) && await T.card.waitState('cover.hallway_cover', (s) => s.attributes.current_position === 0, 10000)", "msg": "closing the group stops the kitchen cover at 15 %" },
+        { "js": "S.row().querySelector('[data-action=remove]').click();" },
+        { "assert": "!S.row() && !S.c._dlg.draft.covers.includes('cover.kitchen_cover')", "msg": "× takes a cover out of the group" }
+      ],
+      "finally": [
+        { "js": "if (S.c) S.c._closeDialog(true); for (const g of S.snap.groups) await S.ws('group/save', { group: g }); for (const c of ['living_room', 'kitchen', 'hallway']) await T.card.call('cover', 'set_cover_position', { entity_id: `cover.${c}_cover`, position: 100 });" }
+      ]
+    },
+    {
       "name": "dialog: weekend plan, door, new group, delete",
       "steps": [
         { "js": "S.ws = (t, d = {}) => T.hass().callWS({ type: 'plooum_cover_scheduler/' + t, ...d }); S.snap = (await S.ws('get')).config; S.c = (await T.card.rendered('ha-plooum-cover-schedule-card', 2))[0]; await waitFor(() => S.c._data, 5000, 'data'); S.c._openDialog(S.snap.groups.find((g) => g.name === 'Bedroom').id); S.r = S.c.dialogRoot; S.set = (el, v) => { el.value = v; el.dispatchEvent(new Event('change')); };" },
         { "js": "const w = S.r.querySelector('[data-field=weekend]'); w.checked = true; w.dispatchEvent(new Event('change'));" },
         { "assert": "S.r.querySelectorAll('.event[data-plan=weekend]').length === 2", "msg": "a weekend plan, copied from the weekdays" },
-        { "js": "S.set(S.r.querySelector('.event[data-plan=weekend][data-action=open] [data-field=type]'), 'time'); S.set(S.r.querySelector('.event[data-plan=weekend][data-action=open] [data-field=at]'), '10:15'); S.set(S.r.querySelector('.door[data-cover=\"cover.bedroom_cover\"] select'), 'binary_sensor.front_door'); S.r.querySelector('[data-action=save]').click();" },
+        { "js": "S.set(S.r.querySelector('.event[data-plan=weekend][data-action=open] [data-field=type]'), 'time'); S.set(S.r.querySelector('.event[data-plan=weekend][data-action=open] [data-field=at]'), '10:15'); S.r.querySelector('.cover-row[data-cover=\"cover.bedroom_cover\"] [data-action=settings]').click(); S.set(S.r.querySelector('.cover-row[data-cover=\"cover.bedroom_cover\"] [data-field=door]'), 'binary_sensor.front_door'); S.r.querySelector('[data-action=save]').click();" },
         { "assert": "await waitFor(async () => { const g = (await S.ws('get')).config.groups.find((x) => x.name === 'Bedroom'); return g.weekend && g.weekend.open.at === '10:15' && (g.doors['cover.bedroom_cover'] || [])[0] === 'binary_sensor.front_door'; }, 5000, 'saved')", "msg": "weekend opening at 10:15 and the door saved" },
         { "js": "S.r.querySelector('.tab.new').click();" },
-        { "assert": "S.c._dlg.groupId === null && S.r.querySelector('.chip[data-entity=\"cover.bedroom_cover\"]').disabled", "msg": "a new group; covers of other groups cannot be taken" },
+        { "assert": "S.c._dlg.groupId === null && !S.r.querySelector('.cover-pick[data-entity=\"cover.bedroom_cover\"]') && S.r.querySelector('.taken [data-entity=\"cover.bedroom_cover\"]')", "msg": "a new group; covers of other groups are listed apart, not offered" },
         { "js": "const n = S.r.querySelector('[data-field=name]'); n.value = 'Test group'; n.dispatchEvent(new Event('input')); S.r.querySelector('[data-action=save]').click();" },
         { "assert": "await waitFor(async () => (await S.ws('get')).config.groups.some((g) => g.name === 'Test group'), 5000, 'created')", "msg": "the group is created" },
         { "assert": "await T.card.waitState('switch.test_group_automation', (s) => s.state === 'on', 5000)", "msg": "with its entities" },

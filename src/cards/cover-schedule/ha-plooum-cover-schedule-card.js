@@ -60,7 +60,17 @@ const FR = {
   'Automation on': 'Automatisme actif',
   'Covers': 'Volets',
   'No cover entity in Home Assistant.': 'Aucune entité de volet dans Home Assistant.',
-  'in {group}': 'dans {group}',
+  'Search a cover…': 'Rechercher un volet…',
+  'No area': 'Sans pièce',
+  'No floor': 'Sans étage',
+  'In other groups ({count})': 'Dans d\'autres groupes ({count})',
+  'Covers of the group ({count})': 'Volets du groupe ({count})',
+  'As the group': 'Comme le groupe',
+  'When opening': 'À l\'ouverture',
+  'When closing': 'À la fermeture',
+  'Door': 'Porte',
+  'Settings of this cover': 'Réglages de ce volet',
+  'Remove from the group': 'Retirer du groupe',
   'Every day': 'Tous les jours',
   'Monday to Friday': 'Du lundi au vendredi',
   'Weekend': 'Week-end',
@@ -85,7 +95,6 @@ const FR = {
   'Not before': 'Pas avant',
   'Not after': 'Pas après',
   'Position': 'Position',
-  'Doors': 'Portes',
   'A cover tied to a door is not lowered while the door is open.': 'Un volet lié à une porte ne descend pas tant que la porte est ouverte.',
   'No door': 'Aucune porte',
   'Options': 'Options',
@@ -206,6 +215,7 @@ function draftOf(group) {
     weekday: fullPlan(g.weekday),
     weekend: g.weekend ? fullPlan(g.weekend) : null,
     doors: clone(g.doors || {}),
+    positions: clone(g.positions || {}),
     stagger: g.stagger || 0,
     random: g.random || 0,
   };
@@ -217,6 +227,13 @@ function engineGroup(d) {
     const kept = (list || []).filter(Boolean);
     if (d.covers.includes(cover) && kept.length) doors[cover] = kept;
   }
+  const positions = {};
+  for (const [cover, own] of Object.entries(d.positions)) {
+    if (!d.covers.includes(cover)) continue;
+    const kept = {};
+    for (const action of ACTIONS) if (own && own[action] !== null && own[action] !== undefined && own[action] !== '') kept[action] = Number(own[action]);
+    if (Object.keys(kept).length) positions[cover] = kept;
+  }
   const out = {
     name: d.name.trim(),
     covers: d.covers,
@@ -227,6 +244,8 @@ function engineGroup(d) {
     stagger: Number(d.stagger) || 0,
     random: Number(d.random) || 0,
   };
+  // Only when a cover has its own position: Plooum Cover Scheduler 0.1.0 refuses the field.
+  if (Object.keys(positions).length) out.positions = positions;
   if (d.id) out.id = d.id;
   return out;
 }
@@ -466,7 +485,7 @@ class HaPlooumCoverScheduleCard extends LitElement {
     if (this._dlgHost) return;
     const groups = this._groups.length ? this._groups : this._allGroups;
     const id = groupId || (groups[0] && groups[0].id) || null;
-    this._dlg = { groupId: id, draft: null, error: '', saving: false, preview: null };
+    this._dlg = { groupId: id, draft: null, error: '', saving: false, preview: null, search: '', open: {}, rows: new Set() };
     this._select(id, true);
     const host = document.createElement('div');
     host.setAttribute('data-plooum-cover-schedule-dialog', '');
@@ -510,7 +529,9 @@ class HaPlooumCoverScheduleCard extends LitElement {
     if (!force && this._dirty() && !window.confirm(t('Discard your unsaved changes?'))) return;
     const draft = draftOf(this._engineGroup(id));
     if (!id) draft.name = '';
-    Object.assign(this._dlg, { groupId: id, draft, saved: JSON.stringify(engineGroup(draft)), error: '', preview: null });
+    Object.assign(this._dlg, {
+      groupId: id, draft, saved: JSON.stringify(engineGroup(draft)), error: '', preview: null, search: '', open: {}, rows: new Set(),
+    });
     this._schedulePreview(0);
     this._renderDialog();
   }
@@ -582,12 +603,49 @@ class HaPlooumCoverScheduleCard extends LitElement {
     this._select(left.length ? left[0].id : null, true);
   }
 
-  /** Cover entities, with the group that already has each one (a cover belongs to one group). */
-  _covers() {
+  /** The group (other than the one edited) that already has each cover (a cover belongs to one group). */
+  _owners() {
     const owners = {};
     for (const g of this._allGroups) if (g.id !== this._dlg.groupId) for (const c of g.covers) owners[c] = g.name;
-    return Object.keys(this.hass.states).filter((e) => e.startsWith('cover.')).sort()
-      .map((entity) => ({ entity, owner: owners[entity] }));
+    return owners;
+  }
+
+  /**
+   * The covers that can join the edited group, by floor and area (Home Assistant's registries; an entity's own
+   * area, else its device's): [{ floor, areas: [{ key, name, covers: [entity] }] }], floors by level, areas and
+   * covers by name, "No area" last. Covers of other groups are left out (listed apart).
+   */
+  _coverTree() {
+    const hass = this.hass;
+    const owners = this._owners();
+    const entities = hass.entities || {};
+    const devices = hass.devices || {};
+    const areas = hass.areas || {};
+    const floors = hass.floors || {};
+    const byName = (a, b) => a.name.localeCompare(b.name, LANG);
+    const tree = new Map(); // floor id ('' none) -> Map(area id ('' none) -> covers)
+    for (const entity of Object.keys(hass.states).filter((e) => e.startsWith('cover.'))) {
+      if (owners[entity]) continue;
+      const reg = entities[entity] || {};
+      const areaId = reg.area_id || (devices[reg.device_id] && devices[reg.device_id].area_id) || '';
+      const floorId = (areas[areaId] && areas[areaId].floor_id) || '';
+      if (!tree.has(floorId)) tree.set(floorId, new Map());
+      const inFloor = tree.get(floorId);
+      if (!inFloor.has(areaId)) inFloor.set(areaId, []);
+      inFloor.get(areaId).push(entity);
+    }
+    const out = [...tree.entries()].map(([floorId, inFloor]) => ({
+      key: floorId,
+      name: floorId ? ((floors[floorId] && floors[floorId].name) || floorId) : '',
+      level: floorId && floors[floorId] && Number.isFinite(floors[floorId].level) ? floors[floorId].level : 999,
+      areas: [...inFloor.entries()].map(([areaId, covers]) => ({
+        key: areaId || '_none',
+        name: areaId ? ((areas[areaId] && areas[areaId].name) || areaId) : t('No area'),
+        none: !areaId,
+        covers: covers.sort((x, y) => this._entityName(x).localeCompare(this._entityName(y), LANG)),
+      })).sort((x, y) => (x.none - y.none) || byName(x, y)),
+    }));
+    return out.sort((x, y) => (!x.key - !y.key) || (x.level - y.level) || byName(x, y));
   }
 
   /** Entities that can hold a cover up: door-like binary sensors first, then the others. */
@@ -636,6 +694,12 @@ class HaPlooumCoverScheduleCard extends LitElement {
             ${this._coversTemplate(d)}
           </section>
 
+          ${d.covers.length ? html`
+            <section>
+              <h3>${t('Covers of the group ({count})', { count: d.covers.length })}</h3>
+              ${this._coverRowsTemplate(d)}
+            </section>` : nothing}
+
           <section>
             <h3>${d.weekend ? t('Monday to Friday') : t('Every day')}</h3>
             ${this._planTemplate(d.weekday, 'weekday')}
@@ -650,13 +714,6 @@ class HaPlooumCoverScheduleCard extends LitElement {
             <section>
               <h3>${t('Weekend')}</h3>
               ${this._planTemplate(d.weekend, 'weekend')}
-            </section>` : nothing}
-
-          ${d.covers.length ? html`
-            <section>
-              <h3>${t('Doors')}</h3>
-              <p class="muted">${t('A cover tied to a door is not lowered while the door is open.')}</p>
-              ${this._doorsTemplate(d)}
             </section>` : nothing}
 
           <section>
@@ -694,19 +751,127 @@ class HaPlooumCoverScheduleCard extends LitElement {
   }
 
   _coversTemplate(d) {
-    const covers = this._covers();
-    if (!covers.length) return html`<p class="muted">${t('No cover entity in Home Assistant.')}</p>`;
+    const dlg = this._dlg;
+    const owners = this._owners();
+    const tree = this._coverTree();
+    const taken = Object.keys(owners).filter((e) => this.hass.states[e]).sort();
+    if (!tree.length && !taken.length) return html`<p class="muted">${t('No cover entity in Home Assistant.')}</p>`;
+    const query = (dlg.search || '').trim().toLowerCase();
+    const matches = (entity, area) => !query || [this._entityName(entity), entity, area.name].some((x) => x.toLowerCase().includes(query));
+    const toggle = (entities, on) => this._edit((x) => {
+      x.covers = on ? [...x.covers, ...entities.filter((e) => !x.covers.includes(e))] : x.covers.filter((e) => !entities.includes(e));
+    });
+    const several = tree.length > 1 || (tree[0] && tree[0].key);
     return html`
-      <div class="chips">
-        ${covers.map(({ entity, owner }) => {
-          const on = d.covers.includes(entity);
+      <label class="search">
+        <ha-icon icon="mdi:magnify"></ha-icon>
+        <input type="search" data-field="search" placeholder=${t('Search a cover…')} .value=${dlg.search || ''}
+          @input=${(e) => { dlg.search = e.target.value; this._renderDialog(); }}>
+      </label>
+      <div class="tree">
+        ${tree.map((floor) => {
+          const areas = floor.areas.map((area) => ({ ...area, shown: area.covers.filter((e) => matches(e, area)) })).filter((a) => a.shown.length);
+          if (!areas.length) return nothing;
           return html`
-            <button class="chip ${on ? 'on' : ''}" data-entity=${entity} ?disabled=${!!owner && !on}
-              title=${owner ? t('in {group}', { group: owner }) : entity}
-              @click=${() => this._edit((x) => { x.covers = on ? x.covers.filter((c) => c !== entity) : [...x.covers, entity]; })}>
-              ${on ? html`<ha-icon icon="mdi:check"></ha-icon>` : nothing}${this._entityName(entity)}
-              ${owner && !on ? html`<span class="muted small">${t('in {group}', { group: owner })}</span>` : nothing}
-            </button>`;
+            ${several && !(!floor.key && areas.every((x) => x.none)) ? html`<div class="floor">${floor.key ? floor.name : t('No floor')}</div>` : nothing}
+            ${areas.map((area) => {
+              const picked = area.covers.filter((e) => d.covers.includes(e)).length;
+              const state = picked === 0 ? 'none' : picked === area.covers.length ? 'all' : 'some';
+              const open = query ? true : (dlg.open[area.key] ?? picked > 0);
+              return html`
+                <div class="area" data-area=${area.key}>
+                  <div class="area-head">
+                    <button class="box ${state}" role="checkbox" aria-checked=${state === 'all' ? 'true' : state === 'some' ? 'mixed' : 'false'}
+                      aria-label=${area.name} @click=${() => toggle(area.covers, state !== 'all')}>
+                      <ha-icon icon=${state === 'all' ? 'mdi:checkbox-marked' : state === 'some' ? 'mdi:minus-box' : 'mdi:checkbox-blank-outline'}></ha-icon>
+                    </button>
+                    <button class="area-name" aria-expanded=${open ? 'true' : 'false'}
+                      @click=${() => { dlg.open[area.key] = !open; this._renderDialog(); }}>
+                      <span>${area.name}</span><span class="muted small">${picked}/${area.covers.length}</span>
+                      <ha-icon icon=${open ? 'mdi:chevron-up' : 'mdi:chevron-down'}></ha-icon>
+                    </button>
+                  </div>
+                  ${open ? html`
+                    <div class="area-covers">
+                      ${area.shown.map((entity) => {
+                        const on = d.covers.includes(entity);
+                        return html`
+                          <label class="cover-pick" data-entity=${entity}>
+                            <input type="checkbox" .checked=${on} @change=${(e) => toggle([entity], e.target.checked)}>
+                            ${this._entityName(entity)}
+                          </label>`;
+                      })}
+                    </div>` : nothing}
+                </div>`;
+            })}`;
+        })}
+      </div>
+      ${taken.length ? html`
+        <div class="taken">
+          <span class="muted small">${t('In other groups ({count})', { count: taken.length })}</span>
+          <span class="taken-list">${taken.map((e) => html`<span data-entity=${e}>${this._entityName(e)} · <i>${owners[e]}</i></span>`)}</span>
+        </div>` : nothing}
+    `;
+  }
+
+  /** One line per cover of the group: its door and its own positions, opened by the gear. */
+  _coverRowsTemplate(d) {
+    const dlg = this._dlg;
+    const doors = this._doors();
+    const positionSelect = (cover, action) => {
+      const own = (d.positions[cover] || {})[action];
+      const steps = Array.from({ length: 21 }, (_, i) => i * 5);
+      return html`
+        <label class="field">${t(action === 'open' ? 'When opening' : 'When closing')}
+          <select data-field=${`position-${action}`} @change=${(ev) => this._edit((x) => {
+            const value = ev.target.value;
+            x.positions[cover] = { ...(x.positions[cover] || {}), [action]: value === '' ? null : Number(value) };
+          })}>
+            <option value="" ?selected=${own === null || own === undefined}>${t('As the group')}</option>
+            ${steps.map((v) => html`<option value=${v} ?selected=${own === v}>${v} %</option>`)}
+            ${own !== null && own !== undefined && own % 5 ? html`<option value=${own} selected>${own} %</option>` : nothing}
+          </select>
+        </label>`;
+    };
+    return html`
+      <div class="rows">
+        ${d.covers.map((cover) => {
+          const door = (d.doors[cover] || [])[0];
+          const own = d.positions[cover] || {};
+          const open = dlg.rows.has(cover);
+          const hasOwn = ACTIONS.some((a) => own[a] !== null && own[a] !== undefined);
+          return html`
+            <div class="cover-row ${open ? 'open' : ''}" data-cover=${cover}>
+              <div class="cover-head">
+                <ha-icon icon="mdi:window-shutter"></ha-icon>
+                <span class="grow">${this._entityName(cover)}</span>
+                ${door ? html`<span class="tag" data-tag="door"><ha-icon icon="mdi:door"></ha-icon>${this._entityName(door)}</span>` : nothing}
+                ${ACTIONS.filter((a) => own[a] !== null && own[a] !== undefined).map((a) => html`
+                  <span class="tag accent" data-tag=${a}><ha-icon icon=${a === 'open' ? 'mdi:arrow-up' : 'mdi:arrow-down'}></ha-icon>${own[a]} %</span>`)}
+                ${!door && !hasOwn ? html`<span class="muted small">${t('As the group')}</span>` : nothing}
+                <button class="icon-btn small" data-action="settings" title=${t('Settings of this cover')} aria-label=${t('Settings of this cover')}
+                  aria-expanded=${open ? 'true' : 'false'}
+                  @click=${() => { if (open) dlg.rows.delete(cover); else dlg.rows.add(cover); this._renderDialog(); }}>
+                  <ha-icon icon=${open ? 'mdi:chevron-up' : 'mdi:cog-outline'}></ha-icon></button>
+                <button class="icon-btn small" data-action="remove" title=${t('Remove from the group')} aria-label=${t('Remove from the group')}
+                  @click=${() => this._edit((x) => { x.covers = x.covers.filter((c) => c !== cover); })}>
+                  <ha-icon icon="mdi:close"></ha-icon></button>
+              </div>
+              ${open ? html`
+                <div class="cover-settings">
+                  <label class="field" title=${t('A cover tied to a door is not lowered while the door is open.')}>${t('Door')}
+                    <select data-field="door" @change=${(ev) => this._edit((x) => {
+                      const rest = (x.doors[cover] || []).slice(1);
+                      x.doors[cover] = ev.target.value ? [ev.target.value, ...rest] : rest;
+                    })}>
+                      <option value="" ?selected=${!door}>${t('No door')}</option>
+                      ${doors.map((e) => html`<option value=${e} ?selected=${door === e}>${this._entityName(e)}</option>`)}
+                    </select>
+                  </label>
+                  ${positionSelect(cover, 'open')}
+                  ${positionSelect(cover, 'close')}
+                </div>` : nothing}
+            </div>`;
         })}
       </div>`;
   }
@@ -762,26 +927,6 @@ class HaPlooumCoverScheduleCard extends LitElement {
           <input type="range" min="0" max="100" step="5" data-field="position" .value=${String(e.position)}
             @change=${(ev) => edit((x) => { x.position = Number(ev.target.value); })}>
         </label>
-      </div>`;
-  }
-
-  _doorsTemplate(d) {
-    const doors = this._doors();
-    return html`
-      <div class="doors">
-        ${d.covers.map((cover) => {
-          const list = d.doors[cover] || [];
-          return html`
-            <label class="field door" data-cover=${cover}>${this._entityName(cover)}
-              <select data-field="door" @change=${(ev) => this._edit((x) => {
-                const rest = list.slice(1);
-                x.doors[cover] = ev.target.value ? [ev.target.value, ...rest] : rest;
-              })}>
-                <option value="" ?selected=${!list[0]}>${t('No door')}</option>
-                ${doors.map((e) => html`<option value=${e} ?selected=${list[0] === e}>${this._entityName(e)}</option>`)}
-              </select>
-            </label>`;
-        })}
       </div>`;
   }
 
@@ -1229,10 +1374,144 @@ const DIALOG_STYLES = css`
   .event-head select {
     margin-left: auto;
   }
-  .doors {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  .search {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 10px;
+    margin-bottom: 8px;
+    border: 1px solid var(--divider-color, #ccc);
+    border-radius: 8px;
+    color: var(--secondary-text-color, #727272);
+  }
+  .search input {
+    flex: 1;
+    min-height: 36px;
+    border: none;
+    outline: none;
+    background: none;
+    color: var(--primary-text-color, #212121);
+    font-size: 14px;
+  }
+  .tree {
+    border: 1px solid var(--divider-color, #ddd);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .floor {
+    padding: 6px 10px 2px;
+    font-size: 12px;
+    color: var(--secondary-text-color, #727272);
+    background: var(--secondary-background-color, #f5f5f5);
+  }
+  .area + .area,
+  .floor + .area {
+    border-top: 1px solid var(--divider-color, #eee);
+  }
+  .area-head {
+    display: flex;
+    align-items: center;
+  }
+  .box,
+  .area-name {
+    border: none;
+    background: none;
+    cursor: pointer;
+  }
+  .box {
+    padding: 8px 4px 8px 10px;
+    color: var(--secondary-text-color, #727272);
+  }
+  .box.all,
+  .box.some {
+    color: var(--primary-color, #03a9f4);
+  }
+  .box ha-icon {
+    --mdc-icon-size: 20px;
+  }
+  .area-name {
+    flex: 1;
+    display: flex;
+    align-items: center;
     gap: 8px;
+    padding: 8px 10px 8px 4px;
+    text-align: left;
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .area-name ha-icon {
+    margin-left: auto;
+    color: var(--secondary-text-color, #727272);
+  }
+  .area-covers {
+    display: flex;
+    flex-direction: column;
+    padding: 0 10px 6px 38px;
+  }
+  .cover-pick {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 0;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .taken {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: 8px;
+  }
+  .taken-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 14px;
+    font-size: 13px;
+    color: var(--secondary-text-color, #727272);
+  }
+  .rows {
+    border: 1px solid var(--divider-color, #ddd);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .cover-row + .cover-row {
+    border-top: 1px solid var(--divider-color, #eee);
+  }
+  .cover-row.open {
+    background: var(--secondary-background-color, #f5f5f5);
+  }
+  .cover-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 4px 4px 10px;
+    font-size: 14px;
+  }
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 12px;
+    background: var(--secondary-background-color, #eee);
+    color: var(--secondary-text-color, #727272);
+  }
+  .cover-row.open .tag {
+    background: var(--card-background-color, #fff);
+  }
+  .tag.accent {
+    background: color-mix(in srgb, var(--primary-color, #03a9f4) 15%, transparent);
+    color: var(--primary-color, #03a9f4);
+  }
+  .tag ha-icon {
+    --mdc-icon-size: 14px;
+  }
+  .cover-settings {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 8px;
+    padding: 4px 10px 10px 36px;
   }
   .days {
     display: grid;
