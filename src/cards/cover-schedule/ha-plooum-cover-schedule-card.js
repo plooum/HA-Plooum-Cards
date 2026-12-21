@@ -1,6 +1,6 @@
 import { LitElement, html, css, nothing, render as litRender } from "lit";
 
-const CARD_VERSION = '1.3.0';
+const CARD_VERSION = '1.3.1';
 
 /*
  * Cover schedule card: the interface of the Plooum Cover Scheduler integration
