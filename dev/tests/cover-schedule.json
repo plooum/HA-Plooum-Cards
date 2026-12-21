@@ -134,6 +134,71 @@
       "finally": [
         { "js": "if (S.confirm) window.confirm = S.confirm; if (S.c) S.c._closeDialog(true); const cur = (await S.ws('get')).config; for (const g of cur.groups) if (!S.snap.groups.some((x) => x.id === g.id)) await S.ws('group/delete', { group_id: g.id }); for (const g of S.snap.groups) await S.ws('group/save', { group: g });" }
       ]
+    },
+    {
+      "name": "modes: create a shared mode, current positions, apply now, delete",
+      "steps": [
+        { "js": "S.ws = (t, d = {}) => T.hass().callWS({ type: 'plooum_cover_scheduler/' + t, ...d }); S.snap = (await S.ws('get')).config; S.c = (await T.card.rendered('ha-plooum-cover-schedule-card', 2))[0]; await waitFor(() => S.c._data, 5000, 'data'); const pos = { living_room: 100, kitchen: 60, hallway: 30, bedroom: 100 }; for (const [c, p] of Object.entries(pos)) await T.card.call('cover', 'set_cover_position', { entity_id: `cover.${c}_cover`, position: p }); await waitFor(() => T.hass().states['cover.hallway_cover'].attributes.current_position === 30 && T.hass().states['cover.kitchen_cover'].attributes.current_position === 60, 10000, 'positions'); S.c._openDialog(); S.r = S.c.dialogRoot; S.mode = async () => (await S.ws('get')).config.modes.find((m) => m.name === 'Test night'); S.confirm = window.confirm; window.confirm = () => true; S.r.querySelector('[data-tab=modes]').click();" },
+        { "js": "const add = S.r.querySelector('.add-mode'); if (add) add.click(); const n = S.r.querySelector('[data-field=mode-name]'); n.value = 'Test night'; n.dispatchEvent(new Event('input')); S.r.querySelector('[data-action=mode-current]').click();" },
+        { "assert": "S.r.querySelector('[data-field=mode-all]').checked && S.r.querySelectorAll('.mode-cover').length === 4 && S.r.querySelector('.tab.on .dot')", "msg": "All groups ticked, a line per cover of the two groups, marked unsaved" },
+        { "assert": "JSON.stringify(S.c._dlg.m.draft.positions) === JSON.stringify({ 'cover.living_room_cover': 100, 'cover.kitchen_cover': 60, 'cover.hallway_cover': 30, 'cover.bedroom_cover': 100 })", "msg": "Use current positions sets every slider to where its cover is", "show": "S.c._dlg.m.draft.positions" },
+        { "assert": "S.r.querySelector('[data-action=mode-apply]').disabled", "msg": "Apply now waits for the save" },
+        { "js": "S.r.querySelector('[data-action=save]').click();" },
+        { "assert": "await waitFor(async () => { const m = await S.mode(); return m && m.groups === null && m.positions['cover.kitchen_cover'] === 60 && Object.keys(m.positions).length === 4; }, 5000, 'saved')", "msg": "the engine has the shared mode" },
+        { "assert": "await waitFor(() => !S.r.querySelector('.tab.on .dot') && !S.r.querySelector('[data-action=mode-apply]').disabled, 3000, 'clean')", "msg": "saved: Apply now is enabled" },
+        { "shot": "modes-tab.png" },
+        { "js": "const k = S.r.querySelector('.mode-cover[data-cover=\"cover.kitchen_cover\"] [data-field=mode-position]'); k.value = '20'; k.dispatchEvent(new Event('input')); S.r.querySelector('[data-action=save]').click();" },
+        { "assert": "await waitFor(async () => (await S.mode()).positions['cover.kitchen_cover'] === 20, 5000, 'saved')", "msg": "a new position is saved" },
+        { "js": "await waitFor(() => !S.r.querySelector('[data-action=mode-apply]').disabled, 3000, 'enabled'); S.r.querySelector('[data-action=mode-apply]').click();" },
+        { "assert": "await T.card.waitState('cover.kitchen_cover', (s) => s.attributes.current_position === 20, 10000)", "msg": "Apply now moves the kitchen cover to 20 %" },
+        { "js": "S.r.querySelector('[data-action=delete]').click();" },
+        { "assert": "await waitFor(async () => !(await S.mode()), 5000, 'deleted')", "msg": "the mode is deleted" }
+      ],
+      "finally": [
+        { "js": "if (S.confirm) window.confirm = S.confirm; if (S.c) S.c._closeDialog(true); const cur = (await S.ws('get')).config; for (const g of S.snap.groups) await S.ws('group/save', { group: g }); for (const m of cur.modes || []) if (!(S.snap.modes || []).some((x) => x.id === m.id)) await S.ws('mode/delete', { mode_id: m.id }).catch(() => {}); for (const c of ['living_room', 'kitchen', 'hallway', 'bedroom']) await T.card.call('cover', 'set_cover_position', { entity_id: `cover.${c}_cover`, position: 100 });" }
+      ]
+    },
+    {
+      "name": "modes: an event targets a mode, a forced extra event",
+      "steps": [
+        { "js": "S.ws = (t, d = {}) => T.hass().callWS({ type: 'plooum_cover_scheduler/' + t, ...d }); S.snap = (await S.ws('get')).config; S.bed = S.snap.groups.find((g) => g.name === 'Bedroom'); S.mode = await S.ws('mode/save', { mode: { name: 'Test cats', groups: null, positions: { 'cover.bedroom_cover': 30 } } }); S.c = (await T.card.rendered('ha-plooum-cover-schedule-card', 2))[0]; await waitFor(() => S.c._data && S.c._modes.some((m) => m.id === S.mode.id), 5000, 'data'); S.c._openDialog(S.bed.id); S.r = S.c.dialogRoot; S.set = (el, v) => { el.value = v; el.dispatchEvent(new Event('change')); }; S.ev = (a) => S.r.querySelector(`.event[data-plan=weekday][data-action=${a}]`); S.x = () => S.r.querySelectorAll('.event.extra[data-plan=weekday]'); S.saved = async () => (await S.ws('get')).config.groups.find((g) => g.id === S.bed.id); S.confirm = window.confirm; window.confirm = () => true;" },
+        { "assert": "S.ev('close').querySelector('[data-field=mode]') && S.ev('close').querySelector('[data-field=position]')", "msg": "a Target selector next to the position" },
+        { "js": "S.set(S.ev('close').querySelector('[data-field=mode]'), S.mode.id);" },
+        { "assert": "!S.ev('close').querySelector('[data-field=position]')", "msg": "with a mode the position slider goes" },
+        { "js": "S.r.querySelector('.add-event[data-plan=weekday]').click(); S.set(S.x()[0].querySelector('[data-field=action]'), 'force'); S.set(S.x()[0].querySelector('[data-field=type]'), 'sun');" },
+        { "assert": "S.x()[0].dataset.action === 'force' && S.x()[0].querySelector('.event-head ha-icon').getAttribute('icon') === 'mdi:swap-vertical' && S.x()[0].querySelector('[data-field=sun_direction]')", "msg": "Forced has its icon and, with the sun, a direction" },
+        { "js": "S.set(S.x()[0].querySelector('[data-field=sun_direction]'), 'rising');" },
+        { "assert": "S.x()[0].querySelector('[data-field=sun]').selectedOptions[0].textContent === 'Sunrise'", "msg": "sun labels follow the rising direction" },
+        { "assert": "S.r.querySelector('.hint').textContent.includes('Forced moves the covers')", "msg": "the hint tells what Forced does" },
+        { "js": "S.set(S.x()[0].querySelector('[data-field=mode]'), S.mode.id);" },
+        { "assert": "await waitFor(() => S.r.querySelector('.day .extra.force ha-icon') && S.r.querySelector('.day .down[title]'), 5000, 'preview')", "msg": "the coming days show the forced icon and the mode name" },
+        { "js": "S.x()[0].scrollIntoView({ block: 'center' }); await new Promise((r) => setTimeout(r, 300));" },
+        { "shot": "forced-event.png" },
+        { "js": "S.r.querySelector('[data-action=save]').click();" },
+        { "assert": "await waitFor(async () => { const g = await S.saved(); const e = g.weekday.extra; return g.weekday.close.mode === S.mode.id && e.length === 1 && e[0].action === 'force' && e[0].sun_direction === 'rising' && e[0].mode === S.mode.id; }, 5000, 'saved')", "msg": "the engine has the mode targets and the forced sun event", "show": "(await S.saved()).weekday" },
+        { "js": "S.r.querySelector('[data-tab=modes]').click();" },
+        { "assert": "S.r.querySelector('.chip.on[data-mode]').textContent.includes('Test cats')", "msg": "the mode is listed" },
+        { "js": "S.r.querySelector('[data-action=delete]').click();" },
+        { "assert": "await waitFor(() => S.r.querySelector('.bottom .error') && S.r.querySelector('.bottom .error').textContent.trim().length > 5, 5000, 'error')", "msg": "deleting a mode an event uses is refused, the engine's message shown", "show": "S.r.querySelector('.bottom').textContent" },
+        { "assert": "(await S.ws('get')).config.modes.some((m) => m.id === S.mode.id)", "msg": "the mode is still there" }
+      ],
+      "finally": [
+        { "js": "if (S.confirm) window.confirm = S.confirm; if (S.c) S.c._closeDialog(true); for (const g of S.snap.groups) await S.ws('group/save', { group: g }); const cur = (await S.ws('get')).config; for (const m of cur.modes || []) if (!(S.snap.modes || []).some((x) => x.id === m.id)) await S.ws('mode/delete', { mode_id: m.id }).catch(() => {});" }
+      ]
+    },
+    {
+      "name": "card: a mode chip applies the mode to its group",
+      "steps": [
+        { "js": "S.ws = (t, d = {}) => T.hass().callWS({ type: 'plooum_cover_scheduler/' + t, ...d }); S.snap = (await S.ws('get')).config; S.gf = S.snap.groups.find((g) => g.name === 'Ground floor'); S.mode = await S.ws('mode/save', { mode: { name: 'Test half', groups: null, positions: { 'cover.living_room_cover': 50, 'cover.bedroom_cover': 50 } } }); S.c = (await T.card.rendered('ha-plooum-cover-schedule-card', 2))[0]; for (const c of ['living_room', 'bedroom']) await T.card.call('cover', 'set_cover_position', { entity_id: `cover.${c}_cover`, position: 100 }); await waitFor(() => S.c.shadowRoot.querySelectorAll('.mode-chip[data-mode]').length >= 2, 5000, 'chips');" },
+        { "assert": "S.c.shadowRoot.querySelectorAll(`.mode-chip[data-mode=\"${S.mode.id}\"]`).length === 2", "msg": "a chip for the shared mode under each group" },
+        { "js": "S.c.shadowRoot.querySelector(`.row[data-group=\"${S.gf.id}\"] .mode-chip[data-mode=\"${S.mode.id}\"]`).click();" },
+        { "assert": "await T.card.waitState('cover.living_room_cover', (s) => s.attributes.current_position === 50, 10000)", "msg": "the Ground floor cover goes to 50 %" },
+        { "js": "await new Promise((r) => setTimeout(r, 2500));" },
+        { "assert": "T.hass().states['cover.bedroom_cover'].attributes.current_position === 100", "msg": "the Bedroom cover does not move" }
+      ],
+      "finally": [
+        { "js": "const cur = (await S.ws('get')).config; for (const m of cur.modes || []) if (!(S.snap.modes || []).some((x) => x.id === m.id)) await S.ws('mode/delete', { mode_id: m.id }).catch(() => {}); for (const c of ['living_room', 'bedroom']) await T.card.call('cover', 'set_cover_position', { entity_id: `cover.${c}_cover`, position: 100 });" }
+      ]
     }
   ]
 }
