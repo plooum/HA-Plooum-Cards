@@ -1042,9 +1042,11 @@ views:
               - name: Terrarium
                 temperature: sensor.terrarium_temperature
                 humidity: sensor.terrarium_humidity
-          # No pulse, higher threshold (only Outside alerts), temperatures without decimals.
+          # No pulse, no animation (still water, fog without trickles), higher threshold (only Outside
+          # alerts), temperatures without decimals.
           - type: custom:ha-plooum-climate-band-card
             pulse: false
+            animate: false
             threshold: 70
             temp_decimals: 0
             rooms:

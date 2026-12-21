@@ -4,10 +4,13 @@ const CARD_VERSION = '1.1.0';
 
 /*
  * Every room's temperature and humidity in one band:
- * - the band's color glides from room to room with the temperature (cold blue to hot coral);
+ * - the band's color glides from room to room with the temperature (cold blue to hot coral), under a
+ *   glass capsule (outline and highlight);
  * - a "water table" rises inside it with the humidity, one smooth curve across the rooms, darker
- *   towards the bottom;
- * - a humidity above the threshold pulses in red (only the value, the band stays calm).
+ *   towards the bottom; it ripples and bubbles rise in it;
+ * - a humidity above the threshold fogs the room's glass, with droplets trickling down, and its value
+ *   pulses in red.
+ * The waves, bubbles and trickles stop with `animate: false` or when the system asks for reduced motion.
  * Too narrow for every room on one line (a phone), the band splits into two lines: the first half of
  * the rooms on top, the rest centered under them, with the same room width.
  * A tap on a room opens its history: the temperature as a line, the humidity as the same water table, the
@@ -37,6 +40,7 @@ const FR = {
   'Layout and scale': 'Disposition et échelle',
   'Humidity alert above ({value} %)': "Alerte d'humidité au-dessus de ({value} %)",
   'Pulse the humidity alert': "Faire pulser l'alerte d'humidité",
+  'Animate the water and the condensation': "Animer l'eau et la buée",
   'Empty band at ({value} %)': 'Bande vide à ({value} %)',
   'Full band at ({value} %)': 'Bande pleine à ({value} %)',
   'Two lines below, per room ({value} px)': 'Deux lignes sous ({value} px) par pièce',
@@ -94,6 +98,7 @@ const DEFAULTS = {
   min_room_width: 80,
   temp_decimals: 1,
   pulse: true,
+  animate: true,
 };
 
 // Temperature -> color, from cold to hot: the first stop whose `below` is above the value.
@@ -115,6 +120,11 @@ const PERIODS = [
   { key: '30d', label: '30 d', hours: 24 * 30, source: 'statistics' },
 ];
 const MAX_POINTS = 300;
+
+// The water's ripple: a wave every WAVE_LENGTH px, drawn every WAVE_STEP px, played in WAVE_FRAMES frames.
+const WAVE_LENGTH = 46;
+const WAVE_STEP = 6;
+const WAVE_FRAMES = 8;
 
 const ONE_LINE_HEIGHT = 44;
 const STACKED_HEIGHT = 52;
@@ -599,21 +609,116 @@ class HaPlooumClimateBandCard extends LitElement {
     `;
   }
 
-  // The water table: a smooth curve through each room's level, flat at both ends, closed at the bottom.
-  static waterPath(levels, roomWidth, height) {
-    const pts = levels.map((y, i) => [(i + 0.5) * roomWidth, y]);
-    const width = roomWidth * levels.length;
-    let d = `M0 ${pts[0][1]} L${pts[0][0]} ${pts[0][1]}`;
-    for (let i = 1; i < pts.length; i++) {
-      const [x0, y0] = pts[i - 1];
-      const [x1, y1] = pts[i];
-      const mx = (x0 + x1) / 2;
-      d += ` C${mx} ${y0} ${mx} ${y1} ${x1} ${y1}`;
-    }
-    return `${d} L${width} ${pts[pts.length - 1][1]} L${width} ${height} L0 ${height}Z`;
+  // Pseudo-random number in [0, 1) from a seed: droplets and bubbles keep their place from one render to the next.
+  static rand(seed) {
+    const x = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
+    return x - Math.floor(x);
   }
 
-  _renderLine(rooms, index, roomWidth, stacked) {
+  // The water table's height at x: eased from one room's center to the next, flat beyond the end rooms.
+  static surfaceAt(levels, roomWidth, x) {
+    const n = levels.length;
+    const u = x / roomWidth - 0.5;
+    if (u <= 0) return levels[0];
+    if (u >= n - 1) return levels[n - 1];
+    const i = Math.floor(u);
+    const f = u - i;
+    return levels[i] + (levels[i + 1] - levels[i]) * f * f * (3 - 2 * f);
+  }
+
+  // The water's surface, a point every WAVE_STEP px from just before the band to just after it, with a ripple
+  // of amplitude `amp` shifted by `phase` (radians). The ripple fades out near the bottom of the band, so a
+  // room without water stays dry. Every phase gives the same number of points, so the frames morph into
+  // one another.
+  static surface(levels, roomWidth, height, amp = 0, phase = 0) {
+    const width = roomWidth * levels.length;
+    const pts = [];
+    for (let k = -1; k * WAVE_STEP <= width + WAVE_STEP; k++) {
+      const x = k * WAVE_STEP;
+      const base = HaPlooumClimateBandCard.surfaceAt(levels, roomWidth, x);
+      const fade = Math.min(1, Math.max(0, (height - base) / 6));
+      const y = Math.min(height, base + fade * amp * Math.sin((2 * Math.PI * x) / WAVE_LENGTH + phase));
+      pts.push(`${x} ${y.toFixed(2)}`);
+    }
+    return pts;
+  }
+
+  // The water table: the surface, closed at the bottom of the band.
+  static waterPath(levels, roomWidth, height, amp = 0, phase = 0) {
+    const pts = HaPlooumClimateBandCard.surface(levels, roomWidth, height, amp, phase);
+    const right = pts[pts.length - 1].split(' ')[0];
+    return `M${pts.join(' L')} L${right} ${height} L${-WAVE_STEP} ${height}Z`;
+  }
+
+  // The water's frames (one when still): the front water, a lighter wave behind it running the other way, and
+  // the bright line of the surface. Cached per line, as hass updates far more often than the humidity.
+  _water(index, levels, roomWidth, height, still) {
+    const key = `${levels.join(',')}|${roomWidth}|${height}|${still}`;
+    this._waterCache = this._waterCache || {};
+    const hit = this._waterCache[index];
+    if (hit && hit.key === key) return hit.value;
+    const C = HaPlooumClimateBandCard;
+    const amp = Math.min(1.6, height * 0.035);
+    const phases = still ? [0] : Array.from({ length: WAVE_FRAMES + 1 }, (_, k) => (2 * Math.PI * k) / WAVE_FRAMES);
+    const backLevels = levels.map((y) => (y >= height ? height : y - 2));
+    const value = {
+      front: phases.map((p) => C.waterPath(levels, roomWidth, height, amp, p)),
+      back: phases.map((p) => C.waterPath(backLevels, roomWidth, height, amp, Math.PI - p)),
+      line: phases.map((p) => `M${C.surface(levels, roomWidth, height, amp, p).join(' L')}`),
+    };
+    this._waterCache[index] = { key, value };
+    return value;
+  }
+
+  // Droplets on the fogged glass of a room above the threshold, and (animated) drops trickling down.
+  _condensation(room, i, index, roomWidth, height, still, dropFill) {
+    const C = HaPlooumClimateBandCard;
+    const x0 = i * roomWidth;
+    const scale = height / ONE_LINE_HEIGHT;
+    const count = Math.max(5, Math.min(18, Math.round(roomWidth / 9)));
+    const drops = Array.from({ length: count }, (_, k) => {
+      const seed = 1000 + index * 211 + i * 17 + k;
+      return svg`<circle class="drop" cx=${(x0 + 3 + C.rand(seed) * (roomWidth - 6)).toFixed(1)}
+        cy=${(3 + C.rand(seed + 1) * (height - 6)).toFixed(1)} r=${((0.8 + C.rand(seed + 2) * 1.8) * scale).toFixed(2)}
+        fill=${dropFill}></circle>`;
+    });
+    const trickles = still ? [] : Array.from({ length: roomWidth > 120 ? 2 : 1 }, (_, k) => {
+      const seed = 2000 + index * 211 + i * 17 + k;
+      const x = x0 + roomWidth * (0.12 + 0.76 * C.rand(seed));
+      const y = 2 + C.rand(seed + 1) * height * 0.2;
+      const dur = 4 + C.rand(seed + 2) * 3;
+      const style = `--fall:${(height - y + 4).toFixed(1)}px;animation-duration:${dur.toFixed(2)}s;`
+        + `animation-delay:${(-C.rand(seed + 3) * dur).toFixed(2)}s`;
+      return svg`<g class="trickle" style=${style}>
+        <line class="trail" x1=${x.toFixed(1)} y1=${(y - 7 * scale).toFixed(1)} x2=${x.toFixed(1)} y2=${y.toFixed(1)}></line>
+        <ellipse cx=${x.toFixed(1)} cy=${y.toFixed(1)} rx=${(1.2 * scale).toFixed(2)} ry=${(1.7 * scale).toFixed(2)} fill=${dropFill}></ellipse>
+      </g>`;
+    });
+    return svg`<g class="condensation" data-room=${room.name}>
+      <rect class="fog" x=${x0} y="0" width=${roomWidth} height=${height} fill="url(#f${index})"></rect>
+      ${drops}${trickles}
+    </g>`;
+  }
+
+  // Bubbles rising from the bottom of the band to the water's surface, two per room with water.
+  _bubbles(rooms, levels, index, roomWidth, height) {
+    const C = HaPlooumClimateBandCard;
+    return rooms.flatMap((r, i) => {
+      const top = levels[i] + 3;
+      const bottom = height - 3;
+      if (r.hum === null || bottom - top < 6) return [];
+      return [0, 1].map((k) => {
+        const seed = 3000 + index * 211 + i * 17 + k;
+        const dur = 3 + C.rand(seed + 1) * 2.5;
+        const style = `--rise:${(top - bottom).toFixed(1)}px;animation-duration:${dur.toFixed(2)}s;`
+          + `animation-delay:${(-C.rand(seed + 2) * dur).toFixed(2)}s`;
+        return svg`<circle class="bubble" cx=${((i + 0.2 + 0.6 * C.rand(seed)) * roomWidth).toFixed(1)} cy=${bottom}
+          r=${(0.9 + C.rand(seed + 3) * 0.9).toFixed(2)} style=${style}></circle>`;
+      });
+    });
+  }
+
+  _renderLine(rooms, index, roomWidth, stacked, still) {
     const height = stacked ? STACKED_HEIGHT : ONE_LINE_HEIGHT;
     const width = roomWidth * rooms.length;
     const hMin = Number(this._opt('humidity_min'));
@@ -626,8 +731,14 @@ class HaPlooumClimateBandCard extends LitElement {
     };
     const n = rooms.length;
     const radius = Math.min(22, height / 2);
-    const ids = { temp: `t${index}`, depth: `d${index}`, clip: `c${index}` };
+    const ids = { temp: `t${index}`, depth: `d${index}`, clip: `c${index}`, drop: `r${index}`, sheen: `s${index}` };
     const hasWater = rooms.some((r) => r.hum !== null);
+    const levels = rooms.map((r) => level(r.hum));
+    const water = hasWater ? this._water(index, levels, roomWidth, height, still) : null;
+    // SVG frames morph into one another (CSS can't animate a path's shape everywhere).
+    const morph = (frames, dur) => (still ? nothing
+      : svg`<animate attributeName="d" dur=${dur} repeatCount="indefinite" values=${frames.join(';')}></animate>`);
+    const wet = rooms.map((r, i) => [r, i]).filter(([r]) => r.hum !== null && r.hum > threshold);
     // Temperature row (upper part) and humidity row (lower part) of each room, as tap targets.
     const split = stacked ? 34 : 24;
 
@@ -642,14 +753,36 @@ class HaPlooumClimateBandCard extends LitElement {
             <stop offset="0" stop-color="#85B7EB" stop-opacity="0.3"></stop>
             <stop offset="1" stop-color="#042C53" stop-opacity="0.85"></stop>
           </linearGradient>
+          <linearGradient id=${`f${index}`} x1="0" x2="1">
+            <stop offset="0" stop-color="#fff" stop-opacity="0"></stop>
+            <stop offset="0.2" stop-color="#e8f1fa" stop-opacity="0.34"></stop>
+            <stop offset="0.8" stop-color="#e8f1fa" stop-opacity="0.34"></stop>
+            <stop offset="1" stop-color="#fff" stop-opacity="0"></stop>
+          </linearGradient>
+          <radialGradient id=${ids.drop} cx="0.35" cy="0.3" r="0.7">
+            <stop offset="0" stop-color="#fff" stop-opacity="0.95"></stop>
+            <stop offset="0.3" stop-color="#fff" stop-opacity="0.3"></stop>
+            <stop offset="0.65" stop-color="#fff" stop-opacity="0.08"></stop>
+            <stop offset="1" stop-color="#000" stop-opacity="0.3"></stop>
+          </radialGradient>
+          <linearGradient id=${ids.sheen} x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0" stop-color="#fff" stop-opacity="0.32"></stop>
+            <stop offset="1" stop-color="#fff" stop-opacity="0"></stop>
+          </linearGradient>
           <clipPath id=${ids.clip}><rect width=${width} height=${height} rx=${radius}></rect></clipPath>
         </defs>
         <g clip-path="url(#${ids.clip})">
           <rect width=${width} height=${height} fill="url(#${ids.temp})"></rect>
-          ${hasWater
-            ? svg`<path class="water" d=${HaPlooumClimateBandCard.waterPath(rooms.map((r) => level(r.hum)), roomWidth, height)} fill="url(#${ids.depth})"></path>`
-            : nothing}
+          ${water ? svg`
+            <path class="water-back" d=${water.back[0]}>${morph(water.back, '7s')}</path>
+            <path class="water" d=${water.front[0]} fill="url(#${ids.depth})">${morph(water.front, '5s')}</path>
+            <path class="surface" d=${water.line[0]}>${morph(water.line, '5s')}</path>
+            ${still ? nothing : this._bubbles(rooms, levels, index, roomWidth, height)}` : nothing}
+          ${wet.map(([r, i]) => this._condensation(r, i, index, roomWidth, height, still, `url(#${ids.drop})`))}
+          <rect class="sheen" x=${radius * 0.6} y="1.5" width=${Math.max(0, width - radius * 1.2)} height=${height * 0.4}
+            rx=${height * 0.2} fill="url(#${ids.sheen})"></rect>
         </g>
+        <rect class="outline" x="0.5" y="0.5" width=${width - 1} height=${height - 1} rx=${radius - 0.5}></rect>
         ${rooms.map((r, i) => {
           const x = (i + 0.5) * roomWidth;
           const alert = r.hum !== null && r.hum > threshold;
@@ -692,13 +825,15 @@ class HaPlooumClimateBandCard extends LitElement {
       rooms.length, this._width || 0, Number(this._opt('min_room_width')));
     let start = 0;
     const pulse = this._opt('pulse') !== false;
+    const still = this._opt('animate') === false
+      || !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     return html`
-      <ha-card class=${pulse ? 'pulse' : ''}>
+      <ha-card class=${`${pulse ? 'pulse' : ''} ${still ? '' : 'animate'}`}>
         <div class="lines" style=${`gap: ${LINE_GAP}px`}>
           ${lines.map((count, index) => {
             const slice = rooms.slice(start, start + count);
             start += count;
-            return this._renderLine(slice, index, roomWidth, stacked);
+            return this._renderLine(slice, index, roomWidth, stacked, still);
           })}
         </div>
       </ha-card>
@@ -774,6 +909,64 @@ class HaPlooumClimateBandCard extends LitElement {
         text-anchor: middle;
         font-family: var(--ha-font-family-body, var(--paper-font-body1_-_font-family, sans-serif));
         pointer-events: none;
+        /* A soft dark rim keeps the values readable over the water and the fog. */
+        paint-order: stroke;
+        stroke: rgba(0, 0, 0, 0.32);
+        stroke-width: 1.6px;
+        stroke-linejoin: round;
+      }
+      .water-back {
+        fill: #85b7eb;
+        opacity: 0.28;
+      }
+      .surface {
+        fill: none;
+        stroke: rgba(255, 255, 255, 0.55);
+        stroke-width: 1;
+      }
+      .outline {
+        fill: none;
+        stroke: rgba(255, 255, 255, 0.22);
+        stroke-width: 1;
+      }
+      .sheen,
+      .drop,
+      .fog {
+        pointer-events: none;
+      }
+      .bubble {
+        fill: none;
+        stroke: rgba(255, 255, 255, 0.75);
+        stroke-width: 0.8;
+        opacity: 0;
+        animation: bubble linear infinite;
+      }
+      @keyframes bubble {
+        0% { transform: translateY(0); opacity: 0; }
+        15% { opacity: 0.8; }
+        85% { opacity: 0.7; }
+        100% { transform: translateY(var(--rise)); opacity: 0; }
+      }
+      .trickle {
+        animation: trickle ease-in infinite;
+      }
+      @keyframes trickle {
+        0% { transform: translateY(0); opacity: 0; }
+        8% { opacity: 1; }
+        75% { transform: translateY(var(--fall)); opacity: 1; }
+        100% { transform: translateY(var(--fall)); opacity: 0; }
+      }
+      .trail {
+        stroke: rgba(255, 255, 255, 0.35);
+        stroke-width: 0.9;
+        stroke-linecap: round;
+      }
+      .animate .fog {
+        animation: fog 6s ease-in-out infinite;
+      }
+      @keyframes fog {
+        0%, 100% { opacity: 0.75; }
+        50% { opacity: 1; }
       }
       .temp,
       .name {
@@ -818,8 +1011,13 @@ class HaPlooumClimateBandCard extends LitElement {
         }
       }
       @media (prefers-reduced-motion: reduce) {
-        .pulse .hum.alert {
+        .pulse .hum.alert,
+        .animate .fog {
           animation: none;
+        }
+        .bubble,
+        .trickle {
+          display: none;
         }
       }
       .hit {
@@ -1030,6 +1228,7 @@ const schema = () => [
     type: 'grid', name: '', schema: [
       { name: 'threshold', selector: { number: { min: 0, max: 100, unit_of_measurement: '%', mode: 'box' } } },
       { name: 'pulse', selector: { boolean: {} } },
+      { name: 'animate', selector: { boolean: {} } },
     ],
   },
   {
@@ -1059,6 +1258,7 @@ const roomSchema = () => [
 const LABELS = {
   threshold: 'Humidity alert above ({value} %)',
   pulse: 'Pulse the humidity alert',
+  animate: 'Animate the water and the condensation',
   humidity_min: 'Empty band at ({value} %)',
   humidity_max: 'Full band at ({value} %)',
   min_room_width: 'Two lines below, per room ({value} px)',
@@ -1233,7 +1433,7 @@ if (!window.customCards.some(card => card.type === 'ha-plooum-climate-band-card'
   window.customCards.push({
     type: 'ha-plooum-climate-band-card',
     name: 'Ha Plooum Climate Band Card',
-    description: 'Every room\'s temperature and humidity in one band: its color follows the temperature, a water table rises with the humidity, and a humidity above the threshold pulses in red.',
+    description: 'Every room\'s temperature and humidity in one glass band: its color follows the temperature, a rippling water table rises with the humidity, and a humidity above the threshold fogs the glass and pulses in red.',
     preview: true,
   });
 }

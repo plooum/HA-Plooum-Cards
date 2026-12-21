@@ -423,8 +423,10 @@
       "steps": [
         { "js": "S.cards = await T.card.rendered('ha-plooum-climate-band-card', 4); S.c = S.cards.find((c) => (c.config.rooms || []).length === 7);" },
         { "assert": "S.c.shadowRoot.querySelectorAll('svg.line').length >= 1 && S.c.shadowRoot.querySelectorAll('.hum.alert').length === 3", "msg": "the band renders, Outside, Bedroom and Terrarium above 60 % alert" },
+        { "assert": "S.c.shadowRoot.querySelectorAll('.condensation').length === 3 && S.c.shadowRoot.querySelectorAll('.condensation .drop').length > 10 && S.c.shadowRoot.querySelectorAll('path.water animate, .bubble, .trickle').length > 3", "msg": "the alerting rooms fog up with droplets, the water ripples and bubbles" },
+        { "assert": "(() => { const s = S.cards.find((c) => c.config.animate === false).shadowRoot; return s.querySelectorAll('.condensation').length === 1 && !s.querySelector('animate, .bubble, .trickle'); })()", "msg": "animate: false keeps the fog but stills the water, bubbles and trickles" },
         { "js": "S.v0 = Number(T.hass().states['input_number.living_room_humidity'].state); await T.card.call('input_number', 'set_value', { entity_id: 'input_number.living_room_humidity', value: 77 });" },
-        { "assert": "await waitFor(() => S.c.shadowRoot.querySelectorAll('.hum.alert').length === 4, 8000, 'Living alerts')", "msg": "a humidity raised above the threshold alerts" },
+        { "assert": "await waitFor(() => S.c.shadowRoot.querySelectorAll('.hum.alert').length === 4 && S.c.shadowRoot.querySelector('.condensation[data-room=Living]'), 8000, 'Living alerts')", "msg": "a humidity raised above the threshold alerts and fogs the glass" },
         { "js": "S.c.shadowRoot.querySelector('rect.hit[data-room=Living][data-kind=temperature]').dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));" },
         { "assert": "await waitFor(() => S.c.dialogRoot && S.c.dialogRoot.querySelector('svg.chart .temp-line') && S.c.dialogRoot.querySelector('svg.chart .hum-line'), 8000, 'history chart')", "msg": "a tap opens the room's history with both curves" },
         { "js": "S.c.dialogRoot.querySelector('[data-period=\"7d\"]').click();" },

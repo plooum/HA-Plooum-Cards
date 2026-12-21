@@ -2,11 +2,13 @@
 
 `type: custom:ha-plooum-climate-band-card`
 
-Every room's temperature and humidity in a single band, to keep the top of a dashboard compact:
+Every room's temperature and humidity in a single glass band, to keep the top of a dashboard compact:
 
-- the band's **color glides from room to room with the temperature**, from cold blue to hot coral;
-- a **water table rises inside it with the humidity**, one smooth curve across the rooms, darker towards the bottom;
-- a humidity **above the threshold pulses in red** (only the value: the band itself stays calm).
+- the band's **color glides from room to room with the temperature**, from cold blue to hot coral, under a glass capsule (a light outline and a highlight along the top);
+- a **water table rises inside it with the humidity**, one smooth curve across the rooms, darker towards the bottom; its surface **ripples** and **bubbles** rise in it;
+- a humidity **above the threshold fogs the room's glass**, with droplets and drops trickling down, and its value **pulses in red**.
+
+The waves, bubbles, trickles and fog stop moving with `animate: false`, or when the system asks for reduced motion; the fog and the droplets stay.
 
 ![Climate Band preview](previews/climate-band.png)
 
@@ -22,7 +24,7 @@ On a wide card, all the rooms sit on one line. When a room would get less than `
 | 20 to 22 ° | amber |
 | 22 ° and above | coral |
 
-A room whose temperature is unavailable, unknown, missing or not a number shows a dash, in gray. A room without a humidity sensor (or whose humidity is not a number) has no water under it.
+A room whose temperature is unavailable, unknown, missing or not a number shows a dash, in gray. A room without a humidity sensor (or whose humidity is not a number) has no water under it, and never fogs up.
 
 ## History
 
@@ -43,6 +45,7 @@ A tap on a room opens its history in a dialog:
 | `rooms` | list | **Required** | The rooms, from left to right (see below) |
 | `threshold` | number | `60` | Humidity (%) above which the value pulses in red |
 | `pulse` | boolean | `true` | Pulse the alert; `false` keeps it red and still. The pulse also stops when the system asks for reduced motion |
+| `animate` | boolean | `true` | Animate the water (ripples, bubbles) and the condensation (trickling drops, breathing fog); `false` keeps them still. They also stop when the system asks for reduced motion |
 | `humidity_min` | number | `30` | Humidity (%) at which the band is empty |
 | `humidity_max` | number | `90` | Humidity (%) at which the band is full |
 | `min_room_width` | number | `80` | Width (px) per room under which the band splits into two lines |
