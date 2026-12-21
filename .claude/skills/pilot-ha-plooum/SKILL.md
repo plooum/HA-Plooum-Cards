@@ -18,6 +18,7 @@ Le rôle, la boucle, la relecture et le passage de relais sont dans le skill glo
 - En parallèle : 3-4 sur le fixe, 1-2 sur le portable (7 Go de RAM).
 - Les prompts disent : **navigateur intégré de Claude**, dans leur propre onglet (`tabs_create`) ; suites par `runner.html?suite=...` et `window.uiResult` ; `ui_test.py` / `shot.py` sans interface seulement en repli (utilisateur, 2026-11-07).
 - La carte floorplan tient en un fichier de 7 000 lignes : donne aux PR parallèles des travaux disjoints.
+- **Moteur et carte en parallèle** (prompts 52–53, 2026-12-21) : le prompt du moteur fixe le **contrat de l'API** (champs, commandes, messages d'erreur), celui de la carte le recopie. L'agent du moteur travaille dans le clone voisin sans worktree ; l'agent de la carte écrit l'interface puis **s'arrête** « en attente du moteur » ; à la PR du moteur, le pilote le relance par `SendMessage` avec ce que le moteur fait en plus du contrat. Son HA de worktree charge déjà le clone du moteur. Moteur 6 min, carte 4 + 5 min.
 
 ## Fusionner ici
 
