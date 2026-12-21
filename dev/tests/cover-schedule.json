@@ -199,6 +199,23 @@
       "finally": [
         { "js": "const cur = (await S.ws('get')).config; for (const m of cur.modes || []) if (!(S.snap.modes || []).some((x) => x.id === m.id)) await S.ws('mode/delete', { mode_id: m.id }).catch(() => {}); for (const c of ['living_room', 'bedroom']) await T.card.call('cover', 'set_cover_position', { entity_id: `cover.${c}_cover`, position: 100 });" }
       ]
+    },
+    {
+      "name": "card: a long press on a mode chip saves the current positions",
+      "steps": [
+        { "js": "S.ws = (t, d = {}) => T.hass().callWS({ type: 'plooum_cover_scheduler/' + t, ...d }); S.snap = (await S.ws('get')).config; S.gf = S.snap.groups.find((g) => g.name === 'Ground floor'); S.mode = await S.ws('mode/save', { mode: { name: 'Test capture', groups: null, positions: { 'cover.kitchen_cover': 0 } } }); S.c = (await T.card.rendered('ha-plooum-cover-schedule-card', 2))[0]; await T.card.call('input_number', 'set_value', { entity_id: 'input_number.kitchen_cover_position', value: 40 }); await T.card.waitState('cover.kitchen_cover', (s) => s.attributes.current_position === 40, 10000); await waitFor(() => S.c.shadowRoot.querySelector(`.row[data-group=\"${S.gf.id}\"] .mode-chip[data-mode=\"${S.mode.id}\"]`), 5000, 'chip'); S.chip = S.c.shadowRoot.querySelector(`.row[data-group=\"${S.gf.id}\"] .mode-chip[data-mode=\"${S.mode.id}\"]`); const ev = (type) => new PointerEvent(type, { bubbles: true, composed: true, clientX: 10, clientY: 10, pointerId: 1, isPrimary: true }); S.chip.dispatchEvent(ev('pointerdown')); await new Promise((r) => setTimeout(r, 600)); S.chip.dispatchEvent(ev('pointerup')); S.chip.click();" },
+        { "js": "await waitFor(() => S.c.captureRoot, 3000, 'the save box');" },
+        { "assert": "S.c.captureRoot.textContent.includes('Save positions in Test capture')", "msg": "the save box is open", "show": "S.c.captureRoot && S.c.captureRoot.textContent" },
+        { "assert": "S.c.captureRoot.querySelector('li[data-entity=\"cover.kitchen_cover\"]').textContent.includes('40 %')", "msg": "the kitchen is listed at 40 %" },
+        { "js": "await new Promise((r) => setTimeout(r, 3000));" },
+        { "assert": "T.hass().states['cover.kitchen_cover'].attributes.current_position === 40", "msg": "the long press did not apply the mode" },
+        { "js": "S.c.captureRoot.querySelector('[data-action=save]').click();" },
+        { "js": "await waitFor(() => !S.c.captureRoot, 5000, 'the box to close after saving');" },
+        { "assert": "(await S.ws('get')).config.modes.find((m) => m.id === S.mode.id).positions['cover.kitchen_cover'] === 40", "msg": "the engine has the kitchen at 40" }
+      ],
+      "finally": [
+        { "js": "if (S.c) S.c._closeCapture(); const cur = (await S.ws('get')).config; for (const m of cur.modes || []) if (!(S.snap.modes || []).some((x) => x.id === m.id)) await S.ws('mode/delete', { mode_id: m.id }).catch(() => {}); await T.card.call('input_number', 'set_value', { entity_id: 'input_number.kitchen_cover_position', value: 100 });" }
+      ]
     }
   ]
 }

@@ -137,6 +137,10 @@ const FR = {
   'Delete the mode {name}?': 'Supprimer le mode {name} ?',
   'A mode is a set of positions. An event can move the covers to a mode, and Apply now forces it.':
     'Un mode est un ensemble de positions. Un événement peut amener les volets à un mode, et « Appliquer maintenant » le force.',
+  'Save positions in {name}': 'Enregistrer les positions dans {name}',
+  'The current positions of the {group} covers will be saved in this mode.':
+    'Les positions actuelles des volets de {group} seront enregistrées dans ce mode.',
+  '{name} — tap to apply, hold to save the current positions': '{name} — toucher pour appliquer, appui long pour enregistrer les positions actuelles',
   'Groups, their covers and their times are edited in the card itself: Settings.':
     'Les groupes, leurs volets et leurs horaires se règlent dans la carte elle-même : Réglages.',
 };
@@ -346,6 +350,9 @@ class HaPlooumCoverScheduleCard extends LitElement {
     this._unsub = null;
     this._onKey = (e) => { if (e.key === 'Escape') this._closeDialog(); };
     this._tick = null;
+    this._lp = null;
+    this._capture = null;
+    this._onCapKey = (e) => { if (e.key === 'Escape') this._closeCapture(); };
   }
 
   connectedCallback() {
@@ -363,6 +370,8 @@ class HaPlooumCoverScheduleCard extends LitElement {
     super.disconnectedCallback();
     clearInterval(this._tick);
     this._closeDialog(true);
+    this._closeCapture();
+    this._chipCancel();
     this._unsubscribe();
   }
 
@@ -480,6 +489,118 @@ class HaPlooumCoverScheduleCard extends LitElement {
     return this._call(() => this._ws('mode/apply', { mode_id: mode.id, group_id: group.id, direction: 'force' }));
   }
 
+  /** A hold on a mode chip (500 ms) opens the save-positions box; the tap that ends it must not apply the mode. */
+  _chipDown(e, mode, group) {
+    this._lpFired = false;
+    clearTimeout(this._lp && this._lp.timer);
+    this._lp = {
+      x: e.clientX,
+      y: e.clientY,
+      timer: setTimeout(() => {
+        this._lp = null;
+        this._lpFired = true;
+        this._openCapture(mode, group);
+      }, 500),
+    };
+  }
+
+  _chipMove(e) {
+    if (this._lp && Math.hypot(e.clientX - this._lp.x, e.clientY - this._lp.y) > 10) this._chipCancel();
+  }
+
+  _chipCancel() {
+    if (this._lp) clearTimeout(this._lp.timer);
+    this._lp = null;
+  }
+
+  _chipClick(mode, group) {
+    if (this._lpFired) {
+      this._lpFired = false;
+      return;
+    }
+    this._applyMode(mode, group);
+  }
+
+  /** A cover's position for the save box: the engine's rule (current_position, else closed 0 / open 100), null otherwise. */
+  _capturePosition(cover) {
+    const st = this.hass.states[cover];
+    if (!st) return null;
+    const pos = st.attributes && st.attributes.current_position;
+    if (typeof pos === 'number') return pos;
+    if (st.state === 'closed') return 0;
+    if (st.state === 'open') return 100;
+    return null;
+  }
+
+  _openCapture(mode, group) {
+    if (this._capHost) return;
+    this._capture = { mode, group, error: '', saving: false };
+    const host = document.createElement('div');
+    host.setAttribute('data-plooum-cover-schedule-capture', '');
+    const root = host.attachShadow({ mode: 'open' });
+    root.adoptedStyleSheets = [DIALOG_STYLES.styleSheet];
+    const app = document.querySelector('home-assistant');
+    ((app && app.shadowRoot) || document.body).appendChild(host);
+    this._capHost = host;
+    window.addEventListener('keydown', this._onCapKey);
+    this._renderCapture();
+  }
+
+  _closeCapture() {
+    if (!this._capHost) return;
+    window.removeEventListener('keydown', this._onCapKey);
+    this._capHost.remove();
+    this._capHost = null;
+    this._capture = null;
+  }
+
+  /** The save box's shadow root while it is open (for tests). */
+  get captureRoot() {
+    return this._capHost ? this._capHost.shadowRoot : null;
+  }
+
+  async _saveCapture() {
+    const c = this._capture;
+    c.saving = true;
+    c.error = '';
+    this._renderCapture();
+    try {
+      await this._ws('mode/capture', { mode_id: c.mode.id, group_id: c.group.id });
+      this._closeCapture();
+    } catch (err) {
+      c.saving = false;
+      c.error = err.message || String(err);
+      this._renderCapture();
+    }
+  }
+
+  _renderCapture() {
+    if (!this._capHost || !this._capture) return;
+    const { mode, group, error, saving } = this._capture;
+    // What the engine will save: the group's covers already in the mode, or all of them when none is.
+    const covers = group.covers || [];
+    const inMode = covers.filter((e) => mode.positions && e in mode.positions);
+    const rows = (inMode.length ? inMode : covers)
+      .map((e) => [e, this._capturePosition(e)])
+      .filter(([, pos]) => pos !== null);
+    litRender(html`
+      <div class="backdrop" @click=${() => this._closeCapture()}></div>
+      <div class="dialog small" role="dialog" aria-modal="true" aria-label=${t('Save positions in {name}', { name: mode.name })}>
+        <h2 class="cap-title">${t('Save positions in {name}', { name: mode.name })}</h2>
+        <div class="body">
+          <p class="cap-text">${t('The current positions of the {group} covers will be saved in this mode.', { group: group.name })}</p>
+          <ul class="cap-list">
+            ${rows.map(([e, pos]) => html`<li data-entity=${e}><span class="grow">${this._entityName(e)}</span><b>${Math.round(pos)} %</b></li>`)}
+          </ul>
+          ${error ? html`<div class="error">${error}</div>` : nothing}
+        </div>
+        <div class="foot">
+          <button class="btn" data-action="cancel" @click=${() => this._closeCapture()}>${t('Cancel')}</button>
+          <button class="btn primary" data-action="save" ?disabled=${saving} @click=${() => this._saveCapture()}>${t('Save')}</button>
+        </div>
+      </div>`, this._capHost.shadowRoot, { host: this });
+  }
+
   _run(group, action) {
     this._call(() => this._ws('group/run', { group_id: group.id, action }));
   }
@@ -557,7 +678,10 @@ class HaPlooumCoverScheduleCard extends LitElement {
         ${this._modesFor(group.id).length ? html`
           <div class="modes">
             ${this._modesFor(group.id).map((m) => html`
-              <button class="mode-chip" data-mode=${m.id} title=${m.name} @click=${() => this._applyMode(m, group)}>
+              <button class="mode-chip" data-mode=${m.id} title=${t('{name} — tap to apply, hold to save the current positions', { name: m.name })}
+                @pointerdown=${(e) => this._chipDown(e, m, group)} @pointermove=${(e) => this._chipMove(e)}
+                @pointerup=${() => this._chipCancel()} @pointerleave=${() => this._chipCancel()} @pointercancel=${() => this._chipCancel()}
+                @contextmenu=${(e) => e.preventDefault()} @click=${() => this._chipClick(m, group)}>
                 <ha-icon icon="mdi:palette-swatch-outline"></ha-icon>${m.name}</button>`)}
           </div>` : nothing}
         ${pending.map(([cover, why]) => html`
@@ -1462,6 +1586,10 @@ class HaPlooumCoverScheduleCard extends LitElement {
         font: inherit;
         font-size: 12px;
         cursor: pointer;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+        touch-action: manipulation;
       }
       .mode-chip ha-icon {
         --mdc-icon-size: 14px;
@@ -1547,6 +1675,37 @@ const DIALOG_STYLES = css`
     border-radius: 24px;
     background: var(--ha-card-background, var(--card-background-color, #fff));
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+  }
+  .dialog.small {
+    width: min(420px, calc(100vw - 32px));
+    padding: 16px 20px;
+  }
+  .cap-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 500;
+  }
+  .cap-text {
+    margin: 0;
+  }
+  .cap-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .cap-list li {
+    display: flex;
+    gap: 8px;
+    padding: 4px 0;
+    border-bottom: 1px solid var(--divider-color, #ddd);
+  }
+  .cap-list .grow {
+    flex: 1;
+  }
+  .foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
   }
   .dialog.narrow {
     width: 100vw;

@@ -12,7 +12,7 @@ Opens and closes groups of roller shutters at a time of day or with the sun. The
 - The **switch** turns the group's automation on or off (also `switch.<group>_automation`).
 - **↑ / ↓** open or close the group now, to today's positions.
 - A cover held up by an open door, or waiting because it is unavailable, gets a line under its group.
-- A **chip per mode** under the strip (the modes the group can use): a tap forces the group's covers to the mode's positions. Needs Plooum Cover Scheduler 0.4.0.
+- A **chip per mode** under the strip (the modes the group can use): a tap forces the group's covers to the mode's positions (needs Plooum Cover Scheduler 0.4.0). A **long press** (half a second) opens a box that offers to save the covers' current positions in the mode: it lists the covers that will be saved, **Save** asks the integration (the covers already in the mode, or all of the group's when none is). Needs Plooum Cover Scheduler 0.5.0.
 - **Settings** (or a tap on a group's name) opens the settings.
 
 ## The settings
