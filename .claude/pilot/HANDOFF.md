@@ -2,7 +2,7 @@
 
 Lu en premier par le pilote suivant (voir le skill `pilot`). Commité directement sur `main`, sans PR. À tenir à jour.
 
-_Dernière mise à jour : 2026-12-02 23:16, session pilote 10 (Opus 5.5, portable) : campagne **VF de toutes les cartes** terminée (#134 à #149), confirmation / PIN de la carte pc (#146), [release V1.26.0](https://github.com/plooum/HA-Plooum-Cards/releases/tag/V1.26.0). Rien en cours ; demander la suite à l'utilisateur (TODO.md : test des zones de toit automatiques, tests qui exigent ffmpeg)._
+_Dernière mise à jour : 2026-12-21, session pilote 11 (Opus 5.5, poste fixe) : modes de volets (moteur Plooum Cover Scheduler + carte cover-schedule) et lien du moteur dans le HA de dev, trois sous-agents Sonnet en parallèle (prompts 52–54). Avant, hors mode pilote le même jour : événements en plus + règle de sens (CoverScheduler #3, V0.3.0 ; carte #165, #166, V1.33.0)._
 
 Protection de `main` : l'utilisateur a désactivé « Lock branch » le 2026-10-11 (elle bloquait aussi les merges de PR) ; le pilote pousse `.claude/pilot/` directement sur `main`. Le pilote reste sur `main` dans le checkout principal (HA sur 8123) et y commite la passation ; les sous-agents travaillent dans leurs propres worktrees avec leur propre HA (voir le skill `pilot`).
 
@@ -18,6 +18,10 @@ L'utilisateur travaille sur deux PC ; le pilote peut démarrer sur l'un ou l'aut
 
 | Élément | Branche / PR | Statut |
 | :--- | :--- | :--- |
+| Moteur des volets : modes partagés, sens forcé (prompt 52) | plooum/HA-Plooum-CoverScheduler `feature/modes` (clone voisin, pas de worktree) | sous-agent au travail |
+| Carte cover-schedule : modes, Forced, puces (prompt 53) | `feature/cover-schedule-modes` (worktree) | sous-agent au travail ; testera après le moteur (relance par le pilote) |
+| HA de dev : lien du moteur des volets non versionné (prompt 54) | `feature/dev-lien-cover-scheduler` (worktree) | sous-agent au travail |
+| Événements en plus + une ouverture ne baisse jamais un volet | CoverScheduler #3 + V0.3.0 ; carte #165, version #166, V1.33.0 | fusionnées et publiées le 2026-12-21 (hors mode pilote) |
 | VF carte pc (modèle de la campagne VF) | `feature/pc-fr`, [#134](https://github.com/plooum/HA-Plooum-Cards/pull/134) | fusionnée le 2026-12-02 (prompt 41 : 4,7 + 0,5 min, 25 + 2 appels, 1 retouche de français) |
 | Skill `card-i18n` (recette de la VF) | `feature/skill-card-i18n`, [#135](https://github.com/plooum/HA-Plooum-Cards/pull/135) | fusionnée le 2026-12-02 |
 | VF berlin-clock, group, dpad, button-badge | [#136](https://github.com/plooum/HA-Plooum-Cards/pull/136) (+ skills [#137](https://github.com/plooum/HA-Plooum-Cards/pull/137)) | fusionnées le 2026-12-02 (prompt 42 : 3,6 min, 53 appels, 1 retouche) |
@@ -112,6 +116,8 @@ L'utilisateur travaille sur deux PC ; le pilote peut démarrer sur l'un ou l'aut
 
 ## Décisions (utilisateur)
 
+- 2026-12-21 : **modes de volets** (moteur + carte). Un mode = un ensemble de positions de volets, **partageable** par tous les groupes (`groups: null`) ou certains ; un volet absent n'est pas bougé. Le planificateur a **trois sens** : ouvrir (ne baisse jamais), fermer (ne monte jamais), **forcer** ; exécuter un mode à la main (bouton par mode, action `apply_mode`, puces de la carte) **force**. Recommandations acceptées : les portes retiennent toujours, supprimer un mode utilisé est refusé, « prendre les positions actuelles » dans l'éditeur, pas de `select` « mode actuel », la position propre d'un volet (0.2.0) reste. Contrat de l'API : prompt 52.
+- 2026-12-21 : événements en plus dans un plan (8 au plus, chacun ouverture ou fermeture) ; une ouverture ne baisse jamais un volet et une fermeture ne le monte jamais, partout (boutons compris).
 - 2026-12-02 22:36 : « fusionne toutes les PR sans me demander pendant une heure » → accord de merge permanent **jusqu'à 23:36 seulement** ; après, redemander (expiré).
 - 2026-12-02 : reste de la campagne VF après 45 : gridicons + climate-band, temp-humidity, vivarium, floorplan (carte puis éditeur), PR des versions, ligne README (« in English or French ») ; puis confirmation / PIN de la carte pc.
 - 2026-12-02 : **toutes les cartes en français**, cartes **et** éditeurs, anglais pour toute autre langue ; même mécanisme que climate-schedule (#120 : dictionnaire `FR` anglais → français, `t()`, `setLanguage(hass)`), recopié dans chaque carte (pas de module partagé). Ordre : pc (modèle), petites cartes par 2–3, climate-band / temp-humidity / vivarium, floorplan (carte puis éditeur), puis une PR de versions (pilote : un seul bump mineur par carte à la fin) et une ligne README.
