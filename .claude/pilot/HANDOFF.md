@@ -22,8 +22,9 @@ L'utilisateur travaille sur deux PC ; le pilote peut démarrer sur l'un ou l'aut
 | Carte cover-schedule : modes, Forced, puces (prompt 53) | `feature/cover-schedule-modes`, [#168](https://github.com/plooum/HA-Plooum-Cards/pull/168) | fusionnée le 2026-12-21 (4 + 5 min, 46 appels) ; publiée dans V1.34.0 (carte 1.3.0, #170) |
 | HA de dev : lien du moteur des volets non versionné (prompt 54) | [#167](https://github.com/plooum/HA-Plooum-Cards/pull/167) | fusionnée le 2026-12-21 (0,3 min, 4 appels) |
 | Skills : frictions des prompts 52–53 | `feature/skills-modes-volets`, [#169](https://github.com/plooum/HA-Plooum-Cards/pull/169) | fusionnée le 2026-12-21 |
-| Moteur : enregistrer les positions actuelles dans un mode (prompt 55) | plooum/HA-Plooum-CoverScheduler `feature/capture-mode` (clone voisin) | sous-agent au travail |
-| Carte volets : appui long sur une puce de mode (prompt 56) | `feature/cover-schedule-capture` (worktree) | sous-agent au travail ; s'arrête en attente du moteur |
+| Moteur : enregistrer les positions actuelles dans un mode (prompt 55) | plooum/HA-Plooum-CoverScheduler `feature/capture-mode`, [#5](https://github.com/plooum/HA-Plooum-CoverScheduler/pull/5) | en attente d'approbation (1,4 min, 13 appels) |
+| Carte volets : appui long sur une puce de mode (prompt 56) | `feature/cover-schedule-capture`, [#171](https://github.com/plooum/HA-Plooum-Cards/pull/171) | en attente d'approbation, après le moteur (2,7 min, 37 appels ; n'a pas eu à attendre : le clone du moteur avait déjà la branche) |
+| Skills : frictions des prompts 55–56 | [#172](https://github.com/plooum/HA-Plooum-Cards/pull/172) | en attente d'approbation |
 | Événements en plus + une ouverture ne baisse jamais un volet | CoverScheduler #3 + V0.3.0 ; carte #165, version #166, V1.33.0 | fusionnées et publiées le 2026-12-21 (hors mode pilote) |
 | VF carte pc (modèle de la campagne VF) | `feature/pc-fr`, [#134](https://github.com/plooum/HA-Plooum-Cards/pull/134) | fusionnée le 2026-12-02 (prompt 41 : 4,7 + 0,5 min, 25 + 2 appels, 1 retouche de français) |
 | Skill `card-i18n` (recette de la VF) | `feature/skill-card-i18n`, [#135](https://github.com/plooum/HA-Plooum-Cards/pull/135) | fusionnée le 2026-12-02 |
