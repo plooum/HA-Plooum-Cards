@@ -10,7 +10,7 @@ const CARD_VERSION = '1.1.0';
  * The card shows, per group, today's opening and closing times on a strip of the day, the automation switch,
  * buttons to open or close the group now, and the covers held back (a door open, unavailable). Its "Settings"
  * button opens a dialog where groups are made and edited: covers, the opening and the closing (a time, or the
- * sun: sunrise / sunset, the twilights, an elevation; offset, bounds, position), a weekend plan, doors that
+ * sun: sunrise / sunset, the twilights, an elevation; offset, bounds, position), extra events, a weekend plan, doors that
  * hold a cover up, stagger and random shift, with the times of the coming days computed by the engine.
  *
  * Everything goes through the integration's websocket API (plooum_cover_scheduler/*): the card keeps no
@@ -22,6 +22,7 @@ const DAY_MIN = 1440;
 const NARROW = 700; // px: below, the dialog fills the screen
 const ACTIONS = ['open', 'close'];
 const DEFAULT_POSITION = { open: 100, close: 0 };
+const MAX_EXTRA = 8; // extra events in a plan (Plooum Cover Scheduler 0.3.0)
 const SUNS = ['horizon', 'civil', 'nautical', 'astronomical', 'elevation'];
 const DOOR_DOMAINS = ['binary_sensor', 'input_boolean'];
 const DOOR_CLASSES = ['door', 'garage_door', 'opening', 'window'];
@@ -78,6 +79,11 @@ const FR = {
   'Opening': 'Ouverture',
   'Closing': 'Fermeture',
   'Not automatic': 'Pas automatique',
+  'Add an event': 'Ajouter un événement',
+  'Remove this event': 'Supprimer cet événement',
+  'Extra event': 'Événement en plus',
+  'An opening never lowers a cover and a closing never raises one: a cover moved by hand past the position stays put.':
+    'Une ouverture ne baisse jamais un volet et une fermeture ne le monte jamais : un volet bougé à la main au-delà de la position reste où il est.',
   'At a time': 'À heure fixe',
   'With the sun': 'Avec le soleil',
   'Sunrise': 'Lever du soleil',
@@ -200,8 +206,24 @@ function engineEvent(e) {
   return out;
 }
 
+/** A new extra event: a closing at 23:00 (the cats' shutter, closed for the night). */
+function newExtra() {
+  return { action: 'close', ...fullEvent({ type: 'time', at: '23:00' }, 'close') };
+}
+
 function fullPlan(plan) {
-  return { open: fullEvent(plan && plan.open, 'open'), close: fullEvent(plan && plan.close, 'close') };
+  return {
+    open: fullEvent(plan && plan.open, 'open'),
+    close: fullEvent(plan && plan.close, 'close'),
+    extra: ((plan && plan.extra) || []).map((e) => ({ action: e.action, ...fullEvent(e, e.action) })),
+  };
+}
+
+/** The plan as the engine takes it; `extra` only when there are some (Plooum Cover Scheduler 0.2.0 refuses it). */
+function enginePlan(p) {
+  const out = { open: engineEvent(p.open), close: engineEvent(p.close) };
+  if (p.extra.length) out.extra = p.extra.map((e) => ({ action: e.action, ...engineEvent(e) }));
+  return out;
 }
 
 /** A group being edited: every field set. */
@@ -238,8 +260,8 @@ function engineGroup(d) {
     name: d.name.trim(),
     covers: d.covers,
     enabled: d.enabled,
-    weekday: { open: engineEvent(d.weekday.open), close: engineEvent(d.weekday.close) },
-    weekend: d.weekend ? { open: engineEvent(d.weekend.open), close: engineEvent(d.weekend.close) } : null,
+    weekday: enginePlan(d.weekday),
+    weekend: d.weekend ? enginePlan(d.weekend) : null,
     doors,
     stagger: Number(d.stagger) || 0,
     random: Number(d.random) || 0,
@@ -440,6 +462,8 @@ class HaPlooumCoverScheduleCard extends LitElement {
       const end = today.close ? pct(today.close) : 100;
       band = end > start ? { left: start, width: end - start } : null;
     }
+    // The extra events of the day (Plooum Cover Scheduler 0.3.0): a tick each on the strip.
+    const extras = (st.today_events || []).filter((e) => e.extra);
     const pending = Object.entries(st.pending || {});
     return html`
       <div class="row" data-group=${group.id}>
@@ -456,9 +480,10 @@ class HaPlooumCoverScheduleCard extends LitElement {
           <button class="icon-btn" title=${t('Close now')} aria-label=${t('Close now')} data-run="close" @click=${() => this._run(group, 'close')}>
             <ha-icon icon="mdi:arrow-down-box"></ha-icon></button>
         </div>
-        ${group.enabled && (today.open || today.close) ? html`
+        ${group.enabled && (today.open || today.close || extras.length) ? html`
           <div class="strip" aria-hidden="true">
             ${band ? html`<span style="left:${band.left}%;width:${band.width}%"></span>` : nothing}
+            ${extras.map((e) => html`<b class=${e.action} style="left:${pct(e.at)}%"></b>`)}
             <i style="left:${(minuteOf(now) / DAY_MIN) * 100}%"></i>
           </div>` : nothing}
         ${pending.map(([cover, why]) => html`
@@ -703,6 +728,7 @@ class HaPlooumCoverScheduleCard extends LitElement {
           <section>
             <h3>${d.weekend ? t('Monday to Friday') : t('Every day')}</h3>
             ${this._planTemplate(d.weekday, 'weekday')}
+            <p class="muted hint">${t('An opening never lowers a cover and a closing never raises one: a cover moved by hand past the position stays put.')}</p>
             <label class="check">
               <input type="checkbox" data-field="weekend" .checked=${!!d.weekend}
                 @change=${(e) => this._edit((x) => { x.weekend = e.target.checked ? clone(x.weekday) : null; })}>
@@ -877,10 +903,19 @@ class HaPlooumCoverScheduleCard extends LitElement {
   }
 
   _planTemplate(plan, key) {
-    return html`<div class="plan">${ACTIONS.map((action) => this._eventTemplate(plan[action], action, key))}</div>`;
+    return html`
+      <div class="plan">
+        ${ACTIONS.map((action) => this._eventTemplate(plan[action], action, key))}
+        ${plan.extra.map((e, index) => this._eventTemplate(e, e.action, key, { plan, index }))}
+      </div>
+      ${plan.extra.length < MAX_EXTRA ? html`
+        <button class="chip add-event" data-plan=${key} @click=${() => this._edit(() => { plan.extra.push(newExtra()); })}>
+          <ha-icon icon="mdi:plus"></ha-icon>${t('Add an event')}
+        </button>` : nothing}`;
   }
 
-  _eventTemplate(e, action, key) {
+  /** An event's form; `extra` ({ plan, index }) for an extra event: its action can change, it can be removed. */
+  _eventTemplate(e, action, key, extra = null) {
     const edit = (fn) => this._edit(() => fn(e));
     const time = (field, label) => html`
       <label class="field">${label}
@@ -890,15 +925,22 @@ class HaPlooumCoverScheduleCard extends LitElement {
         </span>
       </label>`;
     return html`
-      <div class="event" data-plan=${key} data-action=${action}>
+      <div class="event ${extra ? 'extra' : ''}" data-plan=${key} data-action=${action} data-extra=${extra ? extra.index : nothing}>
         <div class="event-head">
           <ha-icon icon=${action === 'open' ? 'mdi:arrow-up' : 'mdi:arrow-down'}></ha-icon>
-          <strong>${t(action === 'open' ? 'Opening' : 'Closing')}</strong>
+          ${extra ? html`
+            <select data-field="action" class="action" aria-label=${t('Extra event')}
+              @change=${(ev) => edit((x) => { x.action = ev.target.value; })}>
+              ${ACTIONS.map((a) => html`<option value=${a} ?selected=${action === a}>${t(a === 'open' ? 'Opening' : 'Closing')}</option>`)}
+            </select>` : html`<strong>${t(action === 'open' ? 'Opening' : 'Closing')}</strong>`}
           <select data-field="type" .value=${e.type} @change=${(ev) => edit((x) => { x.type = ev.target.value; })}>
-            <option value="none" ?selected=${e.type === 'none'}>${t('Not automatic')}</option>
+            ${extra ? nothing : html`<option value="none" ?selected=${e.type === 'none'}>${t('Not automatic')}</option>`}
             <option value="time" ?selected=${e.type === 'time'}>${t('At a time')}</option>
             <option value="sun" ?selected=${e.type === 'sun'}>${t('With the sun')}</option>
           </select>
+          ${extra ? html`
+            <button class="icon-btn small remove-event" title=${t('Remove this event')} aria-label=${t('Remove this event')}
+              @click=${() => this._edit(() => { extra.plan.extra.splice(extra.index, 1); })}><ha-icon icon="mdi:close"></ha-icon></button>` : nothing}
         </div>
         ${e.type === 'none' ? nothing : html`
           <div class="field-row">
@@ -944,6 +986,8 @@ class HaPlooumCoverScheduleCard extends LitElement {
               <span class="day-name">${i === 0 ? t('Today') : DAYS_SHORT[LANG][date.getDay()]}</span>
               <span class="up"><ha-icon icon="mdi:arrow-up"></ha-icon>${time(day.open)}</span>
               <span class="down"><ha-icon icon="mdi:arrow-down"></ha-icon>${time(day.close)}</span>
+              ${(day.extra || []).map((ev) => html`
+                <span class="extra ${ev.action === 'open' ? 'up' : 'down'}"><ha-icon icon=${ev.action === 'open' ? 'mdi:arrow-up' : 'mdi:arrow-down'}></ha-icon>${time(ev)}</span>`)}
             </div>`;
         })}
       </div>`;
@@ -1099,6 +1143,15 @@ class HaPlooumCoverScheduleCard extends LitElement {
         top: 0;
         bottom: 0;
         background: color-mix(in srgb, var(--state-cover-active-color, var(--primary-color, #03a9f4)) 60%, transparent);
+      }
+      .strip b {
+        position: absolute;
+        top: 1px;
+        bottom: 1px;
+        width: 4px;
+        margin-left: -2px;
+        border-radius: 2px;
+        background: var(--state-cover-active-color, var(--primary-color, #03a9f4));
       }
       .strip i {
         position: absolute;
@@ -1373,6 +1426,24 @@ const DIALOG_STYLES = css`
   }
   .event-head select {
     margin-left: auto;
+  }
+  .event-head select.action {
+    margin-left: 0;
+    font-weight: 600;
+  }
+  .event.extra {
+    border-left: 3px solid var(--primary-color, #03a9f4);
+  }
+  .add-event {
+    margin-top: 8px;
+  }
+  .hint {
+    margin: 6px 0 0;
+    font-size: 12px;
+  }
+  .day .extra {
+    font-size: 11px;
+    opacity: 0.8;
   }
   .search {
     display: flex;

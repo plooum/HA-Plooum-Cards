@@ -92,6 +92,28 @@
       ]
     },
     {
+      "name": "dialog: extra event (closed at 23:00), preview, save, today's tick, remove",
+      "steps": [
+        { "js": "S.ws = (t, d = {}) => T.hass().callWS({ type: 'plooum_cover_scheduler/' + t, ...d }); S.snap = (await S.ws('get')).config; S.id = S.snap.groups.find((g) => g.name === 'Bedroom').id; S.c = (await T.card.rendered('ha-plooum-cover-schedule-card', 2))[0]; await waitFor(() => S.c._data, 5000, 'data'); S.c._openDialog(S.id); S.r = S.c.dialogRoot; S.set = (el, v) => { el.value = v; el.dispatchEvent(new Event('change')); }; S.x = () => S.r.querySelectorAll('.event.extra[data-plan=weekday]'); S.saved = async () => (await S.ws('get')).config.groups.find((x) => x.id === S.id);" },
+        { "assert": "S.x().length === 0 && S.r.querySelector('.hint')", "msg": "no extra event yet; the direction rule is told" },
+        { "js": "S.r.querySelector('.add-event[data-plan=weekday]').click();" },
+        { "assert": "S.x().length === 1 && S.x()[0].dataset.action === 'close' && S.x()[0].querySelector('[data-field=at]').value === '23:00' && ![...S.x()[0].querySelectorAll('[data-field=type] option')].some((o) => o.value === 'none')", "msg": "a closing at 23:00, never 'not automatic'" },
+        { "assert": "await waitFor(() => S.r.querySelectorAll('.day .extra').length === 7 && S.r.querySelector('.day .extra').textContent.includes('23:00'), 5000, 'preview')", "msg": "each coming day shows it", "show": "[...S.r.querySelectorAll('.day .extra')].map((e) => e.textContent.trim())" },
+        { "js": "S.set(S.x()[0].querySelector('[data-field=action]'), 'open');" },
+        { "assert": "S.x()[0].dataset.action === 'open' && S.x()[0].querySelector('.event-head ha-icon').getAttribute('icon') === 'mdi:arrow-up'", "msg": "it can become an opening" },
+        { "js": "S.set(S.x()[0].querySelector('[data-field=action]'), 'close'); S.r.querySelector('[data-action=save]').click();" },
+        { "assert": "await waitFor(async () => { const e = (await S.saved()).weekday.extra; return e.length === 1 && e[0].action === 'close' && e[0].type === 'time' && e[0].at === '23:00' && e[0].position === 0; }, 5000, 'saved')", "msg": "the engine has it", "show": "(await S.saved()).weekday" },
+        { "assert": "await waitFor(() => S.c.shadowRoot.querySelector(`.row[data-group=\"${S.id}\"] .strip b.close`), 5000, 'tick')", "msg": "a tick on today's strip" },
+        { "js": "S.x()[0].querySelector('.remove-event').click();" },
+        { "assert": "S.x().length === 0 && S.r.querySelector('.tab.on .dot')", "msg": "removed, unsaved" },
+        { "js": "S.r.querySelector('[data-action=save]').click();" },
+        { "assert": "await waitFor(async () => (await S.saved()).weekday.extra.length === 0, 5000, 'saved')", "msg": "the engine no longer has it" }
+      ],
+      "finally": [
+        { "js": "if (S.c) S.c._closeDialog(true); for (const g of S.snap.groups) await S.ws('group/save', { group: g });" }
+      ]
+    },
+    {
       "name": "dialog: weekend plan, door, new group, delete",
       "steps": [
         { "js": "S.ws = (t, d = {}) => T.hass().callWS({ type: 'plooum_cover_scheduler/' + t, ...d }); S.snap = (await S.ws('get')).config; S.c = (await T.card.rendered('ha-plooum-cover-schedule-card', 2))[0]; await waitFor(() => S.c._data, 5000, 'data'); S.c._openDialog(S.snap.groups.find((g) => g.name === 'Bedroom').id); S.r = S.c.dialogRoot; S.set = (el, v) => { el.value = v; el.dispatchEvent(new Event('change')); };" },
