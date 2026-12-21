@@ -1443,8 +1443,8 @@ class HaPlooumClimateScheduleCard extends LitElement {
             ${this._paramRows(f)}
             <label class="field">${t('Mode when a slot turns the heating on')}
               <select @change=${(e) => { f.hvac_mode = e.target.value; }}>
-                <option value="" ?selected=${!f.hvac_mode}>${t('Automatic (current mode, else heat)')}</option>
-                ${[...modes].map((m) => html`<option value=${m} ?selected=${f.hvac_mode === m}>${m}</option>`)}
+                <option value="" .selected=${!f.hvac_mode}>${t('Automatic (current mode, else heat)')}</option>
+                ${[...modes].map((m) => html`<option value=${m} .selected=${f.hvac_mode === m}>${m}</option>`)}
               </select>
             </label>
             <label class="switch"><input type="checkbox" data-field="self_off" .checked=${f.self_off} @change=${(e) => { f.self_off = e.target.checked; }}> ${t('The thermostat turns itself off (eco mode, standby)')}</label>

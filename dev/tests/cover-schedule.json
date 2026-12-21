@@ -68,6 +68,20 @@
       ]
     },
     {
+      "name": "dialog: a select keeps each group's value across tabs",
+      "steps": [
+        { "js": "S.ws = (t, d = {}) => T.hass().callWS({ type: 'plooum_cover_scheduler/' + t, ...d }); S.snap = (await S.ws('get')).config; S.gf = S.snap.groups.find((g) => g.name === 'Ground floor'); S.bed = S.snap.groups.find((g) => g.name === 'Bedroom'); S.ma = await S.ws('mode/save', { mode: { name: 'Test A', groups: null, positions: { 'cover.bedroom_cover': 30 } } }); S.mb = await S.ws('mode/save', { mode: { name: 'Test B', groups: null, positions: { 'cover.bedroom_cover': 60 } } }); const bed = JSON.parse(JSON.stringify(S.bed)); bed.weekday.close.mode = S.mb.id; await S.ws('group/save', { group: bed }); S.c = (await T.card.rendered('ha-plooum-cover-schedule-card', 2))[0]; await waitFor(() => S.c._data && S.c._modes.some((m) => m.id === S.mb.id), 5000, 'data'); S.c._openDialog(S.gf.id); S.r = S.c.dialogRoot; S.sel = () => S.r.querySelector('.event[data-plan=weekday][data-action=close] [data-field=mode]'); S.tab = async (g) => { S.r.querySelector(`.tab[data-group=\"${g.id}\"]`).click(); await waitFor(() => S.r.querySelector('.tab.on').dataset.group === g.id, 3000, 'tab'); await S.c.updateComplete; };" },
+        { "assert": "S.sel().value === ''", "msg": "Ground floor closes to a position", "show": "S.sel().value" },
+        { "js": "S.sel().value = S.ma.id; S.sel().selectedOptions[0].selected = true; S.sel().dispatchEvent(new Event('change')); await S.c.updateComplete; S.r.querySelector('[data-action=save]').click(); await waitFor(async () => (await S.ws('get')).config.groups.find((g) => g.id === S.gf.id).weekday.close.mode === S.ma.id, 5000, 'saved'); await S.tab(S.bed);" },
+        { "assert": "S.sel().value === S.mb.id && S.sel().selectedOptions[0].value === S.mb.id", "msg": "Bedroom shows its own mode, not the one picked in Ground floor", "show": "[S.sel().value, S.mb.id]" },
+        { "js": "await S.tab(S.gf);" },
+        { "assert": "S.sel().value === S.ma.id && S.sel().selectedOptions[0].value === S.ma.id", "msg": "Ground floor shows the mode picked", "show": "[S.sel().value, S.ma.id]" }
+      ],
+      "finally": [
+        { "js": "if (S.c) S.c._closeDialog(true); for (const g of S.snap.groups) await S.ws('group/save', { group: g }); const cur = (await S.ws('get')).config; for (const m of cur.modes || []) if (!(S.snap.modes || []).some((x) => x.id === m.id)) await S.ws('mode/delete', { mode_id: m.id }).catch(() => {});" }
+      ]
+    },
+    {
       "name": "dialog: covers by room, search, cover of its own at 15 %",
       "steps": [
         { "js": "S.ws = (t, d = {}) => T.hass().callWS({ type: 'plooum_cover_scheduler/' + t, ...d }); S.snap = (await S.ws('get')).config; S.c = (await T.card.rendered('ha-plooum-cover-schedule-card', 2))[0]; await waitFor(() => S.c._data, 5000, 'data'); S.gf = S.snap.groups.find((g) => g.name === 'Ground floor'); S.c._openDialog(S.gf.id); S.r = S.c.dialogRoot; S.set = (el, v) => { el.value = v; el.dispatchEvent(new Event('change')); }; S.area = (k) => S.r.querySelector(`.area[data-area=\"${k}\"]`);" },

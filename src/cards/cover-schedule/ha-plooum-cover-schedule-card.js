@@ -1118,8 +1118,8 @@ class HaPlooumCoverScheduleCard extends LitElement {
             const value = ev.target.value;
             x.positions[cover] = { ...(x.positions[cover] || {}), [action]: value === '' ? null : Number(value) };
           })}>
-            <option value="" ?selected=${own === null || own === undefined}>${t('As the group')}</option>
-            ${steps.map((v) => html`<option value=${v} ?selected=${own === v}>${v} %</option>`)}
+            <option value="" .selected=${own === null || own === undefined}>${t('As the group')}</option>
+            ${steps.map((v) => html`<option value=${v} .selected=${own === v}>${v} %</option>`)}
             ${own !== null && own !== undefined && own % 5 ? html`<option value=${own} selected>${own} %</option>` : nothing}
           </select>
         </label>`;
@@ -1155,8 +1155,8 @@ class HaPlooumCoverScheduleCard extends LitElement {
                       const rest = (x.doors[cover] || []).slice(1);
                       x.doors[cover] = ev.target.value ? [ev.target.value, ...rest] : rest;
                     })}>
-                      <option value="" ?selected=${!door}>${t('No door')}</option>
-                      ${doors.map((e) => html`<option value=${e} ?selected=${door === e}>${this._entityName(e)}</option>`)}
+                      <option value="" .selected=${!door}>${t('No door')}</option>
+                      ${doors.map((e) => html`<option value=${e} .selected=${door === e}>${this._entityName(e)}</option>`)}
                     </select>
                   </label>
                   ${positionSelect(cover, 'open')}
@@ -1198,12 +1198,12 @@ class HaPlooumCoverScheduleCard extends LitElement {
           ${extra ? html`
             <select data-field="action" class="action" aria-label=${t('Extra event')}
               @change=${(ev) => edit((x) => { x.action = ev.target.value; })}>
-              ${(this._hasModes ? EXTRA_ACTIONS : ACTIONS).map((a) => html`<option value=${a} ?selected=${action === a}>${t({ open: 'Opening', close: 'Closing', force: 'Forced' }[a])}</option>`)}
+              ${(this._hasModes ? EXTRA_ACTIONS : ACTIONS).map((a) => html`<option value=${a} .selected=${action === a}>${t({ open: 'Opening', close: 'Closing', force: 'Forced' }[a])}</option>`)}
             </select>` : html`<strong>${t(action === 'open' ? 'Opening' : 'Closing')}</strong>`}
           <select data-field="type" .value=${e.type} @change=${(ev) => edit((x) => { x.type = ev.target.value; })}>
-            ${extra ? nothing : html`<option value="none" ?selected=${e.type === 'none'}>${t('Not automatic')}</option>`}
-            <option value="time" ?selected=${e.type === 'time'}>${t('At a time')}</option>
-            <option value="sun" ?selected=${e.type === 'sun'}>${t('With the sun')}</option>
+            ${extra ? nothing : html`<option value="none" .selected=${e.type === 'none'}>${t('Not automatic')}</option>`}
+            <option value="time" .selected=${e.type === 'time'}>${t('At a time')}</option>
+            <option value="sun" .selected=${e.type === 'sun'}>${t('With the sun')}</option>
           </select>
           ${extra ? html`
             <button class="icon-btn small remove-event" title=${t('Remove this event')} aria-label=${t('Remove this event')}
@@ -1214,14 +1214,14 @@ class HaPlooumCoverScheduleCard extends LitElement {
             ${e.type === 'time' ? time('at', t('Time')) : html`
               <label class="field grow">${t('With the sun')}
                 <select data-field="sun" .value=${e.sun} @change=${(ev) => edit((x) => { x.sun = ev.target.value; })}>
-                  ${SUNS.map((s) => html`<option value=${s} ?selected=${e.sun === s}>${sunLabel(s, action, e.sun_direction)}</option>`)}
+                  ${SUNS.map((s) => html`<option value=${s} .selected=${e.sun === s}>${sunLabel(s, action, e.sun_direction)}</option>`)}
                 </select>
               </label>
               ${action === 'force' ? html`
                 <label class="field">&nbsp;
                   <select data-field="sun_direction" aria-label=${t('Sun rising')} @change=${(ev) => edit((x) => { x.sun_direction = ev.target.value; })}>
-                    <option value="rising" ?selected=${e.sun_direction === 'rising'}>${t('Sun rising')}</option>
-                    <option value="setting" ?selected=${e.sun_direction !== 'rising'}>${t('Sun setting')}</option>
+                    <option value="rising" .selected=${e.sun_direction === 'rising'}>${t('Sun rising')}</option>
+                    <option value="setting" .selected=${e.sun_direction !== 'rising'}>${t('Sun setting')}</option>
                   </select>
                 </label>` : nothing}
               ${e.sun === 'elevation' ? html`
@@ -1242,8 +1242,8 @@ class HaPlooumCoverScheduleCard extends LitElement {
         ${targets.length && e.type !== 'none' ? html`
           <label class="field">${t('Target')}
             <select data-field="mode" @change=${(ev) => edit((x) => { x.mode = ev.target.value || null; })}>
-              <option value="" ?selected=${!e.mode}>${t('Position')}</option>
-              ${targets.map((m) => html`<option value=${m.id} ?selected=${e.mode === m.id}>${m.name}</option>`)}
+              <option value="" .selected=${!e.mode}>${t('Position')}</option>
+              ${targets.map((m) => html`<option value=${m.id} .selected=${e.mode === m.id}>${m.name}</option>`)}
             </select>
           </label>` : nothing}
         ${e.mode && e.type !== 'none' ? nothing : html`
