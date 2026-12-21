@@ -18,9 +18,10 @@ L'utilisateur travaille sur deux PC ; le pilote peut démarrer sur l'un ou l'aut
 
 | Élément | Branche / PR | Statut |
 | :--- | :--- | :--- |
-| Moteur des volets : modes partagés, sens forcé (prompt 52) | plooum/HA-Plooum-CoverScheduler `feature/modes` (clone voisin, pas de worktree) | sous-agent au travail |
-| Carte cover-schedule : modes, Forced, puces (prompt 53) | `feature/cover-schedule-modes` (worktree) | sous-agent au travail ; testera après le moteur (relance par le pilote) |
-| HA de dev : lien du moteur des volets non versionné (prompt 54) | `feature/dev-lien-cover-scheduler` (worktree) | sous-agent au travail |
+| Moteur des volets : modes partagés, sens forcé (prompt 52) | plooum/HA-Plooum-CoverScheduler `feature/modes`, [#4](https://github.com/plooum/HA-Plooum-CoverScheduler/pull/4) | en attente d'approbation (5,9 min, 28 appels ; 1 retouche : ordre d'un import) |
+| Carte cover-schedule : modes, Forced, puces (prompt 53) | `feature/cover-schedule-modes`, [#168](https://github.com/plooum/HA-Plooum-Cards/pull/168) | en attente d'approbation, à fusionner après le moteur (4 + 5 min, 46 appels) |
+| HA de dev : lien du moteur des volets non versionné (prompt 54) | [#167](https://github.com/plooum/HA-Plooum-Cards/pull/167) | fusionnée le 2026-12-21 (0,3 min, 4 appels) |
+| Skills : frictions des prompts 52–53 | `feature/skills-modes-volets`, [#169](https://github.com/plooum/HA-Plooum-Cards/pull/169) | en attente d'approbation |
 | Événements en plus + une ouverture ne baisse jamais un volet | CoverScheduler #3 + V0.3.0 ; carte #165, version #166, V1.33.0 | fusionnées et publiées le 2026-12-21 (hors mode pilote) |
 | VF carte pc (modèle de la campagne VF) | `feature/pc-fr`, [#134](https://github.com/plooum/HA-Plooum-Cards/pull/134) | fusionnée le 2026-12-02 (prompt 41 : 4,7 + 0,5 min, 25 + 2 appels, 1 retouche de français) |
 | Skill `card-i18n` (recette de la VF) | `feature/skill-card-i18n`, [#135](https://github.com/plooum/HA-Plooum-Cards/pull/135) | fusionnée le 2026-12-02 |
