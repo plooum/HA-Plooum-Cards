@@ -64,7 +64,7 @@ Every option is set in the visual editor.
 | `badge` | object | | One badge (the older form, still read): shown before the `badges`. The editor moves it into `badges`. |
 | `items` | list | | The row of icons, see below. |
 
-Actions are Home Assistant's standard ones (`toggle`, `more-info`, `navigate`, `url`, `perform-action`, `none`), with their `confirmation` (`true` or `{ text: … }`) that asks first. A `toggle` acts on `target.entity_id` when given, on the card's entity otherwise.
+Actions are Home Assistant's standard ones (`toggle`, `more-info`, `navigate`, `url`, `perform-action`, `none`), with their `confirmation` (`true` or `{ text: … }`) that asks first; the editor sets it too, with an "Ask for confirmation" switch (and an optional text) under each action. A `toggle` acts on `target.entity_id` when given, on the card's entity otherwise.
 
 ### The badges (`badges`)
 
