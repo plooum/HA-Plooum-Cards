@@ -21,7 +21,10 @@ const WS = 'plooum_cover_scheduler/';
 const DAY_MIN = 1440;
 const NARROW = 700; // px: below, the dialog fills the screen
 const ACTIONS = ['open', 'close'];
-const DEFAULT_POSITION = { open: 100, close: 0 };
+const EXTRA_ACTIONS = ['open', 'close', 'force']; // 'force' needs Plooum Cover Scheduler 0.4.0
+const ACTION_ICON = { open: 'mdi:arrow-up', close: 'mdi:arrow-down', force: 'mdi:swap-vertical' };
+const DEFAULT_POSITION = { open: 100, close: 0, force: 0 };
+const MAX_MODES = 20;
 const MAX_EXTRA = 8; // extra events in a plan (Plooum Cover Scheduler 0.3.0)
 const SUNS = ['horizon', 'civil', 'nautical', 'astronomical', 'elevation'];
 const DOOR_DOMAINS = ['binary_sensor', 'input_boolean'];
@@ -117,6 +120,23 @@ const FR = {
   'Title (Shutters)': 'Titre (Volets)',
   'This card needs the Plooum Cover Scheduler integration (HACS), which stores the groups and moves the covers.':
     'Cette carte a besoin de l\'intégration Plooum Cover Scheduler (HACS), qui garde les groupes et fait bouger les volets.',
+  'Forced': 'Forcé',
+  'Forced moves the covers to the position either way.': 'Forcé amène les volets à la position, dans un sens comme dans l\'autre.',
+  'Sun rising': 'Soleil levant',
+  'Sun setting': 'Soleil couchant',
+  'Target': 'Cible',
+  'Modes': 'Modes',
+  'New mode': 'Nouveau mode',
+  'All groups': 'Tous les groupes',
+  'Groups': 'Groupes',
+  'Positions': 'Positions',
+  'Included': 'Inclus',
+  'Use current positions': 'Utiliser les positions actuelles',
+  'Apply now': 'Appliquer maintenant',
+  'Give the mode a name.': 'Donnez un nom au mode.',
+  'Delete the mode {name}?': 'Supprimer le mode {name} ?',
+  'A mode is a set of positions. An event can move the covers to a mode, and Apply now forces it.':
+    'Un mode est un ensemble de positions. Un événement peut amener les volets à un mode, et « Appliquer maintenant » le force.',
   'Groups, their covers and their times are edited in the card itself: Settings.':
     'Les groupes, leurs volets et leurs horaires se règlent dans la carte elle-même : Réglages.',
 };
@@ -165,8 +185,8 @@ const pad = (n) => String(n).padStart(2, '0');
 const minuteOf = (d) => d.getHours() * 60 + d.getMinutes();
 
 /** The label of a sun event, which depends on the direction (opening: the sun rises). */
-function sunLabel(sun, action) {
-  const rising = action === 'open';
+function sunLabel(sun, action, direction) {
+  const rising = action === 'open' || (action === 'force' && direction === 'rising');
   switch (sun) {
     case 'horizon': return t(rising ? 'Sunrise' : 'Sunset');
     case 'civil': return t(rising ? 'Civil dawn (−6°)' : 'Civil dusk (−6°): lights needed');
@@ -188,6 +208,7 @@ function fullEvent(event, action) {
     offset: e.offset || 0,
     not_before: e.not_before || '',
     not_after: e.not_after || '',
+    mode: e.mode || null,
   };
 }
 
@@ -203,26 +224,34 @@ function engineEvent(e) {
     out.not_after = e.not_after || null;
     if (e.sun === 'elevation') out.elevation = Number(e.elevation) || 0;
   }
+  // Only when a mode is the target (Plooum Cover Scheduler 0.4.0 refuses the field).
+  if (e.mode) out.mode = e.mode;
   return out;
 }
 
 /** A new extra event: a closing at 23:00 (the cats' shutter, closed for the night). */
 function newExtra() {
-  return { action: 'close', ...fullEvent({ type: 'time', at: '23:00' }, 'close') };
+  return { action: 'close', ...fullEvent({ type: 'time', at: '23:00' }, 'close'), sun_direction: 'setting' };
 }
 
 function fullPlan(plan) {
   return {
     open: fullEvent(plan && plan.open, 'open'),
     close: fullEvent(plan && plan.close, 'close'),
-    extra: ((plan && plan.extra) || []).map((e) => ({ action: e.action, ...fullEvent(e, e.action) })),
+    extra: ((plan && plan.extra) || []).map((e) => ({ action: e.action, ...fullEvent(e, e.action), sun_direction: e.sun_direction || 'setting' })),
   };
 }
 
 /** The plan as the engine takes it; `extra` only when there are some (Plooum Cover Scheduler 0.2.0 refuses it). */
 function enginePlan(p) {
   const out = { open: engineEvent(p.open), close: engineEvent(p.close) };
-  if (p.extra.length) out.extra = p.extra.map((e) => ({ action: e.action, ...engineEvent(e) }));
+  if (p.extra.length) {
+    out.extra = p.extra.map((e) => {
+      const ev = { action: e.action, ...engineEvent(e) };
+      if (e.action === 'force' && e.type === 'sun') ev.sun_direction = e.sun_direction || 'setting'; // 0.4.0
+      return ev;
+    });
+  }
   return out;
 }
 
@@ -268,6 +297,21 @@ function engineGroup(d) {
   };
   // Only when a cover has its own position: Plooum Cover Scheduler 0.1.0 refuses the field.
   if (Object.keys(positions).length) out.positions = positions;
+  if (d.id) out.id = d.id;
+  return out;
+}
+
+/** A mode being edited: every field set (`groups` null: all the groups). */
+function modeDraftOf(mode) {
+  const m = mode || {};
+  return { id: m.id || null, name: m.name || '', groups: m.groups ? [...m.groups] : null, positions: clone(m.positions || {}) };
+}
+
+/** The mode as the engine takes it: positions only for the covers in its scope. */
+function engineMode(d, scopeCovers) {
+  const positions = {};
+  for (const [cover, value] of Object.entries(d.positions)) if (scopeCovers.includes(cover)) positions[cover] = Number(value);
+  const out = { name: d.name.trim(), groups: d.groups === null ? null : [...d.groups], positions };
   if (d.id) out.id = d.id;
   return out;
 }
@@ -373,6 +417,25 @@ class HaPlooumCoverScheduleCard extends LitElement {
     return (this._data && this._data.config && this._data.config.groups) || [];
   }
 
+  /** The modes (Plooum Cover Scheduler 0.4.0); `undefined` with an older engine, which hides everything about them. */
+  get _hasModes() {
+    return !!(this._data && this._data.config && Array.isArray(this._data.config.modes));
+  }
+
+  get _modes() {
+    return (this._data && this._data.config && this._data.config.modes) || [];
+  }
+
+  /** The modes a group can use: shared by every group, or by this one among others. */
+  _modesFor(groupId) {
+    return this._modes.filter((m) => m.groups === null || m.groups === undefined || (groupId && m.groups.includes(groupId)));
+  }
+
+  _modeName(id) {
+    const m = this._modes.find((x) => x.id === id);
+    return m ? m.name : '';
+  }
+
   get _status() {
     return (this._data && this._data.status) || {};
   }
@@ -410,6 +473,11 @@ class HaPlooumCoverScheduleCard extends LitElement {
 
   _setEnabled(group, enabled) {
     this._call(() => this._ws('group/save', { group: { ...group, enabled } }));
+  }
+
+  /** A mode applied by hand: it forces the covers to its positions (to one group's covers). */
+  _applyMode(mode, group) {
+    return this._call(() => this._ws('mode/apply', { mode_id: mode.id, group_id: group.id, direction: 'force' }));
   }
 
   _run(group, action) {
@@ -486,6 +554,12 @@ class HaPlooumCoverScheduleCard extends LitElement {
             ${extras.map((e) => html`<b class=${e.action} style="left:${pct(e.at)}%"></b>`)}
             <i style="left:${(minuteOf(now) / DAY_MIN) * 100}%"></i>
           </div>` : nothing}
+        ${this._modesFor(group.id).length ? html`
+          <div class="modes">
+            ${this._modesFor(group.id).map((m) => html`
+              <button class="mode-chip" data-mode=${m.id} title=${m.name} @click=${() => this._applyMode(m, group)}>
+                <ha-icon icon="mdi:palette-swatch-outline"></ha-icon>${m.name}</button>`)}
+          </div>` : nothing}
         ${pending.map(([cover, why]) => html`
           <div class="pending" data-entity=${cover}>
             <ha-icon icon=${why === 'door' ? 'mdi:door-open' : 'mdi:timer-sand'}></ha-icon>
@@ -510,7 +584,7 @@ class HaPlooumCoverScheduleCard extends LitElement {
     if (this._dlgHost) return;
     const groups = this._groups.length ? this._groups : this._allGroups;
     const id = groupId || (groups[0] && groups[0].id) || null;
-    this._dlg = { groupId: id, draft: null, error: '', saving: false, preview: null, search: '', open: {}, rows: new Set() };
+    this._dlg = { view: 'group', m: null, groupId: id, draft: null, error: '', saving: false, preview: null, search: '', open: {}, rows: new Set() };
     this._select(id, true);
     const host = document.createElement('div');
     host.setAttribute('data-plooum-cover-schedule-dialog', '');
@@ -555,14 +629,16 @@ class HaPlooumCoverScheduleCard extends LitElement {
     const draft = draftOf(this._engineGroup(id));
     if (!id) draft.name = '';
     Object.assign(this._dlg, {
-      groupId: id, draft, saved: JSON.stringify(engineGroup(draft)), error: '', preview: null, search: '', open: {}, rows: new Set(),
+      view: 'group', m: null, groupId: id, draft, saved: JSON.stringify(engineGroup(draft)), error: '', preview: null, search: '', open: {}, rows: new Set(),
     });
     this._schedulePreview(0);
     this._renderDialog();
   }
 
   _dirty() {
-    if (!this._dlg || !this._dlg.draft) return false;
+    if (!this._dlg) return false;
+    if (this._dlg.view === 'modes') return this._modeDirty();
+    if (!this._dlg.draft) return false;
     if (!this._dlg.groupId) return true; // a new group
     return JSON.stringify(engineGroup(this._dlg.draft)) !== this._dlg.saved;
   }
@@ -573,6 +649,111 @@ class HaPlooumCoverScheduleCard extends LitElement {
     this._dlg.error = '';
     this._renderDialog();
     this._schedulePreview();
+  }
+
+  // --- Modes tab ---
+
+  /** The covers a mode being edited can place: those of the groups in its scope. */
+  _modeScope(draft) {
+    return this._allGroups.filter((g) => draft.groups === null || draft.groups.includes(g.id));
+  }
+
+  _modeCovers(draft) {
+    return this._modeScope(draft).flatMap((g) => g.covers);
+  }
+
+  _modeJson(draft) {
+    return JSON.stringify(engineMode(draft, this._modeCovers(draft)));
+  }
+
+  _modeDirty() {
+    const m = this._dlg && this._dlg.m;
+    return !!m && this._modeJson(m.draft) !== m.saved;
+  }
+
+  _showModes() {
+    if (this._dlg.view === 'modes') return;
+    if (this._dirty() && !window.confirm(t('Discard your unsaved changes?'))) return;
+    this._dlg.view = 'modes';
+    this._selectMode((this._modes[0] || {}).id || null, true);
+  }
+
+  /** Edit another mode (or a new one: id null), after asking when changes would be lost. */
+  _selectMode(id, force = false) {
+    if (!force && this._modeDirty() && !window.confirm(t('Discard your unsaved changes?'))) return;
+    const draft = modeDraftOf(this._modes.find((m) => m.id === id));
+    this._dlg.m = { id, draft, saved: this._modeJson(draft), error: '', saving: false };
+    this._renderDialog();
+  }
+
+  _editMode(fn) {
+    fn(this._dlg.m.draft);
+    this._dlg.m.error = '';
+    this._renderDialog();
+  }
+
+  /** A cover's position now, 0-100, or null when it is unavailable or missing. */
+  _currentPosition(cover) {
+    const st = this.hass.states[cover];
+    if (!st || st.state === 'unavailable' || st.state === 'unknown') return null;
+    const pos = st.attributes && st.attributes.current_position;
+    if (typeof pos === 'number') return pos;
+    return st.state === 'closed' ? 0 : 100;
+  }
+
+  _useCurrentPositions() {
+    this._editMode((d) => {
+      for (const cover of this._modeCovers(d)) {
+        const pos = this._currentPosition(cover);
+        if (pos !== null) d.positions[cover] = Math.round(pos / 5) * 5;
+      }
+    });
+  }
+
+  async _saveMode() {
+    const m = this._dlg.m;
+    if (!m.draft.name.trim()) {
+      m.error = t('Give the mode a name.');
+      return this._renderDialog();
+    }
+    m.saving = true;
+    this._renderDialog();
+    try {
+      const saved = await this._ws('mode/save', { mode: engineMode(m.draft, this._modeCovers(m.draft)) });
+      m.id = saved.id;
+      m.draft = modeDraftOf(saved);
+      m.saved = this._modeJson(m.draft);
+      m.error = '';
+    } catch (err) {
+      m.error = err.message || String(err);
+    }
+    m.saving = false;
+    this._renderDialog();
+  }
+
+  async _deleteMode() {
+    const m = this._dlg.m;
+    if (!m.id) return this._selectMode((this._modes[0] || {}).id || null, true);
+    if (!window.confirm(t('Delete the mode {name}?', { name: m.draft.name }))) return;
+    try {
+      await this._ws('mode/delete', { mode_id: m.id });
+    } catch (err) {
+      m.error = err.message || String(err);
+      return this._renderDialog();
+    }
+    const left = this._modes.filter((x) => x.id !== m.id);
+    this._selectMode(left.length ? left[0].id : null, true);
+  }
+
+  async _applyModeNow() {
+    const m = this._dlg.m;
+    try {
+      await this._ws('mode/apply', { mode_id: m.id, direction: 'force' });
+      m.error = '';
+    } catch (err) {
+      m.error = err.message || String(err);
+    }
+    this._renderDialog();
   }
 
   _schedulePreview(delay = 300) {
@@ -685,17 +866,23 @@ class HaPlooumCoverScheduleCard extends LitElement {
     const d = dlg.draft;
     const dirty = this._dirty();
     const tabs = this._allGroups.map((g) => ({ id: g.id, name: g.name }));
+    const modesView = dlg.view === 'modes';
+    const m = dlg.m;
     return html`
       <div class="backdrop" @click=${() => this._closeDialog()}></div>
       <div class="dialog ${window.innerWidth < NARROW ? 'narrow' : ''}" role="dialog" aria-modal="true" aria-label=${t('Cover schedule')}>
         <div class="top">
           <div class="tabs" role="tablist">
             ${tabs.map((g) => html`
-              <button role="tab" class="tab ${g.id === dlg.groupId ? 'on' : ''}" aria-selected=${g.id === dlg.groupId ? 'true' : 'false'}
-                data-group=${g.id} @click=${() => g.id !== dlg.groupId && this._select(g.id)}>
-                ${g.id === dlg.groupId && d.name ? d.name : g.name}${g.id === dlg.groupId && dirty ? html`<span class="dot" title=${t('Unsaved')}></span>` : nothing}
+              <button role="tab" class="tab ${!modesView && g.id === dlg.groupId ? 'on' : ''}" aria-selected=${!modesView && g.id === dlg.groupId ? 'true' : 'false'}
+                data-group=${g.id} @click=${() => (modesView || g.id !== dlg.groupId) && this._select(g.id)}>
+                ${!modesView && g.id === dlg.groupId && d.name ? d.name : g.name}${!modesView && g.id === dlg.groupId && dirty ? html`<span class="dot" title=${t('Unsaved')}></span>` : nothing}
               </button>`)}
-            ${!dlg.groupId ? html`<button role="tab" class="tab on" aria-selected="true">${d.name || t('New group')}<span class="dot" title=${t('Unsaved')}></span></button>` : nothing}
+            ${!modesView && !dlg.groupId ? html`<button role="tab" class="tab on" aria-selected="true">${d.name || t('New group')}<span class="dot" title=${t('Unsaved')}></span></button>` : nothing}
+            ${this._hasModes ? html`
+              <button role="tab" class="tab ${modesView ? 'on' : ''}" aria-selected=${modesView ? 'true' : 'false'} data-tab="modes" @click=${() => this._showModes()}>
+                <ha-icon icon="mdi:palette-swatch-outline"></ha-icon>${t('Modes')}${modesView && dirty ? html`<span class="dot" title=${t('Unsaved')}></span>` : nothing}
+              </button>` : nothing}
             <button class="tab icon new" title=${t('New group')} aria-label=${t('New group')} @click=${() => this._select(null)}>
               <ha-icon icon="mdi:plus"></ha-icon>
             </button>
@@ -704,6 +891,26 @@ class HaPlooumCoverScheduleCard extends LitElement {
         </div>
 
         <div class="body">
+          ${modesView ? this._modesTemplate() : this._groupBodyTemplate(d)}
+        </div>
+
+        <div class="bottom">
+          ${(modesView ? m.error : dlg.error) ? html`<div class="error">${modesView ? m.error : dlg.error}</div>` : nothing}
+          <div class="actions">
+            <button class="btn danger" data-action="delete" @click=${() => (modesView ? this._deleteMode() : this._delete())}>${t('Delete')}</button>
+            <span class="grow"></span>
+            <button class="btn" @click=${() => this._closeDialog()}>${t('Cancel')}</button>
+            <button class="btn primary" data-action="save" ?disabled=${modesView ? m.saving : dlg.saving}
+              @click=${() => (dirty ? (modesView ? this._saveMode() : this._save()) : this._closeDialog())}>
+              ${dirty ? t('Save') : t('Close')}</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  _groupBodyTemplate(d) {
+    return html`
           <div class="field-row">
             <label class="field grow">${t('Name')}
               <input type="text" data-field="name" .value=${d.name} @input=${(e) => this._edit((x) => { x.name = e.target.value; })}>
@@ -728,7 +935,7 @@ class HaPlooumCoverScheduleCard extends LitElement {
           <section>
             <h3>${d.weekend ? t('Monday to Friday') : t('Every day')}</h3>
             ${this._planTemplate(d.weekday, 'weekday')}
-            <p class="muted hint">${t('An opening never lowers a cover and a closing never raises one: a cover moved by hand past the position stays put.')}</p>
+            <p class="muted hint">${t('An opening never lowers a cover and a closing never raises one: a cover moved by hand past the position stays put.')}${this._hasModes ? ' ' + t('Forced moves the covers to the position either way.') : ''}</p>
             <label class="check">
               <input type="checkbox" data-field="weekend" .checked=${!!d.weekend}
                 @change=${(e) => this._edit((x) => { x.weekend = e.target.checked ? clone(x.weekday) : null; })}>
@@ -760,20 +967,78 @@ class HaPlooumCoverScheduleCard extends LitElement {
             <h3>${t('Coming days')}</h3>
             ${this._previewTemplate()}
           </section>
-        </div>
-
-        <div class="bottom">
-          ${dlg.error ? html`<div class="error">${dlg.error}</div>` : nothing}
-          <div class="actions">
-            <button class="btn danger" data-action="delete" @click=${() => this._delete()}>${t('Delete')}</button>
-            <span class="grow"></span>
-            <button class="btn" @click=${() => this._closeDialog()}>${t('Cancel')}</button>
-            <button class="btn primary" data-action="save" ?disabled=${dlg.saving} @click=${() => (dirty ? this._save() : this._closeDialog())}>
-              ${dirty ? t('Save') : t('Close')}</button>
-          </div>
-        </div>
-      </div>
     `;
+  }
+
+  /** The Modes tab: one mode at a time, like a group. */
+  _modesTemplate() {
+    const m = this._dlg.m;
+    const d = m.draft;
+    const all = d.groups === null;
+    const scope = this._modeScope(d);
+    return html`
+      <div class="chips mode-list">
+        ${this._modes.map((x) => html`
+          <button class="chip ${x.id === m.id ? 'on' : ''}" data-mode=${x.id} @click=${() => x.id !== m.id && this._selectMode(x.id)}>
+            ${x.id === m.id && d.name ? d.name : x.name}</button>`)}
+        ${m.id
+          ? (this._modes.length < MAX_MODES ? html`
+            <button class="chip add-mode" @click=${() => this._selectMode(null)}><ha-icon icon="mdi:plus"></ha-icon>${t('New mode')}</button>` : nothing)
+          : html`<button class="chip on">${d.name || t('New mode')}</button>`}
+      </div>
+      <p class="muted hint">${t('A mode is a set of positions. An event can move the covers to a mode, and Apply now forces it.')}</p>
+      <label class="field">${t('Name')}
+        <input type="text" data-field="mode-name" .value=${d.name} @input=${(e) => this._editMode((x) => { x.name = e.target.value; })}>
+      </label>
+
+      <section>
+        <h3>${t('Groups')}</h3>
+        <label class="check">
+          <input type="checkbox" data-field="mode-all" .checked=${all}
+            @change=${(e) => this._editMode((x) => { x.groups = e.target.checked ? null : this._allGroups.map((g) => g.id); })}>
+          ${t('All groups')}
+        </label>
+        ${all ? nothing : html`
+          <div class="chips">
+            ${this._allGroups.map((g) => html`
+              <button class="chip ${d.groups.includes(g.id) ? 'on' : ''}" data-group=${g.id}
+                @click=${() => this._editMode((x) => { x.groups = x.groups.includes(g.id) ? x.groups.filter((i) => i !== g.id) : [...x.groups, g.id]; })}>
+                ${g.name}</button>`)}
+          </div>`}
+      </section>
+
+      <section>
+        <h3>${t('Positions')}</h3>
+        <button class="chip" data-action="mode-current" @click=${() => this._useCurrentPositions()}>
+          <ha-icon icon="mdi:crosshairs-gps"></ha-icon>${t('Use current positions')}</button>
+        ${scope.map((g) => html`
+          <div class="mode-group" data-group=${g.id}>
+            <div class="muted small">${g.name}</div>
+            ${g.covers.map((cover) => {
+              const on = cover in d.positions;
+              return html`
+                <div class="mode-cover" data-cover=${cover}>
+                  <label class="check">
+                    <input type="checkbox" data-field="mode-include" .checked=${on} aria-label=${t('Included')} title=${t('Included')}
+                      @change=${(e) => this._editMode((x) => {
+                        if (!e.target.checked) delete x.positions[cover];
+                        else x.positions[cover] = Math.round((this._currentPosition(cover) ?? 100) / 5) * 5;
+                      })}>
+                    <span class="grow">${this._entityName(cover)}</span>
+                  </label>
+                  <input type="range" min="0" max="100" step="5" data-field="mode-position" ?disabled=${!on}
+                    .value=${String(on ? d.positions[cover] : 0)}
+                    @input=${(e) => this._editMode((x) => { x.positions[cover] = Number(e.target.value); })}>
+                  <span class="muted pos">${on ? `${d.positions[cover]} %` : '—'}</span>
+                </div>`;
+            })}
+          </div>`)}
+      </section>
+
+      <div>
+        <button class="btn" data-action="mode-apply" ?disabled=${!m.id || this._modeDirty()} @click=${() => this._applyModeNow()}>
+          <ha-icon icon="mdi:play"></ha-icon>${t('Apply now')}</button>
+      </div>`;
   }
 
   _coversTemplate(d) {
@@ -917,6 +1182,8 @@ class HaPlooumCoverScheduleCard extends LitElement {
   /** An event's form; `extra` ({ plan, index }) for an extra event: its action can change, it can be removed. */
   _eventTemplate(e, action, key, extra = null) {
     const edit = (fn) => this._edit(() => fn(e));
+    // The modes this group can target; the one already chosen stays listed (a mode deleted since shows nothing).
+    const targets = this._hasModes ? this._modesFor(this._dlg.groupId) : [];
     const time = (field, label) => html`
       <label class="field">${label}
         <span class="with-clear">
@@ -927,11 +1194,11 @@ class HaPlooumCoverScheduleCard extends LitElement {
     return html`
       <div class="event ${extra ? 'extra' : ''}" data-plan=${key} data-action=${action} data-extra=${extra ? extra.index : nothing}>
         <div class="event-head">
-          <ha-icon icon=${action === 'open' ? 'mdi:arrow-up' : 'mdi:arrow-down'}></ha-icon>
+          <ha-icon icon=${ACTION_ICON[action]}></ha-icon>
           ${extra ? html`
             <select data-field="action" class="action" aria-label=${t('Extra event')}
               @change=${(ev) => edit((x) => { x.action = ev.target.value; })}>
-              ${ACTIONS.map((a) => html`<option value=${a} ?selected=${action === a}>${t(a === 'open' ? 'Opening' : 'Closing')}</option>`)}
+              ${(this._hasModes ? EXTRA_ACTIONS : ACTIONS).map((a) => html`<option value=${a} ?selected=${action === a}>${t({ open: 'Opening', close: 'Closing', force: 'Forced' }[a])}</option>`)}
             </select>` : html`<strong>${t(action === 'open' ? 'Opening' : 'Closing')}</strong>`}
           <select data-field="type" .value=${e.type} @change=${(ev) => edit((x) => { x.type = ev.target.value; })}>
             ${extra ? nothing : html`<option value="none" ?selected=${e.type === 'none'}>${t('Not automatic')}</option>`}
@@ -947,9 +1214,16 @@ class HaPlooumCoverScheduleCard extends LitElement {
             ${e.type === 'time' ? time('at', t('Time')) : html`
               <label class="field grow">${t('With the sun')}
                 <select data-field="sun" .value=${e.sun} @change=${(ev) => edit((x) => { x.sun = ev.target.value; })}>
-                  ${SUNS.map((s) => html`<option value=${s} ?selected=${e.sun === s}>${sunLabel(s, action)}</option>`)}
+                  ${SUNS.map((s) => html`<option value=${s} ?selected=${e.sun === s}>${sunLabel(s, action, e.sun_direction)}</option>`)}
                 </select>
               </label>
+              ${action === 'force' ? html`
+                <label class="field">&nbsp;
+                  <select data-field="sun_direction" aria-label=${t('Sun rising')} @change=${(ev) => edit((x) => { x.sun_direction = ev.target.value; })}>
+                    <option value="rising" ?selected=${e.sun_direction === 'rising'}>${t('Sun rising')}</option>
+                    <option value="setting" ?selected=${e.sun_direction !== 'rising'}>${t('Sun setting')}</option>
+                  </select>
+                </label>` : nothing}
               ${e.sun === 'elevation' ? html`
                 <label class="field">${t('Elevation (°)')}
                   <input type="number" min="-20" max="60" step="0.5" data-field="elevation" .value=${String(e.elevation)}
@@ -965,10 +1239,18 @@ class HaPlooumCoverScheduleCard extends LitElement {
               ${time('not_before', t('Not before'))}
               ${time('not_after', t('Not after'))}
             </div>` : nothing}`}
+        ${targets.length && e.type !== 'none' ? html`
+          <label class="field">${t('Target')}
+            <select data-field="mode" @change=${(ev) => edit((x) => { x.mode = ev.target.value || null; })}>
+              <option value="" ?selected=${!e.mode}>${t('Position')}</option>
+              ${targets.map((m) => html`<option value=${m.id} ?selected=${e.mode === m.id}>${m.name}</option>`)}
+            </select>
+          </label>` : nothing}
+        ${e.mode && e.type !== 'none' ? nothing : html`
         <label class="field">${t('Position')} <span class="muted">${e.position} %</span>
           <input type="range" min="0" max="100" step="5" data-field="position" .value=${String(e.position)}
             @change=${(ev) => edit((x) => { x.position = Number(ev.target.value); })}>
-        </label>
+        </label>`}
       </div>`;
   }
 
@@ -984,10 +1266,10 @@ class HaPlooumCoverScheduleCard extends LitElement {
           return html`
             <div class="day ${date.getDay() % 6 === 0 ? 'weekend' : ''}" data-date=${day.date}>
               <span class="day-name">${i === 0 ? t('Today') : DAYS_SHORT[LANG][date.getDay()]}</span>
-              <span class="up"><ha-icon icon="mdi:arrow-up"></ha-icon>${time(day.open)}</span>
-              <span class="down"><ha-icon icon="mdi:arrow-down"></ha-icon>${time(day.close)}</span>
+              <span class="up" title=${(day.open && this._modeName(day.open.mode)) || nothing}><ha-icon icon="mdi:arrow-up"></ha-icon>${time(day.open)}</span>
+              <span class="down" title=${(day.close && this._modeName(day.close.mode)) || nothing}><ha-icon icon="mdi:arrow-down"></ha-icon>${time(day.close)}</span>
               ${(day.extra || []).map((ev) => html`
-                <span class="extra ${ev.action === 'open' ? 'up' : 'down'}"><ha-icon icon=${ev.action === 'open' ? 'mdi:arrow-up' : 'mdi:arrow-down'}></ha-icon>${time(ev)}</span>`)}
+                <span class="extra ${ev.action === 'open' ? 'up' : ev.action === 'force' ? 'force' : 'down'}" title=${this._modeName(ev.mode) || nothing}><ha-icon icon=${ACTION_ICON[ev.action] || 'mdi:arrow-down'}></ha-icon>${time(ev)}</span>`)}
             </div>`;
         })}
       </div>`;
@@ -1160,6 +1442,33 @@ class HaPlooumCoverScheduleCard extends LitElement {
         width: 2px;
         margin-left: -1px;
         background: var(--primary-text-color);
+      }
+      .modes {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin: 4px 0 0 26px;
+      }
+      .mode-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        max-width: 100%;
+        padding: 2px 10px 2px 6px;
+        border: 1px solid var(--divider-color, #ddd);
+        border-radius: 14px;
+        background: none;
+        color: var(--primary-text-color);
+        font: inherit;
+        font-size: 12px;
+        cursor: pointer;
+      }
+      .mode-chip ha-icon {
+        --mdc-icon-size: 14px;
+        color: var(--secondary-text-color);
+      }
+      .mode-chip:hover {
+        background: var(--secondary-background-color, #f0f0f0);
       }
       .pending {
         display: flex;
@@ -1436,6 +1745,34 @@ const DIALOG_STYLES = css`
   }
   .add-event {
     margin-top: 8px;
+  }
+  .mode-list {
+    margin-bottom: 4px;
+  }
+  .mode-group {
+    margin-top: 8px;
+  }
+  .mode-cover {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 2px 0;
+  }
+  .mode-cover .check {
+    flex: 1;
+    min-width: 0;
+  }
+  .mode-cover input[type=range] {
+    flex: 1;
+    min-width: 80px;
+  }
+  .mode-cover .pos {
+    width: 44px;
+    text-align: right;
+    font-size: 12px;
+  }
+  .tab ha-icon {
+    --mdc-icon-size: 18px;
   }
   .hint {
     margin: 6px 0 0;
