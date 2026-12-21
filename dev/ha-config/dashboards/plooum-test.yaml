@@ -299,7 +299,7 @@ views:
             tap_action:
               action: perform-action
               perform_action: script.test_script
-              confirmation: { text: Run the test script? }
+              confirmation: { text: "Run the test script?" }
             double_tap_action: { action: toggle, target: { entity_id: light.living_room_light } }
             grid_options: { columns: 9 }
           # Several badges: two top right, one top left, one bottom right (one of them unavailable).
