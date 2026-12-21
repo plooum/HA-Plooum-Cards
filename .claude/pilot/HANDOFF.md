@@ -27,7 +27,7 @@ L'utilisateur travaille sur deux PC ; le pilote peut démarrer sur l'un ou l'aut
 | Skills : frictions des prompts 55–56 | [#172](https://github.com/plooum/HA-Plooum-Cards/pull/172) | fusionnée le 2026-12-21 |
 | Cartes de programmation : listes déroulantes périmées d'un onglet à l'autre (prompt 57, voie rapide) | `feature/schedule-select-stale`, [#173](https://github.com/plooum/HA-Plooum-Cards/pull/173) | fusionnée et publiée le 2026-12-21 : versions #175 (volets 1.3.1, chauffage 1.6.1), V1.34.1 (2,5 min, 38 appels) |
 | Skills : friction du prompt 57 | [#174](https://github.com/plooum/HA-Plooum-Cards/pull/174) | fusionnée le 2026-12-21 |
-| Moteur : plusieurs groupes dans `apply_mode` / `capture_mode` (prompt 58, voie rapide) | plooum/HA-Plooum-CoverScheduler `feature/several-groups`, [#6](https://github.com/plooum/HA-Plooum-CoverScheduler/pull/6) | en attente d'approbation (2,6 min, 12 appels), puis V0.6.0 sur ordre |
+| Moteur : plusieurs groupes dans `apply_mode` / `capture_mode` (prompt 58, voie rapide) | plooum/HA-Plooum-CoverScheduler `feature/several-groups`, [#6](https://github.com/plooum/HA-Plooum-CoverScheduler/pull/6) | fusionnée et publiée (V0.6.0) le 2026-12-21 (2,6 min, 12 appels) |
 | Événements en plus + une ouverture ne baisse jamais un volet | CoverScheduler #3 + V0.3.0 ; carte #165, version #166, V1.33.0 | fusionnées et publiées le 2026-12-21 (hors mode pilote) |
 | VF carte pc (modèle de la campagne VF) | `feature/pc-fr`, [#134](https://github.com/plooum/HA-Plooum-Cards/pull/134) | fusionnée le 2026-12-02 (prompt 41 : 4,7 + 0,5 min, 25 + 2 appels, 1 retouche de français) |
 | Skill `card-i18n` (recette de la VF) | `feature/skill-card-i18n`, [#135](https://github.com/plooum/HA-Plooum-Cards/pull/135) | fusionnée le 2026-12-02 |
