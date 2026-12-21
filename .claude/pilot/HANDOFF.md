@@ -18,8 +18,8 @@ L'utilisateur travaille sur deux PC ; le pilote peut démarrer sur l'un ou l'aut
 
 | Élément | Branche / PR | Statut |
 | :--- | :--- | :--- |
-| Moteur des volets : modes partagés, sens forcé (prompt 52) | plooum/HA-Plooum-CoverScheduler `feature/modes`, [#4](https://github.com/plooum/HA-Plooum-CoverScheduler/pull/4) | fusionnée le 2026-12-21 (5,9 min, 28 appels ; 1 retouche : ordre d'un import) ; pas encore publiée |
-| Carte cover-schedule : modes, Forced, puces (prompt 53) | `feature/cover-schedule-modes`, [#168](https://github.com/plooum/HA-Plooum-Cards/pull/168) | fusionnée le 2026-12-21 (4 + 5 min, 46 appels) ; pas de `CARD_VERSION` ni de release encore |
+| Moteur des volets : modes partagés, sens forcé (prompt 52) | plooum/HA-Plooum-CoverScheduler `feature/modes`, [#4](https://github.com/plooum/HA-Plooum-CoverScheduler/pull/4) | fusionnée le 2026-12-21 (5,9 min, 28 appels ; 1 retouche : ordre d'un import) ; publiée dans V0.4.0 |
+| Carte cover-schedule : modes, Forced, puces (prompt 53) | `feature/cover-schedule-modes`, [#168](https://github.com/plooum/HA-Plooum-Cards/pull/168) | fusionnée le 2026-12-21 (4 + 5 min, 46 appels) ; publiée dans V1.34.0 (carte 1.3.0, #170) |
 | HA de dev : lien du moteur des volets non versionné (prompt 54) | [#167](https://github.com/plooum/HA-Plooum-Cards/pull/167) | fusionnée le 2026-12-21 (0,3 min, 4 appels) |
 | Skills : frictions des prompts 52–53 | `feature/skills-modes-volets`, [#169](https://github.com/plooum/HA-Plooum-Cards/pull/169) | fusionnée le 2026-12-21 |
 | Événements en plus + une ouverture ne baisse jamais un volet | CoverScheduler #3 + V0.3.0 ; carte #165, version #166, V1.33.0 | fusionnées et publiées le 2026-12-21 (hors mode pilote) |
@@ -195,7 +195,7 @@ L'utilisateur travaille sur deux PC ; le pilote peut démarrer sur l'un ou l'aut
 
 ## Suite
 
-- **Modes de volets** (2026-12-21) : fusionnés (CoverScheduler #4, carte #168). Reste, sur ordre de l'utilisateur : release CoverScheduler V0.4.0, PR `CARD_VERSION` cover-schedule 1.2.0 → 1.3.0, release HA-Plooum-Cards V1.34.0. Petite retouche possible : l'`aria-label` du sélecteur `sun_direction` vaut « Sun rising » quel que soit le choix. Branche locale `feature/todo-flux-noir` antérieure à cette session : ne pas la supprimer sans demander.
+- **Modes de volets** (2026-12-21) : fusionnés (CoverScheduler #4, carte #168) et publiés : CoverScheduler V0.4.0, carte 1.3.0 (#170), HA-Plooum-Cards V1.34.0 (assets OK, en tête de liste). Petite retouche possible : l'`aria-label` du sélecteur `sun_direction` vaut « Sun rising » quel que soit le choix. Branche locale `feature/todo-flux-noir` antérieure à cette session : ne pas la supprimer sans demander.
 
 La feuille de route de l'utilisateur est [ROADMAP.md](ROADMAP.md) (2026-10-14) : tenir ses statuts à jour à chaque lancement / revue / merge. Prochain lancement : S1 (carte du ciel V1). Décidé le 2026-10-14 : carte du ciel = dôme, option `time_control` (rotation d'abord, puis bande / anneau / roue / pellicule), astronomy-engine, bandeau du prochain événement.
 
