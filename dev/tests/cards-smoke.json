@@ -148,6 +148,21 @@
       ]
     },
     {
+      "name": "button: editor confirmation",
+      "path": "/plooum-test/gridicons",
+      "steps": [
+        { "js": "S.cards = await T.card.rendered('ha-plooum-gridicons-card', 1); S.ed = await customElements.get('ha-plooum-gridicons-card').getConfigElement(); S.ed.hass = T.hass(); S.ed.setConfig(S.cards[0].config); S.ed._config.items = S.ed._config.items.map((i, n) => ({ ...i, hold_action: n === 1 ? { action: 'none' } : { action: 'more-info' } })); S.ed._open = { 0: true, 1: true }; S.cards[0].parentNode.append(S.ed); await S.ed.updateComplete; S.out = []; S.ed.addEventListener('config-changed', (e) => S.out.push(e.detail.config)); S.form = (n) => deep(S.ed.shadowRoot, 'ha-form').filter((f) => f.schema.some((x) => x.name === 'hold_action'))[n]; S.send = async (n, patch) => { const f = S.form(n); f.dispatchEvent(new CustomEvent('value-changed', { detail: { value: { ...f.data, ...patch } } })); await S.ed.updateComplete; }; await waitFor(() => S.form(1), 5000, 'item forms');" },
+        { "assert": "S.form(0).schema.some((x) => x.name === 'hold_action__confirm') && !S.form(0).schema.some((x) => x.name === 'hold_action__confirm_text') && !S.form(1).schema.some((x) => /^hold_action__/.test(x.name))", "msg": "the case shows for a real action, no text before it is ticked, nothing for an action set to none", "show": "JSON.stringify(S.form(1).schema.map((x) => x.name))" },
+        { "js": "await S.send(0, { hold_action__confirm: true }); await waitFor(() => S.form(0).schema.some((x) => x.name === 'hold_action__confirm_text'), 3000, 'text field'); await S.send(0, { hold_action__confirm: true, hold_action__confirm_text: 'Sure?' }); S.last = S.out[S.out.length - 1];" },
+        { "assert": "JSON.stringify(S.last.items[0].hold_action.confirmation) === '{\"text\":\"Sure?\"}' && !JSON.stringify(S.last).includes('__confirm')", "msg": "ticked with a text: hold_action.confirmation = { text }, no virtual key emitted", "show": "JSON.stringify(S.last.items[0])" },
+        { "js": "await S.send(0, { hold_action__confirm: false }); S.last = S.out[S.out.length - 1];" },
+        { "assert": "S.last.items[0].hold_action.action === 'more-info' && !('confirmation' in S.last.items[0].hold_action) && !JSON.stringify(S.last).includes('__confirm')", "msg": "unticked: the confirmation is gone", "show": "JSON.stringify(S.last.items[0])" }
+      ],
+      "finally": [
+        { "js": "if (S.ed) S.ed.remove();" }
+      ]
+    },
+    {
       "name": "button: French",
       "path": "/plooum-test/button",
       "steps": [

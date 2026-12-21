@@ -69,6 +69,8 @@ const FR = {
   'Tap action': 'Action au toucher',
   'Hold action': 'Action au maintien',
   'Double tap action': 'Action au double toucher',
+  'Ask for confirmation': 'Demander une confirmation',
+  'Confirmation text (optional)': 'Texte de confirmation (facultatif)',
   'Look': 'Apparence',
   'Icon size (e.g. 24px)': 'Taille des icônes (ex. 24px)',
   'Font size (e.g. 13px)': 'Taille de police (ex. 13px)',
@@ -1152,6 +1154,47 @@ class HaPlooumButtonCard extends LitElement {
    ========================================================================== */
 const CLIPBOARD_KEY = 'ha_plooum_icon_clipboard';
 
+// Confirmation of an action, edited as two virtual form fields (<name>__confirm, <name>__confirm_text)
+// derived from / folded back into action.confirmation (true or { text }).
+const ACTION_NAMES = ['tap_action', 'hold_action', 'double_tap_action'];
+const hasAction = (cfg, name) => !!(cfg && cfg[name] && cfg[name].action && cfg[name].action !== 'none');
+
+function actionFields(cfg, name, label) {
+  const fields = [{ name, label, selector: { ui_action: {} } }];
+  if (hasAction(cfg, name)) {
+    fields.push({ name: `${name}__confirm`, label: 'Ask for confirmation', selector: { boolean: {} } });
+    if (cfg[name].confirmation) fields.push({ name: `${name}__confirm_text`, label: 'Confirmation text (optional)', selector: { text: {} } });
+  }
+  return fields;
+}
+
+function deriveConfirmations(cfg) {
+  const data = { ...cfg };
+  ACTION_NAMES.filter((n) => hasAction(cfg, n)).forEach((n) => {
+    const c = cfg[n].confirmation;
+    data[`${n}__confirm`] = !!c;
+    if (c && c.text) data[`${n}__confirm_text`] = c.text;
+  });
+  return data;
+}
+
+function foldConfirmations(value) {
+  const out = { ...value };
+  ACTION_NAMES.forEach((n) => {
+    const confirm = out[`${n}__confirm`];
+    const text = out[`${n}__confirm_text`];
+    const known = `${n}__confirm` in out;
+    delete out[`${n}__confirm`];
+    delete out[`${n}__confirm_text`];
+    if (!known || !out[n]) return;
+    const action = { ...out[n] };
+    if (confirm) action.confirmation = text ? { text } : true;
+    else delete action.confirmation;
+    out[n] = action;
+  });
+  return out;
+}
+
 class HaPlooumButtonCardEditor extends LitElement {
   static get properties() {
     return {
@@ -1229,9 +1272,9 @@ class HaPlooumButtonCardEditor extends LitElement {
           ] } } }] : []),
       ] },
       { type: 'expandable', name: '', flatten: true, title: 'Actions', icon: 'mdi:gesture-tap', schema: [
-        { name: 'tap_action', label: 'Tap action', selector: { ui_action: {} } },
-        { name: 'hold_action', label: 'Hold action', selector: { ui_action: {} } },
-        { name: 'double_tap_action', label: 'Double tap action', selector: { ui_action: {} } },
+        ...actionFields(this._config, 'tap_action', 'Tap action'),
+        ...actionFields(this._config, 'hold_action', 'Hold action'),
+        ...actionFields(this._config, 'double_tap_action', 'Double tap action'),
       ] },
       { type: 'expandable', name: '', flatten: true, title: 'Look', icon: 'mdi:palette', schema: [
         { type: 'grid', name: '', schema: [
@@ -1249,7 +1292,7 @@ class HaPlooumButtonCardEditor extends LitElement {
     ];
   }
 
-  _schemaBadge() {
+  _schemaBadge(badge) {
     return [
       { name: 'entity', label: 'Entity', selector: { entity: {} } },
       { type: 'grid', name: '', schema: [
@@ -1262,12 +1305,12 @@ class HaPlooumButtonCardEditor extends LitElement {
         { value: 'bottom-right', label: t('Bottom right') },
         { value: 'bottom-left', label: t('Bottom left') },
       ] } } },
-      { name: 'tap_action', label: 'Tap action', selector: { ui_action: {} } },
-      { name: 'hold_action', label: 'Hold action', selector: { ui_action: {} } },
+      ...actionFields(badge, 'tap_action', 'Tap action'),
+      ...actionFields(badge, 'hold_action', 'Hold action'),
     ];
   }
 
-  _schemaItem() {
+  _schemaItem(item) {
     return [
       { name: 'entity', label: 'Entity', selector: { entity: {} } },
       { type: 'grid', name: '', schema: [
@@ -1277,18 +1320,18 @@ class HaPlooumButtonCardEditor extends LitElement {
         { name: 'new_row', label: 'Start on a new row', selector: { boolean: {} } },
       ] },
       { name: 'svg', label: 'Custom SVG (optional, ${color} is the state color)', selector: { text: { multiline: true } } },
-      { name: 'tap_action', label: 'Tap action', selector: { ui_action: {} } },
-      { name: 'hold_action', label: 'Hold action', selector: { ui_action: {} } },
+      ...actionFields(item, 'tap_action', 'Tap action'),
+      ...actionFields(item, 'hold_action', 'Hold action'),
     ];
   }
 
   _form(data, schema, onChange) {
     return html`<ha-form
       .hass=${this.hass}
-      .data=${data}
+      .data=${deriveConfirmations(data)}
       .schema=${schema}
       .computeLabel=${(s) => t(s.label || s.title || s.name)}
-      @value-changed=${(e) => { e.stopPropagation(); onChange(e.detail.value); }}
+      @value-changed=${(e) => { e.stopPropagation(); onChange(foldConfirmations(e.detail.value)); }}
     ></ha-form>`;
   }
 
@@ -1423,7 +1466,7 @@ class HaPlooumButtonCardEditor extends LitElement {
             </span>
           </summary>
           ${openBadge[n] ? html`
-            ${this._form(badge, this._schemaBadge(), (v) => this._editBadge(n, { ...badge, ...v }))}
+            ${this._form(badge, this._schemaBadge(badge), (v) => this._editBadge(n, { ...badge, ...v }))}
             ${this._colorRow('Active color', badge.active_color, DEFAULT_ACTIVE, (v) => this._editBadge(n, { ...badge, active_color: v }))}
             ${this._colorRow('Inactive color', badge.inactive_color, DEFAULT_BADGE_INACTIVE, (v) => this._editBadge(n, { ...badge, inactive_color: v }))}
           ` : nothing}
@@ -1450,7 +1493,7 @@ class HaPlooumButtonCardEditor extends LitElement {
             </span>
           </summary>
           ${this._open[n] ? html`
-            ${this._form(item, this._schemaItem(), (v) => this._setItem(n, { ...item, ...v }))}
+            ${this._form(item, this._schemaItem(item), (v) => this._setItem(n, { ...item, ...v }))}
             ${this._colorRow('Active color', item.active_color, DEFAULT_ACTIVE, (v) => this._setItem(n, { ...item, active_color: v }))}
             ${this._colorRow('Inactive color', item.inactive_color, DEFAULT_INACTIVE, (v) => this._setItem(n, { ...item, inactive_color: v }))}
           ` : nothing}
