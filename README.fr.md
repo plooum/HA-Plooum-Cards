@@ -46,7 +46,7 @@ Une caméra en direct qui se lance dès l'affichage, avec un zoom numérique (mo
 ![Camera preview](docs/previews/camera.png)
 
 ### Ha Plooum Climate Band Card
-La température et l'humidité de chaque pièce dans une seule bande : sa couleur suit la température, une nappe d'eau monte avec l'humidité, et une humidité au-dessus du seuil pulse en rouge. Trop étroite (téléphone), elle passe sur deux lignes centrées. Un appui sur une pièce ouvre son historique : température et humidité sur 6 h, 24 h, 7 ou 30 jours.
+La température et l'humidité de chaque pièce dans une seule gélule de verre fumé : sa couleur suit la température et rayonne doucement autour d'elle, une nappe d'eau monte avec l'humidité, et une humidité au-dessus du seuil pulse en rouge. Trop étroite (téléphone), elle passe sur deux lignes centrées. Un appui sur une pièce ouvre son historique : température et humidité sur 6 h, 24 h, 7 ou 30 jours.
 
 ![Climate Band preview](docs/previews/climate-band.png)
 

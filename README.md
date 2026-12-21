@@ -46,7 +46,7 @@ A live camera that plays as soon as it shows, with a digital zoom (wheel, pinch,
 ![Camera preview](docs/previews/camera.png)
 
 ### Ha Plooum Climate Band Card
-Every room's temperature and humidity in one band: its color glides with the temperature, a water table rises with the humidity, and a humidity above the threshold pulses in red. Too narrow (a phone), it splits into two centered lines. A tap on a room opens its history: temperature and humidity over 6 h, 24 h, 7 or 30 days.
+Every room's temperature and humidity in one smoked glass capsule: its color glides with the temperature and glows softly around it, a water table rises with the humidity, and a humidity above the threshold pulses in red. Too narrow (a phone), it splits into two centered lines. A tap on a room opens its history: temperature and humidity over 6 h, 24 h, 7 or 30 days.
 
 ![Climate Band preview](docs/previews/climate-band.png)
 

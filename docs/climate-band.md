@@ -4,15 +4,16 @@
 
 Every room's temperature and humidity in a single band, to keep the top of a dashboard compact:
 
-- the band's **color glides from room to room with the temperature**, from cold blue to hot coral;
-- a **water table rises inside it with the humidity**, one smooth curve across the rooms, darker towards the bottom;
+- the band is a **smoked glass capsule** with round ends and a highlight along the top; its colors glow softly around it;
+- its **color glides from room to room with the temperature**, from cold blue to hot coral;
+- a **water table rises inside it with the humidity**, one smooth curve across the rooms, darker towards the bottom, gently bobbing (still when the system asks for reduced motion);
 - a humidity **above the threshold pulses in red** (only the value: the band itself stays calm).
 
 ![Climate Band preview](previews/climate-band.png)
 
 ## Layout
 
-On a wide card, all the rooms sit on one line. When a room would get less than `min_room_width` pixels (a phone, a narrow column), the band splits into **two lines**: the first half of the rooms on top (the larger half for an odd count), the rest underneath, **centered**, with the same room width. Each room then shows its name, temperature and humidity on three lines.
+Each room shows its name, temperature and humidity on three lines. On a wide card, all the rooms sit on one line. When a room would get less than `min_room_width` pixels (a phone, a narrow column), the band splits into **two lines**: the first half of the rooms on top (the larger half for an odd count), the rest underneath, **centered**, with the same room width.
 
 | Temperature | Color |
 | :--- | :--- |
