@@ -13,6 +13,7 @@ Opens and closes groups of roller shutters at a time of day or with the sun. The
 - **↑ / ↓** open or close the group now, to today's positions.
 - A cover held up by an open door, or waiting because it is unavailable, gets a line under its group.
 - A **chip per mode** under the strip (the modes the group can use): a tap forces the group's covers to the mode's positions. Needs Plooum Cover Scheduler 0.4.0.
+- **Away** (top right, for the whole house): tap it when you leave, and again when you are back. The covers move at once to the Away version of the last mode applied to their group, then every mode uses its Away version, when it has one, until you are back. A cover moved by hand since stays put, and so do the groups whose automation is off or whose last event was a plain position. The modes with an Away version have a small house icon on their chip. Also `switch.cover_scheduler_away`, for your automations (its id follows Home Assistant's language). Shown once there is a mode; needs Plooum Cover Scheduler 0.7.0.
 - **Settings** (or a tap on a group's name) opens the settings.
 
 ## The settings
@@ -35,8 +36,9 @@ A tab per group, a **Modes** tab (see below), **+** to create a group, then:
   - **Name**.
   - **Groups**: **All groups**, or the groups that can use it (a mode shared by every group, or by some).
   - **Positions**: for each cover of those groups, **Included** and a 0 to 100 % slider. A cover that is not included is not moved by the mode.
-  - **Use current positions** sets every cover of the groups to where it is now (unavailable covers are skipped).
-  - **Apply now** forces the covers to the mode's positions (enabled once the mode is saved).
+  - **Standard** / **Away**: the positions used all the time, and an optional second set for when Away is on. **Define an Away version** starts from the standard positions; **Remove the Away version** goes back to a single set (needs Plooum Cover Scheduler 0.7.0).
+  - **Use current positions** sets every cover of the groups to where it is now (unavailable covers are skipped), in the version shown.
+  - **Apply now** forces the covers to the mode's positions (enabled once the mode is saved, for the version in force: turn Away on to try the Away one).
   - **Save**, **Cancel** and **Delete**: the integration refuses to delete a mode an event uses, to take away a group that uses it, or to reuse a name; its message is shown as is. Needs Plooum Cover Scheduler 0.4.0.
 - **Options**: **Stagger**, the seconds between two covers of the group; **Random shift**, ± minutes that move the times a little every day, for a lived-in look when you are away.
 - **Coming days**: the opening, closing and extra events of the next seven days, computed by the integration as you edit. A forced event has a ⇅ icon; an event that targets a mode shows the mode's name when hovered.

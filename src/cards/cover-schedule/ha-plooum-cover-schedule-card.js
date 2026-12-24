@@ -137,6 +137,18 @@ const FR = {
   'Delete the mode {name}?': 'Supprimer le mode {name} ?',
   'A mode is a set of positions. An event can move the covers to a mode, and Apply now forces it.':
     'Un mode est un ensemble de positions. Un événement peut amener les volets à un mode, et « Appliquer maintenant » le force.',
+  'Away': 'Absent',
+  'Nobody is home: the modes use their Away version. Tap when you are back.': 'Personne à la maison : les modes utilisent leur version Absent. Touchez au retour.',
+  'Tap when you leave: the modes switch to their Away version.': 'Touchez en partant : les modes passent à leur version Absent.',
+  '{name} (has an Away version)': '{name} (a une version Absent)',
+  'Standard': 'Standard',
+  'Define an Away version': 'Définir une version Absent',
+  'Remove the Away version': 'Supprimer la version Absent',
+  'This mode is the same when you are away. Give it other positions, starting from the standard ones.':
+    'Ce mode est le même quand vous êtes absent. Donnez-lui d\'autres positions, en partant des positions standard.',
+  'Used instead of the standard positions while Away is on.': 'Utilisée à la place des positions standard tant qu\'Absent est actif.',
+  'Apply now uses the version in force: turn Away on or off to try this one.':
+    '« Appliquer maintenant » utilise la version en vigueur : activez ou coupez Absent pour essayer celle-ci.',
   'Groups, their covers and their times are edited in the card itself: Settings.':
     'Les groupes, leurs volets et leurs horaires se règlent dans la carte elle-même : Réglages.',
 };
@@ -301,17 +313,28 @@ function engineGroup(d) {
   return out;
 }
 
-/** A mode being edited: every field set (`groups` null: all the groups). */
-function modeDraftOf(mode) {
+/** A mode being edited: every field set (`groups` null: all the groups; `away_positions` null: no Away version,
+ *  undefined: the engine does not know about them). */
+function modeDraftOf(mode, hasAway) {
   const m = mode || {};
-  return { id: m.id || null, name: m.name || '', groups: m.groups ? [...m.groups] : null, positions: clone(m.positions || {}) };
+  return {
+    id: m.id || null,
+    name: m.name || '',
+    groups: m.groups ? [...m.groups] : null,
+    positions: clone(m.positions || {}),
+    away_positions: hasAway ? clone(m.away_positions || null) : undefined,
+  };
 }
 
 /** The mode as the engine takes it: positions only for the covers in its scope. */
 function engineMode(d, scopeCovers) {
-  const positions = {};
-  for (const [cover, value] of Object.entries(d.positions)) if (scopeCovers.includes(cover)) positions[cover] = Number(value);
-  const out = { name: d.name.trim(), groups: d.groups === null ? null : [...d.groups], positions };
+  const inScope = (positions) => {
+    const kept = {};
+    for (const [cover, value] of Object.entries(positions)) if (scopeCovers.includes(cover)) kept[cover] = Number(value);
+    return kept;
+  };
+  const out = { name: d.name.trim(), groups: d.groups === null ? null : [...d.groups], positions: inScope(d.positions) };
+  if (d.away_positions !== undefined) out.away_positions = d.away_positions && inScope(d.away_positions);
   if (d.id) out.id = d.id;
   return out;
 }
@@ -426,6 +449,19 @@ class HaPlooumCoverScheduleCard extends LitElement {
     return (this._data && this._data.config && this._data.config.modes) || [];
   }
 
+  /** Away, for the whole house (Plooum Cover Scheduler 0.7.0; hidden with an older engine). */
+  get _hasAway() {
+    return !!(this._data && this._data.config && typeof this._data.config.away === 'boolean');
+  }
+
+  get _away() {
+    return this._hasAway && this._data.config.away;
+  }
+
+  _setAway(away) {
+    return this._call(() => this._ws('away/set', { away }));
+  }
+
   /** The modes a group can use: shared by every group, or by this one among others. */
   _modesFor(groupId) {
     return this._modes.filter((m) => m.groups === null || m.groups === undefined || (groupId && m.groups.includes(groupId)));
@@ -494,6 +530,11 @@ class HaPlooumCoverScheduleCard extends LitElement {
         <div class="header">
           <ha-icon icon="mdi:window-shutter-auto"></ha-icon>
           <span class="title">${title}</span>
+          ${this._hasAway && (this._away || this._modes.length) ? html`
+            <button class="away ${this._away ? 'on' : ''}" aria-pressed=${this._away ? 'true' : 'false'}
+              title=${t(this._away ? 'Nobody is home: the modes use their Away version. Tap when you are back.' : 'Tap when you leave: the modes switch to their Away version.')}
+              @click=${() => this._setAway(!this._away)}>
+              <ha-icon icon=${this._away ? 'mdi:home-export-outline' : 'mdi:home-outline'}></ha-icon>${t('Away')}</button>` : nothing}
         </div>
         ${this._error ? html`<div class="error">${this._error}</div>` : nothing}
         ${!this._data && !this._error ? html`<div class="empty">${t('Loading…')}</div>` : nothing}
@@ -557,8 +598,9 @@ class HaPlooumCoverScheduleCard extends LitElement {
         ${this._modesFor(group.id).length ? html`
           <div class="modes">
             ${this._modesFor(group.id).map((m) => html`
-              <button class="mode-chip" data-mode=${m.id} title=${m.name} @click=${() => this._applyMode(m, group)}>
-                <ha-icon icon="mdi:palette-swatch-outline"></ha-icon>${m.name}</button>`)}
+              <button class="mode-chip" data-mode=${m.id} title=${m.away_positions ? t('{name} (has an Away version)', { name: m.name }) : m.name} @click=${() => this._applyMode(m, group)}>
+                <ha-icon icon="mdi:palette-swatch-outline"></ha-icon>${m.name}${m.away_positions
+                  ? html`<ha-icon class="has-away ${this._away ? 'on' : ''}" icon="mdi:home-export-outline"></ha-icon>` : nothing}</button>`)}
           </div>` : nothing}
         ${pending.map(([cover, why]) => html`
           <div class="pending" data-entity=${cover}>
@@ -681,8 +723,14 @@ class HaPlooumCoverScheduleCard extends LitElement {
   /** Edit another mode (or a new one: id null), after asking when changes would be lost. */
   _selectMode(id, force = false) {
     if (!force && this._modeDirty() && !window.confirm(t('Discard your unsaved changes?'))) return;
-    const draft = modeDraftOf(this._modes.find((m) => m.id === id));
-    this._dlg.m = { id, draft, saved: this._modeJson(draft), error: '', saving: false };
+    const draft = modeDraftOf(this._modes.find((m) => m.id === id), this._hasAway);
+    this._dlg.m = { id, draft, saved: this._modeJson(draft), version: 'positions', error: '', saving: false };
+    this._renderDialog();
+  }
+
+  /** Show the standard or the Away positions of the mode being edited. */
+  _showVersion(version) {
+    this._dlg.m.version = version;
     this._renderDialog();
   }
 
@@ -702,10 +750,11 @@ class HaPlooumCoverScheduleCard extends LitElement {
   }
 
   _useCurrentPositions() {
+    const version = this._dlg.m.version;
     this._editMode((d) => {
       for (const cover of this._modeCovers(d)) {
         const pos = this._currentPosition(cover);
-        if (pos !== null) d.positions[cover] = Math.round(pos / 5) * 5;
+        if (pos !== null) d[version][cover] = Math.round(pos / 5) * 5;
       }
     });
   }
@@ -721,7 +770,7 @@ class HaPlooumCoverScheduleCard extends LitElement {
     try {
       const saved = await this._ws('mode/save', { mode: engineMode(m.draft, this._modeCovers(m.draft)) });
       m.id = saved.id;
-      m.draft = modeDraftOf(saved);
+      m.draft = modeDraftOf(saved, this._hasAway);
       m.saved = this._modeJson(m.draft);
       m.error = '';
     } catch (err) {
@@ -976,6 +1025,10 @@ class HaPlooumCoverScheduleCard extends LitElement {
     const d = m.draft;
     const all = d.groups === null;
     const scope = this._modeScope(d);
+    const { version } = m;
+    const away = version === 'away_positions';
+    const positions = d[version]; // null: no Away version yet
+    const inForce = !d.away_positions || away === this._away;
     return html`
       <div class="chips mode-list">
         ${this._modes.map((x) => html`
@@ -1009,36 +1062,58 @@ class HaPlooumCoverScheduleCard extends LitElement {
 
       <section>
         <h3>${t('Positions')}</h3>
-        <button class="chip" data-action="mode-current" @click=${() => this._useCurrentPositions()}>
-          <ha-icon icon="mdi:crosshairs-gps"></ha-icon>${t('Use current positions')}</button>
-        ${scope.map((g) => html`
-          <div class="mode-group" data-group=${g.id}>
-            <div class="muted small">${g.name}</div>
-            ${g.covers.map((cover) => {
-              const on = cover in d.positions;
-              return html`
-                <div class="mode-cover" data-cover=${cover}>
-                  <label class="check">
-                    <input type="checkbox" data-field="mode-include" .checked=${on} aria-label=${t('Included')} title=${t('Included')}
-                      @change=${(e) => this._editMode((x) => {
-                        if (!e.target.checked) delete x.positions[cover];
-                        else x.positions[cover] = Math.round((this._currentPosition(cover) ?? 100) / 5) * 5;
-                      })}>
-                    <span class="grow">${this._entityName(cover)}</span>
-                  </label>
-                  <input type="range" min="0" max="100" step="5" data-field="mode-position" ?disabled=${!on}
-                    .value=${String(on ? d.positions[cover] : 0)}
-                    @input=${(e) => this._editMode((x) => { x.positions[cover] = Number(e.target.value); })}>
-                  <span class="muted pos">${on ? `${d.positions[cover]} %` : '—'}</span>
-                </div>`;
-            })}
-          </div>`)}
+        ${this._hasAway ? html`
+          <div class="chips versions">
+            <button class="chip ${away ? '' : 'on'}" data-version="positions" aria-pressed=${away ? 'false' : 'true'}
+              @click=${() => this._showVersion('positions')}><ha-icon icon="mdi:home-outline"></ha-icon>${t('Standard')}</button>
+            <button class="chip ${away ? 'on' : ''}" data-version="away_positions" aria-pressed=${away ? 'true' : 'false'}
+              @click=${() => this._showVersion('away_positions')}><ha-icon icon="mdi:home-export-outline"></ha-icon>${t('Away')}</button>
+          </div>` : nothing}
+        ${away ? html`<p class="muted hint version-hint">${t(positions
+          ? 'Used instead of the standard positions while Away is on.'
+          : 'This mode is the same when you are away. Give it other positions, starting from the standard ones.')}</p>` : nothing}
+        ${positions ? this._positionsTemplate(scope, positions, version) : html`
+          <button class="btn" data-action="away-add" @click=${() => this._editMode((x) => { x.away_positions = clone(x.positions); })}>
+            <ha-icon icon="mdi:plus"></ha-icon>${t('Define an Away version')}</button>`}
+        ${away && positions ? html`
+          <button class="btn away-remove" data-action="away-remove" @click=${() => this._editMode((x) => { x.away_positions = null; })}>
+            <ha-icon icon="mdi:close"></ha-icon>${t('Remove the Away version')}</button>` : nothing}
       </section>
 
       <div>
-        <button class="btn" data-action="mode-apply" ?disabled=${!m.id || this._modeDirty()} @click=${() => this._applyModeNow()}>
+        <button class="btn" data-action="mode-apply" ?disabled=${!m.id || this._modeDirty() || !inForce} @click=${() => this._applyModeNow()}>
           <ha-icon icon="mdi:play"></ha-icon>${t('Apply now')}</button>
+        ${inForce ? nothing : html`<p class="muted hint">${t('Apply now uses the version in force: turn Away on or off to try this one.')}</p>`}
       </div>`;
+  }
+
+  /** A line per cover: is it in this version of the mode, and where. */
+  _positionsTemplate(scope, positions, version) {
+    return html`
+      <button class="chip" data-action="mode-current" @click=${() => this._useCurrentPositions()}>
+        <ha-icon icon="mdi:crosshairs-gps"></ha-icon>${t('Use current positions')}</button>
+      ${scope.map((g) => html`
+        <div class="mode-group" data-group=${g.id}>
+          <div class="muted small">${g.name}</div>
+          ${g.covers.map((cover) => {
+            const on = cover in positions;
+            return html`
+              <div class="mode-cover" data-cover=${cover}>
+                <label class="check">
+                  <input type="checkbox" data-field="mode-include" .checked=${on} aria-label=${t('Included')} title=${t('Included')}
+                    @change=${(e) => this._editMode((x) => {
+                      if (!e.target.checked) delete x[version][cover];
+                      else x[version][cover] = Math.round((this._currentPosition(cover) ?? 100) / 5) * 5;
+                    })}>
+                  <span class="grow">${this._entityName(cover)}</span>
+                </label>
+                <input type="range" min="0" max="100" step="5" data-field="mode-position" ?disabled=${!on}
+                  .value=${String(on ? positions[cover] : 0)}
+                  @input=${(e) => this._editMode((x) => { x[version][cover] = Number(e.target.value); })}>
+                <span class="muted pos">${on ? `${positions[cover]} %` : '—'}</span>
+              </div>`;
+          })}
+        </div>`)}`;
   }
 
   _coversTemplate(d) {
@@ -1331,6 +1406,28 @@ class HaPlooumCoverScheduleCard extends LitElement {
         font-size: 16px;
         font-weight: 500;
       }
+      .away {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        min-height: 32px;
+        padding: 4px 12px 4px 8px;
+        border: 1px solid var(--divider-color, #ddd);
+        border-radius: 16px;
+        background: none;
+        color: var(--secondary-text-color);
+        font: inherit;
+        font-size: 13px;
+        cursor: pointer;
+      }
+      .away ha-icon {
+        --mdc-icon-size: 18px;
+      }
+      .away.on {
+        border-color: var(--primary-color, #03a9f4);
+        background: var(--primary-color, #03a9f4);
+        color: var(--text-primary-color, #fff);
+      }
       .row {
         padding: 8px 0;
         border-top: 1px solid var(--divider-color, #eee);
@@ -1466,6 +1563,12 @@ class HaPlooumCoverScheduleCard extends LitElement {
       .mode-chip ha-icon {
         --mdc-icon-size: 14px;
         color: var(--secondary-text-color);
+      }
+      .mode-chip .has-away {
+        --mdc-icon-size: 12px;
+      }
+      .mode-chip .has-away.on {
+        color: var(--primary-color, #03a9f4);
       }
       .mode-chip:hover {
         background: var(--secondary-background-color, #f0f0f0);
@@ -1748,6 +1851,15 @@ const DIALOG_STYLES = css`
   }
   .mode-list {
     margin-bottom: 4px;
+  }
+  .versions {
+    margin-bottom: 8px;
+  }
+  .hint.version-hint {
+    margin-bottom: 8px;
+  }
+  .away-remove {
+    margin-top: 8px;
   }
   .mode-group {
     margin-top: 8px;

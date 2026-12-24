@@ -213,6 +213,65 @@
       "finally": [
         { "js": "const cur = (await S.ws('get')).config; for (const m of cur.modes || []) if (!(S.snap.modes || []).some((x) => x.id === m.id)) await S.ws('mode/delete', { mode_id: m.id }).catch(() => {}); for (const c of ['living_room', 'bedroom']) await T.card.call('cover', 'set_cover_position', { entity_id: `cover.${c}_cover`, position: 100 });" }
       ]
+    },
+    {
+      "name": "away: leaving and coming back move the mode in place, not a cover moved by hand",
+      "steps": [
+        { "js": "S.ws = (t, d = {}) => T.hass().callWS({ type: 'plooum_cover_scheduler/' + t, ...d }); S.snap = (await S.ws('get')).config; S.gf = S.snap.groups.find((g) => g.name === 'Ground floor'); S.pos = (c) => T.hass().states[`cover.${c}_cover`].attributes.current_position; S.put = async (c, p) => { await T.card.call('cover', 'set_cover_position', { entity_id: `cover.${c}_cover`, position: p }); await waitFor(() => S.pos(c) === p, 8000, `${c} at ${p}`); }; S.conf = async () => (await S.ws('get')).config; S.c = (await T.card.rendered('ha-plooum-cover-schedule-card', 2))[0]; await waitFor(() => S.c._data, 5000, 'data'); S.sw = Object.keys(T.hass().states).find((e) => /^switch\\.cover_scheduler_/.test(e)); for (const c of ['living_room', 'kitchen', 'hallway', 'bedroom']) await S.put(c, 100); S.m = await S.ws('mode/save', { mode: { name: 'Test away', groups: null, positions: { 'cover.living_room_cover': 50, 'cover.kitchen_cover': 50, 'cover.hallway_cover': 50, 'cover.bedroom_cover': 50 }, away_positions: { 'cover.living_room_cover': 20, 'cover.kitchen_cover': 80, 'cover.hallway_cover': 10, 'cover.bedroom_cover': 20 } } }); await waitFor(() => S.c.shadowRoot.querySelector(`.mode-chip[data-mode=\"${S.m.id}\"]`), 5000, 'chip'); S.chip = () => S.c.shadowRoot.querySelector('.away');" },
+        { "assert": "S.chip() && !S.chip().classList.contains('on') && S.c.shadowRoot.querySelector(`.mode-chip[data-mode=\"${S.m.id}\"] .has-away`) && T.hass().states[S.sw].state === 'off'", "msg": "the Away chip is off, like the switch entity, and the mode is marked" },
+        { "js": "await S.ws('mode/apply', { mode_id: S.m.id, group_id: S.gf.id }); await waitFor(() => S.pos('living_room') === 50 && S.pos('kitchen') === 50 && S.pos('hallway') === 50, 12000, 'standard'); await S.put('kitchen', 65); S.chip().click();" },
+        { "assert": "await waitFor(() => S.pos('living_room') === 20 && S.pos('hallway') === 10, 12000, 'away')", "msg": "leaving moves the covers to the Away version, up or down", "show": "[S.pos('living_room'), S.pos('kitchen'), S.pos('hallway'), S.pos('bedroom')]" },
+        { "assert": "S.pos('kitchen') === 65 && S.pos('bedroom') === 100", "msg": "the cover moved by hand stays, and so does the group the mode was not applied to", "show": "[S.pos('living_room'), S.pos('kitchen'), S.pos('hallway'), S.pos('bedroom')]" },
+        { "assert": "S.chip().classList.contains('on') && T.hass().states[S.sw].state === 'on'", "msg": "the chip and the switch are on" },
+        { "shot": "away-on.png", "el": "S.c" },
+        { "js": "await S.ws('mode/apply', { mode_id: S.m.id, group_id: S.gf.id });" },
+        { "assert": "await waitFor(() => S.pos('kitchen') === 80, 12000, 'kitchen')", "msg": "while away, applying the mode uses its Away version", "show": "[S.pos('living_room'), S.pos('kitchen'), S.pos('hallway'), S.pos('bedroom')]" },
+        { "js": "await T.card.call('switch', 'turn_off', { entity_id: S.sw });" },
+        { "assert": "await waitFor(() => S.pos('living_room') === 50 && S.pos('kitchen') === 50 && S.pos('hallway') === 50, 12000, 'back')", "msg": "the switch entity brings them back to the standard version", "show": "[S.pos('living_room'), S.pos('kitchen'), S.pos('hallway'), S.pos('bedroom')]" }
+      ],
+      "finally": [
+        { "js": "if (S.confirm) window.confirm = S.confirm; if (S.c) S.c._closeDialog(true); await S.ws('away/set', { away: false }); for (const g of S.snap.groups) await S.ws('group/save', { group: g }); for (const m of (await S.conf()).modes) if (!S.snap.modes.some((x) => x.id === m.id)) await S.ws('mode/delete', { mode_id: m.id }).catch(() => {}); await S.ws('away/set', { away: S.snap.away }); for (const c of ['living_room', 'kitchen', 'hallway', 'bedroom']) await T.card.call('cover', 'set_cover_position', { entity_id: `cover.${c}_cover`, position: 100 });" }
+      ]
+    },
+    {
+      "name": "away: what does not move, capture, older card",
+      "steps": [
+        { "js": "S.ws = (t, d = {}) => T.hass().callWS({ type: 'plooum_cover_scheduler/' + t, ...d }); S.snap = (await S.ws('get')).config; S.gf = S.snap.groups.find((g) => g.name === 'Ground floor'); S.pos = (c) => T.hass().states[`cover.${c}_cover`].attributes.current_position; S.put = async (c, p) => { await T.card.call('cover', 'set_cover_position', { entity_id: `cover.${c}_cover`, position: p }); await waitFor(() => S.pos(c) === p, 8000, `${c} at ${p}`); }; S.conf = async () => (await S.ws('get')).config; S.c = (await T.card.rendered('ha-plooum-cover-schedule-card', 2))[0]; await waitFor(() => S.c._data, 5000, 'data'); for (const c of ['living_room', 'kitchen', 'hallway', 'bedroom']) await S.put(c, 100); S.bed = S.snap.groups.find((g) => g.name === 'Bedroom'); S.m = await S.ws('mode/save', { mode: { name: 'Test away', groups: null, positions: { 'cover.living_room_cover': 50, 'cover.kitchen_cover': 50, 'cover.hallway_cover': 50, 'cover.bedroom_cover': 50 }, away_positions: { 'cover.living_room_cover': 20, 'cover.kitchen_cover': 80, 'cover.hallway_cover': 10, 'cover.bedroom_cover': 20 } } }); S.p = await S.ws('mode/save', { mode: { name: 'Test plain', groups: null, positions: { 'cover.bedroom_cover': 40 } } }); await S.ws('mode/apply', { mode_id: S.p.id, group_id: S.bed.id }); await waitFor(() => S.pos('bedroom') === 40, 5000, 'plain');" },
+        { "js": "await S.ws('away/set', { away: true }); await new Promise((r) => setTimeout(r, 1500));" },
+        { "assert": "S.pos('bedroom') === 40 && S.p.away_positions === null", "msg": "a mode without Away version stays the same", "show": "[S.pos('living_room'), S.pos('kitchen'), S.pos('hallway'), S.pos('bedroom')]" },
+        { "js": "await S.ws('mode/apply', { mode_id: S.m.id, group_id: S.bed.id }); await waitFor(() => S.pos('bedroom') === 20, 5000, 'away'); await S.ws('group/save', { group: { ...S.bed, enabled: false } }); await S.ws('away/set', { away: false }); await new Promise((r) => setTimeout(r, 1500));" },
+        { "assert": "S.pos('bedroom') === 20", "msg": "a group whose automation is off is left alone", "show": "[S.pos('living_room'), S.pos('kitchen'), S.pos('hallway'), S.pos('bedroom')]" },
+        { "js": "await S.ws('group/save', { group: S.bed }); await S.ws('group/run', { group_id: S.bed.id, action: 'open' }); await waitFor(() => S.pos('bedroom') === 50, 5000, 'open'); await S.ws('away/set', { away: true }); await new Promise((r) => setTimeout(r, 1500));" },
+        { "assert": "S.pos('bedroom') === 50", "msg": "after an event with a plain position, nothing to switch", "show": "[S.pos('living_room'), S.pos('kitchen'), S.pos('hallway'), S.pos('bedroom')]" },
+        { "js": "await S.put('bedroom', 35); await S.ws('mode/capture', { mode_id: S.m.id, group_id: S.bed.id }); S.cap = (await S.conf()).modes.find((m) => m.id === S.m.id);" },
+        { "assert": "S.cap.away_positions['cover.bedroom_cover'] === 35 && S.cap.positions['cover.bedroom_cover'] === 50", "msg": "capture saves in the version in force", "show": "S.cap" },
+        { "js": "S.old = await S.ws('mode/save', { mode: { id: S.m.id, name: 'Test away', groups: null, positions: { 'cover.bedroom_cover': 60 } } });" },
+        { "assert": "S.old.away_positions['cover.bedroom_cover'] === 35 && S.old.positions['cover.bedroom_cover'] === 60", "msg": "an older card that does not send the Away version keeps it", "show": "S.old" }
+      ],
+      "finally": [
+        { "js": "if (S.confirm) window.confirm = S.confirm; if (S.c) S.c._closeDialog(true); await S.ws('away/set', { away: false }); for (const g of S.snap.groups) await S.ws('group/save', { group: g }); for (const m of (await S.conf()).modes) if (!S.snap.modes.some((x) => x.id === m.id)) await S.ws('mode/delete', { mode_id: m.id }).catch(() => {}); await S.ws('away/set', { away: S.snap.away }); for (const c of ['living_room', 'kitchen', 'hallway', 'bedroom']) await T.card.call('cover', 'set_cover_position', { entity_id: `cover.${c}_cover`, position: 100 });" }
+      ]
+    },
+    {
+      "name": "modes: define, edit and remove an Away version",
+      "steps": [
+        { "js": "S.ws = (t, d = {}) => T.hass().callWS({ type: 'plooum_cover_scheduler/' + t, ...d }); S.snap = (await S.ws('get')).config; S.gf = S.snap.groups.find((g) => g.name === 'Ground floor'); S.pos = (c) => T.hass().states[`cover.${c}_cover`].attributes.current_position; S.put = async (c, p) => { await T.card.call('cover', 'set_cover_position', { entity_id: `cover.${c}_cover`, position: p }); await waitFor(() => S.pos(c) === p, 8000, `${c} at ${p}`); }; S.conf = async () => (await S.ws('get')).config; S.c = (await T.card.rendered('ha-plooum-cover-schedule-card', 2))[0]; await waitFor(() => S.c._data, 5000, 'data'); S.m = await S.ws('mode/save', { mode: { name: 'Test edit', groups: null, positions: { 'cover.bedroom_cover': 30 } } }); await waitFor(() => S.c._modes.some((m) => m.id === S.m.id), 5000, 'mode'); S.c._openDialog(); S.r = S.c.dialogRoot; S.confirm = window.confirm; window.confirm = () => true; S.r.querySelector('[data-tab=modes]').click(); S.r.querySelector(`.mode-list [data-mode=\"${S.m.id}\"]`).click(); S.q = (x) => S.r.querySelector(x); S.mode = async () => (await S.conf()).modes.find((m) => m.id === S.m.id); S.save = async (fn) => { S.q('[data-action=save]').click(); return waitFor(async () => fn(await S.mode()), 5000, 'saved'); };" },
+        { "js": "S.q('[data-version=away_positions]').click();" },
+        { "assert": "S.q('[data-action=away-add]') && !S.q('.mode-cover') && !S.q('.tab.on .dot')", "msg": "no Away version yet: a button to define one, nothing changed" },
+        { "js": "S.q('[data-action=away-add]').click(); S.range = () => S.q('.mode-cover[data-cover=\"cover.bedroom_cover\"] [data-field=mode-position]');" },
+        { "assert": "S.range().value === '30' && S.q('.tab.on .dot')", "msg": "it starts from the standard positions, unsaved" },
+        { "js": "S.range().value = '5'; S.range().dispatchEvent(new Event('input'));" },
+        { "assert": "await S.save((m) => m.away_positions && m.away_positions['cover.bedroom_cover'] === 5 && m.positions['cover.bedroom_cover'] === 30)", "msg": "only the Away version changed" },
+        { "assert": "await waitFor(() => !S.q('.tab.on .dot') && S.q('[data-version=away_positions]').classList.contains('on') && S.q('[data-action=mode-apply]').disabled, 3000, 'clean')", "msg": "saved, still on Away; Apply now waits for Away to be on" },
+        { "shot": "away-editor.png" },
+        { "js": "S.q('[data-version=positions]').click();" },
+        { "assert": "S.range().value === '30' && !S.q('[data-action=mode-apply]').disabled", "msg": "the standard version is as before" },
+        { "js": "S.q('[data-version=away_positions]').click(); S.q('[data-action=away-remove]').click();" },
+        { "assert": "await S.save((m) => m.away_positions === null)", "msg": "the Away version is removed" }
+      ],
+      "finally": [
+        { "js": "if (S.confirm) window.confirm = S.confirm; if (S.c) S.c._closeDialog(true); await S.ws('away/set', { away: false }); for (const g of S.snap.groups) await S.ws('group/save', { group: g }); for (const m of (await S.conf()).modes) if (!S.snap.modes.some((x) => x.id === m.id)) await S.ws('mode/delete', { mode_id: m.id }).catch(() => {}); await S.ws('away/set', { away: S.snap.away }); for (const c of ['living_room', 'kitchen', 'hallway', 'bedroom']) await T.card.call('cover', 'set_cover_position', { entity_id: `cover.${c}_cover`, position: 100 });" }
+      ]
     }
   ]
 }
