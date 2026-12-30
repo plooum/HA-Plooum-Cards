@@ -1,6 +1,6 @@
 import { LitElement, html, css, nothing, render as litRender } from "lit";
 
-const CARD_VERSION = '1.6.1';
+const CARD_VERSION = '1.6.2';
 
 /*
  * Climate schedule card: the interface of the Plooum Climate Scheduler integration
