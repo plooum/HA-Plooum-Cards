@@ -110,6 +110,8 @@ const FR = {
   'Name': 'Nom',
   'Thermostats': 'Thermostats',
   'in {name}': 'dans {name}',
+  'entity not found': 'entité introuvable',
+  '{entity}: entity not found': '{entity} : entité introuvable',
   'No climate entity in Home Assistant.': 'Aucune entité climate dans Home Assistant.',
   'Mode when a slot turns the heating on': 'Mode quand un créneau rallume le chauffage',
   'Automatic (current mode, else heat)': 'Automatique (mode actuel, sinon chauffage)',
@@ -1081,7 +1083,10 @@ class HaPlooumClimateScheduleCard extends LitElement {
     }
   }
 
-  /** Climate entities and the program that already has each one (a thermostat belongs to one program). */
+  /**
+   * Thermostats of the program panel, with the program that already has each one (a thermostat belongs to one
+   * program). This program's missing ones (deleted or renamed in Home Assistant) come first, so they can be unticked.
+   */
   _climates() {
     const owners = {};
     for (const p of this._engine.programs) for (const e of p.entities) owners[e] = { key: p.id, name: p.name };
@@ -1089,8 +1094,11 @@ class HaPlooumClimateScheduleCard extends LitElement {
       for (const [e, o] of Object.entries(owners)) if (o.key === key && !d.entities.includes(e)) delete owners[e];
       for (const e of d.entities) owners[e] = { key, name: d.name };
     }
-    return Object.keys(this.hass.states).filter((e) => e.startsWith('climate.')).sort()
-      .map((e) => ({ entity: e, owner: owners[e] }));
+    const { states } = this.hass;
+    // The program's own list too: a missing thermostat just unticked can still be ticked again.
+    const missing = [...new Set([...this._program().entities, ...this._dlg.form.entities])].filter((e) => !states[e]);
+    return [...missing.sort(), ...Object.keys(states).filter((e) => e.startsWith('climate.')).sort()]
+      .map((e) => ({ entity: e, owner: owners[e], missing: !states[e] }));
   }
 
   // --- Profiles panel ---
@@ -1430,13 +1438,13 @@ class HaPlooumClimateScheduleCard extends LitElement {
             <label class="field">${t('Name')} <input type="text" .value=${f.name} @input=${(e) => { f.name = e.target.value; }}></label>
             <div class="field">${t('Thermostats')}</div>
             <div class="checks">
-              ${climates.length ? climates.map(({ entity, owner }) => {
+              ${climates.length ? climates.map(({ entity, owner, missing }) => {
                 const mine = f.entities.includes(entity);
                 const taken = !mine && owner && owner.key !== dlg.programId;
-                return html`<label class=${taken ? 'taken' : ''}>
+                return html`<label class=${taken ? 'taken' : missing ? 'missing' : ''}>
                   <input type="checkbox" .checked=${mine} ?disabled=${taken} data-entity=${entity}
                     @change=${(e) => { f.entities = e.target.checked ? [...f.entities, entity] : f.entities.filter((x) => x !== entity); this._renderDialog(); }}>
-                  ${this._entityName(entity)}${taken ? html`<small>${t('in {name}', { name: owner.name })}</small>` : nothing}
+                  <span>${this._entityName(entity)}</span>${taken ? html`<small>${t('in {name}', { name: owner.name })}</small>` : nothing}${missing ? html`<small>${t('entity not found')}</small>` : nothing}
                 </label>`;
               }) : html`<span class="muted">${t('No climate entity in Home Assistant.')}</span>`}
             </div>
@@ -2281,6 +2289,15 @@ const DIALOG_STYLES = css`
   }
   .checks label.taken {
     color: var(--secondary-text-color, #727272);
+  }
+  .checks label.missing {
+    color: var(--secondary-text-color, #727272);
+  }
+  .checks label.missing span {
+    text-decoration: line-through;
+  }
+  .checks label.missing small {
+    color: var(--error-color, #db4437);
   }
   .checks small {
     margin-left: auto;
