@@ -118,6 +118,20 @@
       ]
     },
     {
+      "name": "program settings: a thermostat missing from Home Assistant is listed and can be removed",
+      "steps": [
+        { "js": "S.ws = (t, d = {}) => T.hass().callWS({ type: 'plooum_climate_scheduler/' + t, ...d }); S.snap = (await S.ws('get')).config; { const lr = S.snap.programs.find((p) => p.entities.includes('climate.living_room_thermostat')); S.id = lr.id; await S.ws('program/save', { program: { ...lr, entities: ['climate.gone_thermostat', ...lr.entities] } }); } S.c = (await T.card.rendered('ha-plooum-climate-schedule-card', 2))[0]; await waitFor(() => S.c._data && S.c._engine.programs.find((p) => p.id === S.id).entities.includes('climate.gone_thermostat'), 5000, 'data'); S.c.shadowRoot.querySelector('.open').click(); S.r = S.c.dialogRoot; S.gone = () => S.r.querySelector('input[data-entity=\"climate.gone_thermostat\"]'); S.r.querySelector('[aria-label=\"Program settings\"]').click();" },
+        { "assert": "S.gone()?.checked && S.gone().closest('label').classList.contains('missing') && S.gone().closest('label').textContent.includes('entity not found') && S.r.querySelectorAll('.checks label.missing').length === 1", "msg": "the missing thermostat is listed, ticked, marked not found", "show": "S.r.querySelector('.checks')?.textContent" },
+        { "js": "S.gone().click();" },
+        { "assert": "S.gone() && !S.gone().checked && S.r.querySelector('input[data-entity=\"climate.living_room_thermostat\"]').checked", "msg": "unticked, it stays listed until the panel closes" },
+        { "js": "S.r.querySelector('[data-panel=program] .btn.primary').click(); await S.c._save();" },
+        { "assert": "JSON.stringify((await S.ws('get')).config.programs.find((p) => p.id === S.id).entities) === JSON.stringify(['climate.living_room_thermostat'])", "msg": "saved: only the existing thermostat is left in the engine", "show": "JSON.stringify((await S.ws('get')).config.programs.find((p) => p.id === S.id).entities)" }
+      ],
+      "finally": [
+        { "js": "const ws = S.ws; const cur = (await ws('get')).config; for (const p of cur.programs) if (!S.snap.programs.some((q) => q.id === p.id)) await ws('program/delete', { program_id: p.id }); await ws('profiles/save', { profiles: S.snap.profiles }); for (const p of S.snap.programs) await ws('program/save', { program: p }); await ws('palette/save', { palette: S.snap.palette }); await ws('profile/activate', { profile_id: S.snap.active_profile }); if (S.c) S.c._closeDialog(true);" }
+      ]
+    },
+    {
       "name": "program settings: the thermostat turns itself off",
       "steps": [
         { "js": "S.ws = (t, d = {}) => T.hass().callWS({ type: 'plooum_climate_scheduler/' + t, ...d }); S.snap = (await S.ws('get')).config; S.c = (await T.card.rendered('ha-plooum-climate-schedule-card', 2))[0]; await waitFor(() => S.c._data, 5000, 'data'); S.c.shadowRoot.querySelector('.open').click(); S.r = S.c.dialogRoot; S.r.querySelector('[aria-label=\"Program settings\"]').click();" },
