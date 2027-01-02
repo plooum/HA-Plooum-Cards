@@ -31,10 +31,27 @@
         { "assert": "S.q('.launch').textContent.includes('Clean Kitchen')", "msg": "the button names the room", "show": "S.q('.launch').textContent" },
         { "js": "S.q('.launch').click(); await waitFor(() => S.c._state.status === 'select_room', 8000, 'started');" },
         { "assert": "await waitFor(() => S.c._state.position_live && S.c._route.length > 6, 10000, 'live')", "msg": "the position and the route follow" },
-        { "js": "await S.tab(3); S.q('ha-plooum-vacuum-map').dispatchEvent(new CustomEvent('point-tap', { detail: { point: [100, 100] } })); await S.c.updateComplete; S.q('.launch').click(); await S.c.updateComplete;" },
+        { "js": "await S.tab(3); S.q('ha-plooum-vacuum-map').dispatchEvent(new CustomEvent('point-tap', { detail: { point: [100, 100], index: -1 } })); await S.c.updateComplete; S.q('.launch').click(); await S.c.updateComplete;" },
         { "assert": "S.q('.busy') && S.c._state.status === 'select_room'", "msg": "busy: it asks first" },
         { "js": "S.q('.replace').click();" },
-        { "assert": "await waitFor(() => ['goto_pos', 'pos_arrived'].includes(S.c._state.status), 12000, 'sent there')", "msg": "then goes to the point" }
+        { "assert": "await waitFor(() => S.c._state.trip, 12000, 'sent there') && S.q('.status').textContent.includes('On its way')", "msg": "then goes to the point", "show": "S.q('.status').textContent" }
+      ],
+      "finally": [{ "js": "if (S.c) { S.c._do('control', { action: 'stop' }); await waitFor(() => !S.c._state.busy, 5000, 'still').catch(() => {}); S.c._do('control', { action: 'dock' }); }" }]
+    },
+    {
+      "name": "route: steps picked on the map, followed, stopped at the end",
+      "steps": [
+        { "js": "S.c = (await T.card.rendered('ha-plooum-vacuum-card', 2))[0]; await waitFor(() => S.c._map, 8000, 'map'); S.q = (s) => S.c.shadowRoot.querySelector(s); S.m = S.q('ha-plooum-vacuum-map'); await waitFor(() => !S.c._state.launching, 5000, 'ready'); if (S.c._state.busy) { S.c._do('control', { action: 'stop' }); await waitFor(() => !S.c._state.busy, 8000, 'still'); } S.c.shadowRoot.querySelectorAll('.kinds button')[3].click(); await S.c.updateComplete; S.tap = async (p) => { S.m._tap({ start: S.m._robotToScreen(p), hit: null }); await S.c.updateComplete; await S.m.updateComplete; }; await S.tap([100, 100]); await S.tap([300, 100]);" },
+        { "assert": "S.c._pick.points.length === 1 && S.q('.launch').textContent.includes('Send it there')", "msg": "without a route, a tap moves the point" },
+        { "js": "S.q('.route').click(); await S.c.updateComplete; await S.tap([300, 300]); await S.tap([-100, 400]); await S.tap([100, 200]);" },
+        { "assert": "S.c._pick.points.length === 4 && S.q('.launch').textContent.includes('along the route')", "msg": "on a route, a tap adds one", "show": "S.c._pick.points" },
+        { "js": "await S.tap([-100, 400]);" },
+        { "assert": "S.c._pick.points.length === 3 && S.c._pick.points[1][0] > 250", "msg": "a tap on a point removes it", "show": "S.c._pick.points" },
+        { "js": "S.q('.launch').click(); await waitFor(() => S.c._state.trip, 15000, 'left');" },
+        { "assert": "S.c._state.trip.points.length === 3 && S.q('.status').textContent.includes('of 3')", "msg": "the steps are told", "show": "S.q('.status').textContent" },
+        { "assert": "S.m.points.length === 3 && S.c._state.values.clean_mode !== 'only_mop'", "msg": "the trip stays on the map, the settings shown are the usual ones" },
+        { "assert": "await waitFor(() => S.c._state.trip_end, 50000, 'the end') && S.c._state.trip_end === 'arrived'", "msg": "it arrives", "show": "S.c._state" },
+        { "assert": "await waitFor(() => S.q('.status').textContent.includes('Arrived'), 3000, 'told') && !S.c._state.busy && !S.m.points.length", "msg": "and stays there" }
       ],
       "finally": [{ "js": "if (S.c) { S.c._do('control', { action: 'stop' }); await waitFor(() => !S.c._state.busy, 5000, 'still').catch(() => {}); S.c._do('control', { action: 'dock' }); }" }]
     },
