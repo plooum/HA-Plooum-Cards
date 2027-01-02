@@ -280,6 +280,38 @@ async def ensure_climate_scheduler(session: aiohttp.ClientSession) -> None:
         await client.ws.close()
 
 
+async def ensure_vacuum(session: aiohttp.ClientSession) -> None:
+    """Set up Plooum Vacuum (linked by dev/ha.sh) on its pretend robot, with two planned cleanings, once."""
+    headers = auth_headers(TOKEN_FILE.read_text().strip())
+    async with session.get(f"{URL}/api/config/config_entries/entry?domain=plooum_vacuum", headers=headers) as r:
+        if r.status == 200 and any(e.get("domain") == "plooum_vacuum" for e in await r.json()):
+            return
+    flows = f"{URL}/api/config/config_entries/flow"
+    async with session.post(flows, headers=headers, json={"handler": "plooum_vacuum"}) as r:
+        if r.status != 200:
+            print("Plooum Vacuum not installed (see dev/ha.sh): vacuum card untestable")
+            return
+        flow = await r.json()
+    # Values of tests/fake_d10.py
+    for step in ({"next_step_id": "manual"}, {"host": "127.0.0.1", "port": 6669, "device_id": "fake0000000000000000",
+                                              "local_key": "0123456789abcdef", "p2p_password": "1a2b3c4d"}):
+        async with session.post(f"{flows}/{flow['flow_id']}", headers=headers, json=step) as r:
+            result = await r.json()
+    if result.get("type") != "create_entry":
+        print(f"Plooum Vacuum: the pretend robot was not set up ({result.get('errors')})")
+        return
+    client = await WsClient.connect(session)
+    try:
+        for schedule in (
+            {"name": "Kitchen at noon", "when": {"type": "weekly", "days": [0, 1, 2, 3, 4], "time": "13:30"},
+             "job": {"kind": "rooms", "rooms": [1], "times": 2, "clean_mode": "both_work", "suction": "max", "water": "middle"}},
+            {"name": "Before the party", "enabled": False, "when": {"type": "dates", "dates": ["2030-06-21"], "time": "16:00"}, "job": {"kind": "all"}},
+        ):
+            await client.call(type="plooum_vacuum/schedule/save", entity_id="vacuum.ultenic_d10", schedule=schedule)
+    finally:
+        await client.ws.close()
+
+
 async def ensure_cover_scheduler(session: aiohttp.ClientSession) -> None:
     """Set up Plooum Cover Scheduler (linked by dev/ha.sh) with two groups, once."""
     headers = auth_headers(TOKEN_FILE.read_text().strip())
@@ -331,6 +363,7 @@ async def main() -> None:
         await ensure_edit_dashboard(session)
         await ensure_climate_scheduler(session)
         await ensure_cover_scheduler(session)
+        await ensure_vacuum(session)
 
 
 if __name__ == "__main__":

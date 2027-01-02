@@ -80,6 +80,7 @@ pick_port() {
 cmd_setup() {
   link_climate_scheduler
   link_cover_scheduler
+  link_vacuum
   $IS_WORKTREE || { echo "Main checkout: nothing to set up (npm install, dev/ha.sh start)"; return 0; }
   if [[ ! -e "$DEV/.venv" && -x "$VENV/bin/python" ]]; then
     ln -s "$VENV" "$DEV/.venv"
@@ -114,6 +115,32 @@ link_cover_scheduler() {
   elif [[ ! -e "$dst" ]]; then
     echo "No Plooum Cover Scheduler: git clone https://github.com/plooum/HA-Plooum-CoverScheduler $(dirname "$MAIN")/HA-Plooum-CoverScheduler" >&2
   fi
+}
+
+# The vacuum engine, the Plooum Vacuum integration: linked the same way from a checkout of plooum/HA-Plooum-Vacuum
+# next to the main checkout (or VACUUM_DIR). Its pretend robot listens on 127.0.0.1:6669, shared by the instances.
+VACUUM_SRC="${VACUUM_DIR:-$(dirname "$MAIN")/HA-Plooum-Vacuum}"
+FAKE_ROBOT_PID="$DEV/.fake-robot.pid"
+link_vacuum() {
+  local src="$VACUUM_SRC/custom_components/plooum_vacuum"
+  local dst="$CONF/custom_components/plooum_vacuum"
+  if [[ -d "$src" ]]; then
+    [[ "$(readlink "$dst" 2>/dev/null)" == "$src" ]] || ln -sfn "$src" "$dst"
+  elif [[ ! -e "$dst" ]]; then
+    echo "No Plooum Vacuum: git clone https://github.com/plooum/HA-Plooum-Vacuum $(dirname "$MAIN")/HA-Plooum-Vacuum" >&2
+  fi
+}
+
+start_fake_robot() {
+  if [[ ! -f "$VACUUM_SRC/tests/fake_d10.py" ]] || port_in_use 6669; then return 0; fi
+  nohup "$VENV/bin/python" "$VACUUM_SRC/tests/fake_d10.py" 6669 >"$DEV/fake-robot.log" 2>&1 &
+  echo $! > "$FAKE_ROBOT_PID"
+}
+
+stop_fake_robot() {
+  [[ -f "$FAKE_ROBOT_PID" ]] || return 0
+  kill "$(cat "$FAKE_ROBOT_PID")" 2>/dev/null || true
+  rm -f "$FAKE_ROBOT_PID"
 }
 
 # Stored HTTP config (HA 2026+ no longer reads it from YAML): listen locally only, on $PORT.
@@ -156,6 +183,7 @@ cmd_start() {
   export PLOOUM_MEDIA_DIR="$CONF/media/rec_cam_entree"
   mkdir -p "$PLOOUM_MEDIA_DIR"
   "$DEV/make_videos.sh" || true
+  start_fake_robot
   local t0=$SECONDS
   # Port choice and launch under one lock, so two worktrees starting together don't pick the same port.
   (
@@ -173,6 +201,7 @@ cmd_start() {
 }
 
 cmd_stop() {
+  stop_fake_robot
   if ! is_running; then echo "HA is not running"; rm -f "$PIDFILE"; return 0; fi
   local pid; pid="$(cat "$PIDFILE")"
   kill "$pid"

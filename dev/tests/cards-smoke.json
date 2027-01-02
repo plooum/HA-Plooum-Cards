@@ -606,6 +606,34 @@
       ]
     },
     {
+      "name": "vacuum: renders, opens the planning, editor",
+      "path": "/plooum-test/vacuum",
+      "steps": [
+        { "js": "S.c = (await T.card.rendered('ha-plooum-vacuum-card', 2))[0]; await waitFor(() => S.c._map, 8000, 'map from the engine');" },
+        { "js": "S.c.shadowRoot.querySelector('.planning').click(); await document.querySelector('ha-plooum-vacuum-dialog').updateComplete;" },
+        { "assert": "document.querySelector('ha-plooum-vacuum-dialog').shadowRoot.querySelectorAll('.schedule').length >= 2", "msg": "the planned cleanings" },
+        { "js": "S.c._closeDialog(); await T.card.editorRenders(S.c);" }
+      ],
+      "finally": [
+        { "js": "if (S.c) S.c._closeDialog();" }
+      ]
+    },
+    {
+      "name": "vacuum: French",
+      "path": "/plooum-test/vacuum",
+      "steps": [
+        { "js": "S.c = (await T.card.rendered('ha-plooum-vacuum-card', 2))[0]; await waitFor(() => S.c._map, 8000, 'map'); S.fr = { ...T.hass(), locale: { ...T.hass().locale, language: 'fr' } }; S.c.hass = S.fr; await S.c.updateComplete;" },
+        { "assert": "S.c.shadowRoot.textContent.includes('Nettoyer partout') && S.c.shadowRoot.textContent.includes('Aspiration') && S.c.shadowRoot.textContent.includes('Prochain : ')", "msg": "the card in French", "show": "S.c.shadowRoot.textContent.replace(/\\s+/g, ' ')" },
+        { "js": "S.c.shadowRoot.querySelector('.planning').click(); S.d = document.querySelector('ha-plooum-vacuum-dialog'); await S.d.updateComplete; S.list = S.d.shadowRoot.textContent; S.d._open(null); await S.d.updateComplete;" },
+        { "assert": "S.list.includes('Lun. à ven.') && S.d.shadowRoot.textContent.includes('Jours de la semaine') && S.d.shadowRoot.textContent.includes('Réglage du robot')", "msg": "the planning in French" },
+        { "js": "S.c._closeDialog(); S.ed = await customElements.get('ha-plooum-vacuum-card').getConfigElement(); S.ed.hass = S.fr; S.ed.setConfig({ type: 'custom:ha-plooum-vacuum-card', entity: 'vacuum.ultenic_d10' }); S.c.parentNode.append(S.ed); await S.ed.updateComplete;" },
+        { "assert": "S.ed.shadowRoot.querySelector('ha-form').computeLabel({ name: 'route' }) === 'Afficher le trajet'", "msg": "the editor in French" }
+      ],
+      "finally": [
+        { "js": "if (S.ed) S.ed.remove(); if (S.c) { S.c._closeDialog(); S.c.hass = T.hass(); }" }
+      ]
+    },
+    {
       "name": "floorplan: renders, reacts, editor",
       "path": "/plooum-test/floorplan",
       "steps": [

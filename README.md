@@ -26,6 +26,7 @@ A collection of custom Lovelace cards for Home Assistant, packaged as **a single
 | Ha Plooum Sky Card | `custom:ha-plooum-sky-card` | [docs/sky.md](docs/sky.md) |
 | Ha Plooum Tabs Card | `custom:ha-plooum-tabs-card` | [docs/tabbed.md](docs/tabbed.md) |
 | Ha Plooum Room Temp & Humidity Card | `custom:ha-plooum-temp-humidity-card` | [docs/temp-humidity.md](docs/temp-humidity.md) |
+| Ha Plooum Vacuum Card | `custom:ha-plooum-vacuum-card` | [docs/vacuum.md](docs/vacuum.md) |
 | HA Plooum Vivarium Card | `custom:ha-plooum-vivarium-card` | [docs/vivarium.md](docs/vivarium.md) |
 
 ---
@@ -111,6 +112,11 @@ A compact temperature/humidity card with a main icon and fine-grained actions pe
 
 ![Temp & Humidity preview](docs/previews/temp-humidity.png)
 
+### Ha Plooum Vacuum Card
+Drives an Ultenic D10 robot vacuum from its live map: tap the rooms to clean, draw zones, send it to a point, see it move and its route, change the cleaning mode, the suction and the water flow, edit its walls and no-go zones. A planning runs cleanings on days of the week or on dates, each with its rooms or zones and its settings. In English or French, following Home Assistant's language. Needs the [Plooum Vacuum](https://github.com/plooum/HA-Plooum-Vacuum) integration, which talks to the robot on the local network.
+
+![Vacuum preview](docs/previews/vacuum.png)
+
 ### HA Plooum Vivarium Card
 An aquarium, a pond or a terrarium at a glance: its measures with their target range, its equipment (light, CO2, air pump, UV, heating...) and, in a banner at the top, what needs your attention ("Too hot · since 14:20", "UV unavailable"...). The card folds into a single line when it runs out of room, or with a click.
 
@@ -165,6 +171,7 @@ src/
     ├── sky/
     ├── tabbed/
     ├── temp-humidity/
+    ├── vacuum/
     └── vivarium/
 ```
 
