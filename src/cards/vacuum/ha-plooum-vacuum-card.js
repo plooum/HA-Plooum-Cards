@@ -1,6 +1,6 @@
 import { LitElement, html, css, nothing } from "lit";
 
-const CARD_VERSION = '1.1.0';
+const CARD_VERSION = '1.1.1';
 
 /*
  * Vacuum card: the interface of the Plooum Vacuum integration (https://github.com/plooum/HA-Plooum-Vacuum),
