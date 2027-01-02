@@ -143,6 +143,8 @@ views:
             humidity: sensor.does_not_exist
       - type: custom:ha-plooum-climate-schedule-card
       - type: custom:ha-plooum-cover-schedule-card
+      - type: custom:ha-plooum-vacuum-card
+        entity: vacuum.ultenic_d10
 
   - title: D-Pad
     path: dpad
@@ -1363,3 +1365,19 @@ views:
           - sensor.bedroom_scheduled_temperature
           - climate.bedroom_thermostat
           - climate.kitchen_thermostat
+
+  # Needs the Plooum Vacuum integration (dev/ha.sh links it from ../HA-Plooum-Vacuum and starts its pretend robot,
+  # dev/bootstrap.py sets it up).
+  - title: Vacuum
+    path: vacuum
+    cards:
+      - type: custom:ha-plooum-vacuum-card
+        entity: vacuum.ultenic_d10
+      # Turned, without the settings and the planning.
+      - type: custom:ha-plooum-vacuum-card
+        entity: vacuum.ultenic_d10
+        title: Turned
+        rotation: 90
+        height: 300
+        settings: false
+        planning: false

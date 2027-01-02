@@ -15,3 +15,6 @@ ha-config/*
 # Linked by dev/ha.sh from a HA-Plooum-ClimateScheduler checkout (climate schedule card).
 ha-config/custom_components/plooum_climate_scheduler
 ha-config/custom_components/plooum_cover_scheduler
+ha-config/custom_components/plooum_vacuum
+.fake-robot.pid
+fake-robot.log
