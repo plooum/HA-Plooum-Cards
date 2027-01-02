@@ -13,7 +13,7 @@ Drives an Ultenic D10 robot vacuum from its live map. The card is the interface 
   - **Whole home**;
   - **Rooms**: tap them on the map;
   - **Zones** (10 at most): draw them with a finger, or **Add a zone**; tap a zone to move it or drag its corners;
-  - **Go to**: tap the point where the robot should go. It stops there, without cleaning.
+  - **Go to**: tap the point where the robot should go. It stops there, without cleaning. When it cannot get there, it stops where it is and the card tells how far it is from the point.
   - **Route**, under *Go to*: tap the points to pass by, in order; the last one is the destination. Tap a point again to remove it. Between two points the robot finds its own way around the furniture, and it stops for a moment at each.
 - **Passes**: ×1 to ×3, for rooms and zones.
 - **Cleaning mode**, **Suction**, **Water flow**: the robot's own settings, changed at once.
