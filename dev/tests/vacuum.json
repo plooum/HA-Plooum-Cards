@@ -51,7 +51,9 @@
         { "assert": "S.c._state.trip.points.length === 3 && S.q('.status').textContent.includes('of 3')", "msg": "the steps are told", "show": "S.q('.status').textContent" },
         { "assert": "S.m.points.length === 3 && S.c._state.values.clean_mode !== 'only_mop'", "msg": "the trip stays on the map, the settings shown are the usual ones" },
         { "assert": "await waitFor(() => S.c._state.trip_end, 50000, 'the end') && S.c._state.trip_end === 'arrived'", "msg": "it arrives", "show": "S.c._state" },
-        { "assert": "await waitFor(() => S.q('.status').textContent.includes('Arrived'), 3000, 'told') && !S.c._state.busy && !S.m.points.length", "msg": "and stays there" }
+        { "assert": "await waitFor(() => S.q('.status').textContent.includes('Arrived'), 3000, 'told') && !S.c._state.busy && !S.m.points.length", "msg": "and stays there" },
+        { "js": "S.was = S.c._state; S.c._state = { ...S.was, trip_end: 'unreached', trip_gap: 1.2 }; await S.c.updateComplete; S.text = S.q('.status').textContent; S.c._state = S.was; await S.c.updateComplete;" },
+        { "assert": "S.text.includes('Could not get there · stopped 1.2 m away')", "msg": "a point out of reach: told with the distance", "show": "S.text" }
       ],
       "finally": [{ "js": "if (S.c) { S.c._do('control', { action: 'stop' }); await waitFor(() => !S.c._state.busy, 5000, 'still').catch(() => {}); S.c._do('control', { action: 'dock' }); }" }]
     },

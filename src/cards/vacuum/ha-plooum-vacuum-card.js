@@ -34,7 +34,7 @@ const FR = {
   'As the robot is set': 'Réglage du robot',
   Standby: 'En veille', Cleaning: 'Nettoyage', 'Cleaning the edges': 'Nettoyage des bords', 'Spot cleaning': 'Nettoyage localisé',
   'Cleaning a zone': 'Nettoyage de zone', 'Cleaning rooms': 'Nettoyage de pièces', 'On its way': 'En déplacement', Arrived: 'Arrivé à destination',
-  'Could not get there': 'Destination inaccessible', 'Finding its position': 'Se repositionne', 'Returning to the dock': 'Retour à la base',
+  'Could not get there': 'Point inaccessible', 'stopped {distance} m away': 'arrêté à {distance} m', 'Finding its position': 'Se repositionne', 'Returning to the dock': 'Retour à la base',
   Charging: 'En charge', Charged: 'Chargé', Paused: 'En pause', Asleep: 'Endormi', Error: 'En erreur', 'Driven by hand': 'Pilotage manuel',
   'Returning to empty its bin': 'Retour pour vidage', 'Emptying its bin': 'Vidage du bac', Offline: 'Hors ligne',
   'Sending the order…': 'Envoi de l\'ordre…', 'Error {codes}': 'Défaut {codes}',
@@ -115,8 +115,12 @@ const ERROR_LABEL = {
 const NOGO_LABEL = ['No entry', 'No vacuuming', 'No mopping'];
 
 /** What the robot is doing. Its own status calls a trip a spot cleaning, and never says it has arrived. */
-function stateText(s) {
+function stateText(s, hass) {
   if (s.trip) return [t('On its way'), s.trip.points.length > 1 ? t('step {n} of {count}', { n: s.trip.next + 1, count: s.trip.points.length }) : ''].filter(Boolean).join(' · ');
+  if (s.trip_end === 'unreached' && s.trip_gap != null) {
+    const distance = s.trip_gap.toLocaleString((hass && hass.locale && hass.locale.language) || 'en', { maximumFractionDigits: 1 });
+    return `${t('Could not get there')} · ${t('stopped {distance} m away', { distance })}`;
+  }
   if (s.trip_end) return t({ arrived: 'Arrived', unreached: 'Could not get there' }[s.trip_end] || 'Trip interrupted');
   return STATUS_LABEL[s.status] ? t(STATUS_LABEL[s.status]) : s.status || '';
 }
@@ -1343,7 +1347,7 @@ class HaPlooumVacuumCard extends LitElement {
       rotation: this._rotation, height: Number(this.config.height) || 0, pick: this._pick, change, shapes: zoneShapes(this._pick), selected: this._selected,
       add: () => this.renderRoot.querySelector('ha-plooum-vacuum-map').add('zone') };
     const off = !s.online, paused = s.status === 'paused', { battery, time, area } = s.values;
-    const status = off ? t('Offline') : s.launching ? t(s.busy ? 'Waiting for the robot to stop…' : 'Sending the order…') : stateText(s);
+    const status = off ? t('Offline') : s.launching ? t(s.busy ? 'Waiting for the robot to stop…' : 'Sending the order…') : stateText(s, this.hass);
     const control = (action, icon, label, disabled = false) => html`
       <button class="control" data-action=${action} ?disabled=${off || disabled} title=${t(label)} @click=${() => this._do('control', { action })}>
         <ha-icon icon=${icon}></ha-icon><span>${t(label)}</span></button>`;
