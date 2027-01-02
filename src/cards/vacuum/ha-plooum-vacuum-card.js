@@ -6,7 +6,7 @@ const CARD_VERSION = '1.0.0';
  * Vacuum card: the interface of the Plooum Vacuum integration (https://github.com/plooum/HA-Plooum-Vacuum),
  * which drives an Ultenic D10 on the local network.
  *
- * Three elements: the map (HaPlooumVacuumMap: a canvas that pans, zooms, and where rooms, zones, a point, walls
+ * Three elements: the map (HaPlooumVacuumMap: a canvas that pans, zooms, and where rooms, zones, points, walls
  * are picked), the planning dialog (HaPlooumVacuumDialog, in document.body to escape the dashboard's layout),
  * and the card. Everything goes through the integration's websocket API (plooum_vacuum/*).
  *
@@ -18,7 +18,7 @@ const NARROW = 700; // px: below, the dialog fills the screen
 const OUTSIDE = 255, WALL = 254, FREE = 253; // pixels; any lower value is a room
 const KINDS = ['all', 'rooms', 'zones', 'point'];
 const KIND_ICON = { all: 'mdi:home', rooms: 'mdi:floor-plan', zones: 'mdi:select-drag', point: 'mdi:map-marker' };
-const MAX_ZONES = 10, MAX_WALLS = 10, MAX_TIMES = 3;
+const MAX_ZONES = 10, MAX_WALLS = 10, MAX_TIMES = 3, MAX_POINTS = 21;
 const MIN_SIZE = 40; // robot units: 20 cm, the smallest zone
 const SETTING_ICON = { clean_mode: 'mdi:robot-vacuum', suction: 'mdi:fan', water: 'mdi:water' };
 const ROOM_COLORS = ['#7fb3e6', '#f2b680', '#8fd0a5', '#e59bb5', '#b9a5e2', '#e3d27c', '#7fcfd0', '#d3a88c', '#a9c47f', '#c9a0cf'];
@@ -43,6 +43,9 @@ const FR = {
   'Tap the rooms on the map.': 'Touchez les pièces sur la carte.',
   'Draw a zone on the map, or add one.': 'Tracez une zone sur la carte, ou ajoutez-en une.',
   'Tap the map where the robot should go.': 'Touchez la carte à l\'endroit où le robot doit aller.',
+  Route: 'Itinéraire', 'Tap the points to pass by, in order. The last one is the destination.': 'Touchez dans l\'ordre les points où passer. Le dernier est la destination.',
+  'Tap a point again to remove it.': 'Touchez un point pour le retirer.', 'Remove the last one': 'Retirer le dernier', 'Send it along the route': 'L\'envoyer sur l\'itinéraire',
+  'step {n} of {count}': 'étape {n} sur {count}', 'Trip interrupted': 'Trajet interrompu', 'Waiting for the robot to stop…': 'Attente de l\'arrêt du robot…',
   'Add a zone': 'Ajouter une zone', 'Remove the zone': 'Retirer la zone', Clear: 'Effacer',
   Pause: 'Pause', Resume: 'Reprendre', Stop: 'Arrêter', Dock: 'Base', Locate: 'Localiser', Empty: 'Vider',
   'The robot is busy ({status}).': 'Le robot est déjà occupé ({status}).', 'Cancel it and start': 'Annuler et lancer', 'Let it finish': 'Le laisser finir',
@@ -111,8 +114,13 @@ const ERROR_LABEL = {
 };
 const NOGO_LABEL = ['No entry', 'No vacuuming', 'No mopping'];
 
+/** What the robot is doing. Its own status calls a trip a spot cleaning, and never says it has arrived. */
+function stateText(s) {
+  if (s.trip) return [t('On its way'), s.trip.points.length > 1 ? t('step {n} of {count}', { n: s.trip.next + 1, count: s.trip.points.length }) : ''].filter(Boolean).join(' · ');
+  if (s.trip_end) return t({ arrived: 'Arrived', unreached: 'Could not get there' }[s.trip_end] || 'Trip interrupted');
+  return STATUS_LABEL[s.status] ? t(STATUS_LABEL[s.status]) : s.status || '';
+}
 const errorText = (err) => (err && ERROR_LABEL[err.code] ? t(ERROR_LABEL[err.code]) : (err && err.message) || String(err));
-const statusText = (status) => (STATUS_LABEL[status] ? t(STATUS_LABEL[status]) : status || '');
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const fire = (el, type, detail) => el.dispatchEvent(new CustomEvent(type, { detail, bubbles: true, composed: true }));
 
@@ -137,7 +145,10 @@ const boxOf = (points) => {
 function jobOf(pick) {
   if (pick.kind === 'rooms') return pick.rooms.length ? { kind: 'rooms', rooms: pick.rooms, times: pick.times } : null;
   if (pick.kind === 'zones') return pick.zones.length ? { kind: 'zones', zones: pick.zones, times: pick.times } : null;
-  if (pick.kind === 'point') return pick.point ? { kind: 'point', point: pick.point } : null;
+  if (pick.kind === 'point') {
+    const via = pick.points.slice(0, -1);
+    return pick.points.length ? { kind: 'point', point: pick.points.at(-1), ...(via.length ? { via } : {}) } : null;
+  }
   return { kind: 'all' };
 }
 
@@ -145,6 +156,7 @@ function jobText(job, map) {
   if (job.kind === 'rooms') {
     return job.rooms.map((id) => ((map && map.rooms.find((r) => r.id === id)) || { name: `#${id}` }).name).join(', ');
   }
+  if (job.via) return `${t('Route')} (${job.via.length + 1})`;
   return t(KIND_LABEL[job.kind]) + (job.kind === 'zones' ? ` (${job.zones.length})` : '');
 }
 
@@ -191,7 +203,8 @@ class HaPlooumVacuumMap extends LitElement {
       height: { type: Number },
       tool: { type: String }, // '', 'rooms', 'shapes' or 'point'
       rooms: { attribute: false }, // the selected ones
-      point: { attribute: false },
+      points: { attribute: false }, // where to go: the steps, then the destination
+      passed: { type: Number }, // how many of them are behind
       shapes: { attribute: false }, // edited: [{ kind: 'zone' | 'wall' | 'nogo', mode, points }]
       selected: { type: Number },
       _zoomed: { state: true },
@@ -200,7 +213,7 @@ class HaPlooumVacuumMap extends LitElement {
 
   constructor() {
     super();
-    Object.assign(this, { map: null, route: [], position: null, live: false, dark: false, rotation: 0, height: 0, tool: '', rooms: [], point: null, shapes: [], selected: -1 });
+    Object.assign(this, { map: null, route: [], position: null, live: false, dark: false, rotation: 0, height: 0, tool: '', rooms: [], points: [], passed: 0, shapes: [], selected: -1 });
     this._zoomed = false;
     this._pan = [0, 0];
     this._pointers = new Map();
@@ -362,7 +375,7 @@ class HaPlooumVacuumMap extends LitElement {
     this._drawLabels(g);
     this._drawDock(g);
     this.shapes.forEach((s, i) => this._drawShape(g, s, this.tool === 'shapes' && i === this.selected));
-    if (this.point) this._drawPoint(g);
+    if (this.points.length) this._drawPoints(g);
     if (this.position) this._drawRobot(g);
   }
 
@@ -426,8 +439,30 @@ class HaPlooumVacuumMap extends LitElement {
     }
   }
 
-  _drawPoint(g) {
-    const [x, y] = this._robotToScreen(this.point);
+  _drawPoints(g) {
+    const points = this.points.map((p) => this._robotToScreen(p)), [x, y] = points.at(-1);
+    if (points.length > 1) { // the order, not the way: the robot finds its own around the furniture
+      g.beginPath();
+      points.forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p)));
+      g.setLineDash([6, 6]);
+      g.strokeStyle = '#d81b60';
+      g.lineWidth = 2;
+      g.stroke();
+      g.setLineDash([]);
+    }
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = '700 12px Roboto, sans-serif';
+    points.slice(0, -1).forEach(([px, py], i) => {
+      g.beginPath();
+      g.arc(px, py, 11, 0, 2 * Math.PI);
+      g.fillStyle = i < this.passed ? '#9e9e9e' : '#d81b60';
+      g.fill();
+      g.strokeStyle = g.fillStyle = '#fff';
+      g.lineWidth = 2;
+      g.stroke();
+      g.fillText(String(i + 1), px, py + 0.5);
+    });
     g.beginPath();
     g.moveTo(x, y);
     g.bezierCurveTo(x - 4, y - 8, x - 11, y - 13, x - 11, y - 20);
@@ -600,8 +635,15 @@ class HaPlooumVacuumMap extends LitElement {
       if (px < 0 || py < 0 || px >= this.map.width || py >= this.map.height) return;
       const id = this.map.pixels[py * this.map.width + px];
       if (this.map.rooms.some((r) => r.id === id)) fire(this, 'room-tap', { id });
-    } else if (this.tool === 'point') fire(this, 'point-tap', { point: this._toRobot(...d.start) });
-    else if (this.tool === 'shapes') this._setShapes(this.shapes, d.hit ? d.hit.shape : -1);
+    } else if (this.tool === 'point') {
+      const [x, y] = d.start, last = this.points.length - 1;
+      const index = this.points.findIndex((p, i) => {
+        const [px, py] = this._robotToScreen(p);
+        return Math.hypot(px - x, py - (i === last ? 12 : 0) - y) <= 18; // the pin stands above its point
+      });
+      fire(this, 'point-tap', { point: this._toRobot(x, y), index });
+    }
+    if (this.tool === 'shapes') this._setShapes(this.shapes, d.hit ? d.hit.shape : -1);
   }
 
   _setShapes(shapes, selected) {
@@ -724,7 +766,17 @@ const SHARED_STYLES = css`
   .error { padding: 8px 12px; border-radius: 10px; font-size: 14px; color: var(--error-color, #db4437); border: 1px solid var(--error-color, #db4437); }
 `;
 
-const newPick = () => ({ kind: 'all', rooms: [], zones: [], point: null, times: 1 });
+const newPick = () => ({ kind: 'all', rooms: [], zones: [], points: [], route: false, times: 1 });
+
+/** The choices of a job, to change them. */
+const pickOf = (job) => ({ ...newPick(), ...clone(job), ...(job.kind === 'point' ? { points: clone([...(job.via || []), job.point]), route: !!job.via } : {}) });
+
+/** On a route, a tap adds a point or removes the one it touches; otherwise it moves the only one. */
+function tapPoint(pick, { point, index }) {
+  if (!pick.route) return [point];
+  if (index >= 0) return pick.points.filter((_, i) => i !== index);
+  return pick.points.length < MAX_POINTS ? [...pick.points, point] : pick.points;
+}
 
 /** Kind of job, map, and what goes with the kind. `host` has a `_pick`, a `_zone` (selected one) and an `_edit(change)`. */
 function kindTemplate(pick, change) {
@@ -737,15 +789,15 @@ function kindTemplate(pick, change) {
 }
 
 function mapTemplate(o) {
-  const { pick, change } = o;
+  const { pick, change } = o, picking = pick.kind === 'point' && pick.points.length, trip = !picking && o.trip;
   return html`<ha-plooum-vacuum-map
     .map=${o.map} .route=${o.route || []} .position=${o.position || null} .live=${!!o.live} .dark=${!!o.hass.themes.darkMode}
     .rotation=${o.rotation} .height=${o.height || 0}
     .tool=${{ all: '', rooms: 'rooms', zones: 'shapes', point: 'point' }[pick.kind]}
-    .rooms=${pick.kind === 'rooms' ? pick.rooms : []} .point=${pick.kind === 'point' ? pick.point : null}
+    .rooms=${pick.kind === 'rooms' ? pick.rooms : []} .points=${picking ? pick.points : trip ? trip.points : []} .passed=${trip ? trip.next : 0}
     .shapes=${o.shapes} .selected=${o.selected}
     @room-tap=${(ev) => change({ rooms: pick.rooms.includes(ev.detail.id) ? pick.rooms.filter((r) => r !== ev.detail.id) : [...pick.rooms, ev.detail.id] })}
-    @point-tap=${(ev) => change({ point: ev.detail.point })}
+    @point-tap=${(ev) => change({ points: tapPoint(pick, picking ? ev.detail : { ...ev.detail, index: -1 }) })}
     @shapes-changed=${(ev) => change({ zones: ev.detail.shapes.map((s) => boxOf(s.points)) }, ev.detail.selected)}
   ></ha-plooum-vacuum-map>`;
 }
@@ -754,8 +806,9 @@ const zoneShapes = (pick) => (pick.kind === 'zones' ? pick.zones.map((z) => ({ k
 
 function toolsTemplate(o) {
   const { pick, change, selected } = o;
-  const hint = { rooms: 'Tap the rooms on the map.', zones: 'Draw a zone on the map, or add one.', point: 'Tap the map where the robot should go.' }[pick.kind];
-  const empty = (pick.kind === 'rooms' && !pick.rooms.length) || (pick.kind === 'zones' && !pick.zones.length) || (pick.kind === 'point' && !pick.point);
+  const hint = { rooms: 'Tap the rooms on the map.', zones: 'Draw a zone on the map, or add one.', 
+    point: pick.route ? 'Tap the points to pass by, in order. The last one is the destination.' : 'Tap the map where the robot should go.' }[pick.kind];
+  const empty = (pick.kind === 'rooms' && !pick.rooms.length) || (pick.kind === 'zones' && !pick.zones.length) || (pick.kind === 'point' && !pick.points.length);
   if (pick.kind === 'all') return nothing;
   return html`<div class="tools">
     ${empty ? html`<span class="hint grow">${t(hint)}</span>` : nothing}
@@ -763,6 +816,13 @@ function toolsTemplate(o) {
       <button class="chip" ?disabled=${!o.map || pick.zones.length >= MAX_ZONES} @click=${o.add}><ha-icon icon="mdi:plus"></ha-icon>${t('Add a zone')}</button>
       ${pick.zones[selected] ? html`<button class="chip" @click=${() => change({ zones: pick.zones.filter((_, i) => i !== selected) }, -1)}>
         <ha-icon icon="mdi:close"></ha-icon>${t('Remove the zone')}</button>` : nothing}` : nothing}
+    ${pick.kind === 'point' && o.trips ? html`
+      <button class="chip route ${pick.route ? 'on' : ''}" aria-pressed=${pick.route} @click=${() => change({ route: !pick.route, points: pick.route ? pick.points.slice(-1) : pick.points })}>
+        <ha-icon icon="mdi:map-marker-path"></ha-icon>${t('Route')}</button>
+      ${pick.route && !empty ? html`
+        <button class="chip undo" @click=${() => change({ points: pick.points.slice(0, -1) })}><ha-icon icon="mdi:undo"></ha-icon>${t('Remove the last one')}</button>
+        <button class="chip" @click=${() => change({ points: [] })}>${t('Clear')}</button>
+        <span class="hint">${t('Tap a point again to remove it.')}</span>` : nothing}` : nothing}
     ${empty || pick.kind === 'point' ? nothing : html`
       <button class="chip" title=${t('Passes')} @click=${() => change({ times: pick.times % MAX_TIMES + 1 })}><ha-icon icon="mdi:repeat"></ha-icon>${t('Passes')} ×${pick.times}</button>
       <button class="chip" @click=${() => change({ rooms: [], zones: [] }, -1)}>${t('Clear')}</button>`}
@@ -856,7 +916,7 @@ class HaPlooumVacuumDialog extends LitElement {
     this._sure = false;
     this._error = '';
     this._draft = schedule
-      ? { id: schedule.id, name: schedule.name, enabled: schedule.enabled, pick: { ...newPick(), ...clone(schedule.job) },
+      ? { id: schedule.id, name: schedule.name, enabled: schedule.enabled, pick: pickOf(schedule.job),
         settings: Object.fromEntries(Object.keys(settings).map((k) => [k, schedule.job[k] || null])), days: [], dates: [], ...clone(schedule.when) }
       : { name: '', enabled: true, pick: { ...newPick(), kind: 'rooms' }, settings, type: 'weekly', days: [0, 1, 2, 3, 4], dates: [], time: '10:00' };
   }
@@ -921,7 +981,7 @@ class HaPlooumVacuumDialog extends LitElement {
           <button class="icon" title=${t('Run now')} ?disabled=${this._busy || !this.card.state.online} @click=${() => this._run(s)}><ha-icon icon="mdi:play"></ha-icon></button>
           <ha-switch .checked=${s.enabled} @change=${(ev) => this._call('schedule/save', { schedule: { ...s, enabled: ev.target.checked } })}></ha-switch>
         </div>
-        ${this._ask && this._ask.id === s.id ? busyTemplate(this.card.state.status, () => this._run(s, true), () => { this._ask = null; }) : nothing}`)}
+        ${this._ask && this._ask.id === s.id ? busyTemplate(this.card.state, () => this._run(s, true), () => { this._ask = null; }) : nothing}`)}
       <p class="hint">${t('Also check the Ultenic app: cleanings planned there still run.')}</p>`;
   }
 
@@ -932,7 +992,7 @@ class HaPlooumVacuumDialog extends LitElement {
       set({ pick: { ...this._draft.pick, ...more } });
     };
     const shapes = zoneShapes(d.pick);
-    const o = { ...this.card, hass: this.hass, route: [], position: null, pick: d.pick, change, shapes, selected: this._selected, height: this._narrow ? 0 : 340,
+    const o = { ...this.card, hass: this.hass, route: [], position: null, trips: 'trip' in this.card.state, pick: d.pick, change, shapes, selected: this._selected, height: this._narrow ? 0 : 340,
       add: () => this.renderRoot.querySelector('ha-plooum-vacuum-map').add('zone') };
     return html`
       <label class="setting"><span>${t('Name')}</span>
@@ -1048,9 +1108,9 @@ const BUSY_STYLES = css`
   .busy button { flex: 1 1 auto; justify-content: center; }
 `;
 
-function busyTemplate(status, go, leave) {
+function busyTemplate(state, go, leave) {
   return html`<div class="busy" role="alertdialog">
-    <span>${t('The robot is busy ({status}).', { status: statusText(status) })}</span>
+    <span>${t('The robot is busy ({status}).', { status: stateText(state) })}</span>
     <button class="chip" @click=${leave}>${t('Let it finish')}</button>
     <button class="main danger replace" @click=${go}>${t('Cancel it and start')}</button>
   </div>`;
@@ -1199,7 +1259,7 @@ class HaPlooumVacuumCard extends LitElement {
       return [await this.ws(type, data)];
     } catch (err) {
       if (err && err.code === 'busy') this._ask = true;
-      else this._error = errorText(err);
+      else if (!err || err.code !== 'stopped') this._error = errorText(err);
       return null;
     }
   }
@@ -1251,12 +1311,12 @@ class HaPlooumVacuumCard extends LitElement {
   // --- rendering
 
   _launchText() {
-    const { kind, rooms, zones } = this._pick;
+    const { kind, rooms, zones, points } = this._pick;
     if (kind === 'rooms') {
       return rooms.length === 1 ? t('Clean {room}', { room: jobText({ kind, rooms }, this._map) }) : t('Clean {count} rooms', { count: rooms.length });
     }
     if (kind === 'zones') return zones.length > 1 ? t('Clean {count} zones', { count: zones.length }) : t('Clean the zone');
-    return kind === 'point' ? t('Send it there') : t('Clean everywhere');
+    return kind === 'point' ? t(points.length > 1 ? 'Send it along the route' : 'Send it there') : t('Clean everywhere');
   }
 
   _planningText() {
@@ -1279,11 +1339,11 @@ class HaPlooumVacuumCard extends LitElement {
       this._pick = { ...this._pick, ...more };
       this._ask = false;
     };
-    const o = { hass: this.hass, map: this._map, route: this.config.route ? this._route : [], position: s.docked ? null : s.position, live: s.position_live,
+    const o = { hass: this.hass, map: this._map, route: this.config.route ? this._route : [], position: s.docked ? null : s.position, live: s.position_live, trip: s.trip, trips: 'trip' in s,
       rotation: this._rotation, height: Number(this.config.height) || 0, pick: this._pick, change, shapes: zoneShapes(this._pick), selected: this._selected,
       add: () => this.renderRoot.querySelector('ha-plooum-vacuum-map').add('zone') };
     const off = !s.online, paused = s.status === 'paused', { battery, time, area } = s.values;
-    const status = off ? t('Offline') : s.launching ? t('Sending the order…') : statusText(s.status);
+    const status = off ? t('Offline') : s.launching ? t(s.busy ? 'Waiting for the robot to stop…' : 'Sending the order…') : stateText(s);
     const control = (action, icon, label, disabled = false) => html`
       <button class="control" data-action=${action} ?disabled=${off || disabled} title=${t(label)} @click=${() => this._do('control', { action })}>
         <ha-icon icon=${icon}></ha-icon><span>${t(label)}</span></button>`;
@@ -1298,13 +1358,13 @@ class HaPlooumVacuumCard extends LitElement {
       ${kindTemplate(this._pick, (more) => change(more, -1))}
       ${toolsTemplate(o)}
       ${this.config.settings && this._pick.kind !== 'point' ? settingsTemplate(s.options, s.values, (setting, value) => this._do('set', { setting, value }), { disabled: off }) : nothing}
-      ${this._ask ? busyTemplate(s.status, () => this._launch(true), () => { this._ask = false; })
+      ${this._ask ? busyTemplate(s, () => this._launch(true), () => { this._ask = false; })
         : html`<button class="main launch" ?disabled=${off || this._sending || s.launching || !jobOf(this._pick)} @click=${() => this._launch()}>
           <ha-icon icon=${this._pick.kind === 'point' ? 'mdi:map-marker-right' : 'mdi:play'}></ha-icon>${jobOf(this._pick) ? this._launchText() : t(KIND_LABEL[this._pick.kind])}</button>`}
       ${this._error || this._note ? html`<div class="error" role="alert">${this._error || this._note}</div>` : nothing}
       <div class="controls">
         ${paused ? control('resume', 'mdi:play', 'Resume') : control('pause', 'mdi:pause', 'Pause', !s.busy)}
-        ${control('stop', 'mdi:stop', 'Stop', !s.busy)}
+        ${control('stop', 'mdi:stop', 'Stop', !s.busy && !s.launching)}
         ${control('dock', 'mdi:home-import-outline', 'Dock', s.docked || s.status === 'goto_charge')}
         ${control('locate', 'mdi:bell-ring-outline', 'Locate')}
         ${control('empty_bin', 'mdi:delete-empty-outline', 'Empty', !s.docked)}
